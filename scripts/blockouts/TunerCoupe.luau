@@ -1,5 +1,6 @@
 --[[
 	Blockout of the Hoshi RS: an original compact coupe built from simple parts.
+	Wheels and spoiler are separate parts: see Parts.luau.
 	It follows the contract in docs/VEHICLE_ARCHITECTURE.md and will be replaced by a
 	finished mesh. The nose points toward -Z and the ground is at Y = 0.
 ]]
@@ -14,7 +15,6 @@ local PAINT: Kit.Style = { color = "#D8DCE0", reflectance = 0.12 }
 local GLASS: Kit.Style = { color = "#11151B", reflectance = 0.25 }
 local TRIM: Kit.Style = { color = "#15171A" }
 local SEAM: Kit.Style = { color = "#24272B" }
-local RUBBER: Kit.Style = { color = "#17181A", material = "Rubber" }
 local ALLOY: Kit.Style = { color = "#AEB4BA", material = "Metal", reflectance = 0.15 }
 local HEADLIGHT: Kit.Style = { color = "#E8F4FF", material = "Neon" }
 local TAILLIGHT: Kit.Style = { color = "#E01B24", material = "Neon" }
@@ -22,13 +22,12 @@ local TAILLIGHT: Kit.Style = { color = "#E01B24", material = "Neon" }
 local AXLE_Z = 4.5
 local WHEEL_X = 2.68
 local WHEEL_RADIUS = 1.1
-local WHEEL_WIDTH = 0.78
 
 local ATTACHMENTS = {
 	FrontBumper = Vector3.new(0, 1.45, -6.6),
 	RearBumper = Vector3.new(0, 1.5, 6.6),
 	SideSkirts = Vector3.new(0, 0.7, 0),
-	Spoiler = Vector3.new(0, 3.15, 6.7),
+	Spoiler = Vector3.new(0, 3.05, 6.6),
 	Hood = Vector3.new(0, 2.95, -4.7),
 	Exhaust = Vector3.new(1.7, 0.75, 7.4),
 	FrontLeftWheel = Vector3.new(-WHEEL_X, WHEEL_RADIUS, -AXLE_Z),
@@ -51,7 +50,6 @@ local function bodyPanels(): { any }
 		Kit.wedge("NoseUpper", { -2.95, 2.95 }, { 2.4, 2.72 }, { -7.2, -6.6 }, PAINT),
 		Kit.wedge("Hood", { -2.6, 2.6 }, { 2.72, 3.1 }, { -6.6, -2.4 }, PAINT),
 		Kit.block("Trunk", { -2.6, 2.6 }, { 2.72, 3.05 }, { 4.6, 7.3 }, PAINT),
-		Kit.wedge("DuckTail", { -2.6, 2.6 }, { 3.05, 3.3 }, { 6.5, 7.4 }, PAINT),
 
 		-- Roof and pillars.
 		Kit.block("Roof", { -2.15, 2.15 }, { 4.3, 4.5 }, { 0, 2.5 }, PAINT),
@@ -106,32 +104,8 @@ local function details(): { any }
 	return parts
 end
 
-local function wheel(name: string, center: any): { any }
-	local parts = {
-		Kit.wheelCylinder(`{name}Tire`, WHEEL_WIDTH, WHEEL_RADIUS * 2, center, RUBBER),
-		Kit.wheelCylinder(`{name}Barrel`, WHEEL_WIDTH + 0.03, 1.6, center, TRIM),
-		Kit.wheelCylinder(`{name}Hub`, WHEEL_WIDTH + 0.12, 0.42, center, ALLOY),
-	}
-	for spoke = 1, 3 do
-		local bar = Kit.block(
-			`{name}Spoke{spoke}`,
-			{ -0.43, 0.43 },
-			{ -0.78, 0.78 },
-			{ -0.1, 0.1 },
-			ALLOY
-		)
-		bar.CFrame = CFrame.new(center) * CFrame.Angles(spoke * math.pi / 3, 0, 0)
-		table.insert(parts, bar)
-	end
-	return parts
-end
-
 local function weldTo(root: any, part: any)
-	part.Anchored = false
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-	part.Massless = true
+	Kit.makeCosmetic(part)
 	local weld: any = Instance.new("Weld")
 	weld.Part0 = root
 	weld.Part1 = part
@@ -161,6 +135,10 @@ local function build(): any
 		local attachment: any = Instance.new("Attachment")
 		attachment.Name = name
 		attachment.CFrame = CFrame.new(position - root.CFrame.Position)
+		-- Wheels are modelled facing +X, so the left pair is turned around.
+		if string.match(name, "LeftWheel$") then
+			attachment.CFrame *= CFrame.Angles(0, math.pi, 0)
+		end
 		attachment.Parent = root
 	end
 
@@ -169,14 +147,6 @@ local function build(): any
 		for _, part in group do
 			weldTo(root, part)
 			part.Parent = body
-		end
-	end
-
-	local wheels = Kit.folder("Wheels", model)
-	for _, name in { "FrontLeftWheel", "FrontRightWheel", "RearLeftWheel", "RearRightWheel" } do
-		for _, part in wheel(name, ATTACHMENTS[name]) do
-			weldTo(root, part)
-			part.Parent = wheels
 		end
 	end
 

@@ -5,6 +5,9 @@
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
+      },
+      "PartModels": {
+        "$path": "assets/Parts"
       }
     },
     "ServerScriptService": {
@@ -14,7 +17,10 @@
     },
     "ServerStorage": {
       "Assets": {
-        "$path": "assets"
+        "$className": "Folder",
+        "Vehicles": {
+          "$path": "assets/Vehicles"
+        }
       }
     },
     "StarterPlayer": {

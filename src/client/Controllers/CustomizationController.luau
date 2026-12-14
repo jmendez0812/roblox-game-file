@@ -1,6 +1,6 @@
 --[[
-	Runs the customization session: getting a car, previewing paint on this screen, and
-	asking the server to make it real.
+	Runs the customization session: getting a car, previewing a build on this screen,
+	and asking the server to make it real.
 
 	`draft` is what the player sees. `confirmed` is what the server has accepted. Anything
 	not confirmed is undone when the session ends or the server refuses it.
@@ -11,17 +11,22 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
+local BuildRules = require(ReplicatedStorage.Shared.Vehicles.BuildRules)
 local Types = require(ReplicatedStorage.Shared.Types)
 local VehicleAppearance = require(ReplicatedStorage.Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(ReplicatedStorage.Shared.Config.VehicleConfig)
 local CameraController = require("./CameraController")
+local CustomizationPanel = require("../UI/CustomizationPanel")
 local Elements = require("../UI/Elements")
 local Hud = require("../UI/Hud")
-local PaintPanel = require("../UI/PaintPanel")
 local RemoteClient = require("../Network/RemoteClient")
 local VehicleController = require("./VehicleController")
 
 local STARTER_VEHICLE_ID = "tuner_coupe_01"
+
+-- Where the camera looks from on each tab, in degrees from the nose.
+local DEFAULT_VIEW = -35
+local TAB_VIEWS: { [string]: number } = { Wheels = -65, Spoiler = -145 }
 
 local ERROR_MESSAGES: { [string]: string } = {
 	RateLimited = "Too many changes at once. Try again in a moment.",
@@ -34,9 +39,8 @@ local FALLBACK_ERROR = "Something went wrong. Please try again."
 
 type Session = {
 	model: Model,
-	title: string,
-	confirmed: Types.Paint,
-	draft: Types.Paint,
+	confirmed: Types.VehicleBuild,
+	draft: Types.VehicleBuild,
 	isPending: boolean,
 	message: string,
 	isError: boolean,
@@ -45,21 +49,17 @@ type Session = {
 
 local session: Session? = nil
 local isSpawning = false
+local isConfirming = false
 local controls: any = nil
 local hud: Hud.Hud
-local panel: PaintPanel.PaintPanel
+local panel: CustomizationPanel.CustomizationPanel
 
 local CustomizationController = {}
 
-local function samePaint(a: Types.Paint, b: Types.Paint): boolean
-	return a.colorHex == b.colorHex and a.finish == b.finish
-end
-
 local function render(active: Session)
-	local isChanged = not samePaint(active.draft, active.confirmed)
+	local isChanged = not BuildRules.same(active.draft, active.confirmed)
 	panel.render({
-		title = active.title,
-		paint = active.draft,
+		build = active.draft,
 		isChanged = isChanged,
 		isPending = active.isPending,
 		message = if active.message == "" and isChanged
@@ -69,19 +69,28 @@ local function render(active: Session)
 	})
 end
 
-local function setDraft(colorHex: string?, finish: Types.PaintFinish?)
+local function setDraft(build: Types.VehicleBuild)
 	local active = session
 	if not active or active.isPending then
 		return
 	end
-	active.draft = {
-		colorHex = colorHex or active.draft.colorHex,
-		finish = finish or active.draft.finish,
-	}
+	active.draft = build
 	active.message = ""
 	active.isError = false
-	VehicleAppearance.applyPaint(active.model, active.draft)
+	VehicleAppearance.preview(active.model, build)
 	render(active)
+end
+
+-- Copies the draft so that editing it can never change the confirmed build.
+local function editDraft(edit: (build: Types.VehicleBuild) -> ())
+	local active = session
+	if active then
+		local build = table.clone(active.draft)
+		build.paint = table.clone(build.paint)
+		build.parts = table.clone(build.parts)
+		edit(build)
+		setDraft(build)
+	end
 end
 
 local function closeSession()
@@ -94,7 +103,7 @@ local function closeSession()
 	if active.diedConnection then
 		active.diedConnection:Disconnect()
 	end
-	VehicleAppearance.applyPaint(active.model, active.confirmed)
+	VehicleAppearance.preview(active.model, active.confirmed)
 	VehicleController.setOthersHidden(false)
 	panel.close()
 	CameraController.release()
@@ -104,8 +113,10 @@ local function closeSession()
 end
 
 local function openSession(model: Model)
-	local paint = VehicleAppearance.readPaint(model)
-	if session or not paint then
+	local definition = VehicleAppearance.getDefinition(model)
+	local build = VehicleAppearance.read(model)
+	-- Until the server answers, the car may not show the build it is about to have.
+	if session or isConfirming or not definition or not build then
 		return
 	end
 
@@ -115,12 +126,10 @@ local function openSession(model: Model)
 		return
 	end
 
-	local definition = VehicleConfig[model:GetAttribute("VehicleId") :: string]
 	local active: Session = {
 		model = model,
-		title = if definition then definition.displayName else "Your car",
-		confirmed = paint,
-		draft = paint,
+		confirmed = build,
+		draft = build,
 		isPending = false,
 		message = "",
 		isError = false,
@@ -135,26 +144,31 @@ local function openSession(model: Model)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	VehicleController.setOthersHidden(true)
 	CameraController.focus(model)
+	panel.open(definition)
 	render(active)
-	panel.open()
 end
 
 local function confirm()
 	local active = session
-	if not active or active.isPending or samePaint(active.draft, active.confirmed) then
+	if not active or active.isPending or BuildRules.same(active.draft, active.confirmed) then
 		return
 	end
 
 	active.isPending = true
+	isConfirming = true
 	active.message = ""
 	render(active)
 
-	local result = RemoteClient.invoke("SetPaint", active.draft)
+	local result = RemoteClient.invoke("SetBuild", {
+		paint = active.draft.paint,
+		parts = active.draft.parts,
+	})
 
 	active.isPending = false
+	isConfirming = false
 	if result.ok then
 		active.confirmed = result.value
-		active.message = "Paint applied"
+		active.message = "Changes applied"
 		active.isError = false
 	else
 		active.message = ERROR_MESSAGES[result.error] or FALLBACK_ERROR
@@ -162,7 +176,7 @@ local function confirm()
 	end
 	active.draft = active.confirmed
 	-- Also correct when the session closed while waiting for the server.
-	VehicleAppearance.applyPaint(active.model, active.confirmed)
+	VehicleAppearance.preview(active.model, active.confirmed)
 	if session == active then
 		render(active)
 	end
@@ -171,7 +185,7 @@ end
 local function reset()
 	local active = session
 	if active then
-		setDraft(active.confirmed.colorHex, active.confirmed.finish)
+		setDraft(active.confirmed)
 	end
 end
 
@@ -232,12 +246,24 @@ function CustomizationController.start()
 		Parent = player:WaitForChild("PlayerGui"),
 	})
 	hud = Hud.new(screen, onMainAction)
-	panel = PaintPanel.new(screen, {
+	panel = CustomizationPanel.new(screen, {
 		onColor = function(colorHex)
-			setDraft(colorHex, nil)
+			editDraft(function(build)
+				build.paint.colorHex = colorHex
+			end)
 		end,
 		onFinish = function(finish)
-			setDraft(nil, finish)
+			editDraft(function(build)
+				build.paint.finish = finish
+			end)
+		end,
+		onPart = function(slot, partId)
+			editDraft(function(build)
+				build.parts[slot] = partId
+			end)
+		end,
+		onTab = function(name)
+			CameraController.lookFrom(TAB_VIEWS[name] or DEFAULT_VIEW)
 		end,
 		onReset = reset,
 		onConfirm = confirm,

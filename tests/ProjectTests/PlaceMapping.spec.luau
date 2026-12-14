@@ -7,6 +7,8 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
 local GameConfig = require("../../src/shared/Config/GameConfig")
+local ModelContract = require("../../src/shared/Vehicles/ModelContract")
+local PartConfig = require("../../src/shared/Config/PartConfig")
 local TestKit = require("../TestKit")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 
@@ -72,6 +74,17 @@ return {
 				if vehicle.unlock.kind == "Starter" then
 					TestKit.isTrue(models:FindFirstChild(vehicle.baseModelName) ~= nil, id)
 				end
+			end
+		end,
+	},
+	{
+		name = "every part in the catalogue has a usable model",
+		run = function()
+			local models = find("ReplicatedStorage.PartModels")
+			for id in PartConfig do
+				local model = models:FindFirstChild(id)
+				assert(model, `{id} has no model in assets/Parts`)
+				TestKit.equal(table.concat(ModelContract.checkPart(model), "; "), "", id)
 			end
 		end,
 	},

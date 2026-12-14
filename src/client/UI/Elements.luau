@@ -2,6 +2,17 @@
 	Shared look and building blocks for the interface.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Types = require(ReplicatedStorage.Shared.Types)
+
+-- One tab's worth of options in the customization panel.
+export type Page = {
+	frame: Frame,
+	firstOption: GuiObject?,
+	render: (build: Types.VehicleBuild) -> (),
+}
+
 local Elements = {}
 
 Elements.Colors = {
@@ -84,6 +95,34 @@ function Elements.button(properties: { [string]: any }, onActivated: () -> ()): 
 	end
 	button.Activated:Connect(onActivated)
 	return button
+end
+
+-- Adds the outline that marks a chosen option. Hidden until Enabled is set.
+function Elements.selectionStroke(button: GuiObject): UIStroke
+	return Elements.create("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Color = Elements.Colors.accent,
+		Thickness = 3,
+		Enabled = false,
+		Parent = button,
+	})
+end
+
+-- A full-width column that grows with its content, with `gap` pixels between rows.
+function Elements.page(name: string, parent: Instance, gap: number): Frame
+	return Elements.create("Frame", {
+		Name = name,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 0),
+		Visible = false,
+		Parent = parent,
+	}, {
+		Elements.create("UIListLayout", {
+			Padding = UDim.new(0, gap),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
 end
 
 return Elements

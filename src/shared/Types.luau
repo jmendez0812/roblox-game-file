@@ -43,7 +43,7 @@ export type Paint = {
 export type VehicleBuild = {
 	vehicleId: string,
 	paint: Paint,
-	parts: { [PartSlot]: string },
+	parts: { [string]: string }, -- PartSlot to part id
 	suspension: SuspensionPreset,
 }
 
@@ -79,11 +79,19 @@ export type VehicleDefinition = {
 	defaultPaint: Paint,
 	defaultSuspension: SuspensionPreset,
 	slots: { PartSlot },
+	stockParts: { [string]: string }, -- PartSlot to the part fitted at the factory
 	suspensionPresets: { SuspensionPreset },
 	fitmentTags: { string },
 	dimensions: VehicleDimensions,
 	performance: VehiclePerformance,
 	unlock: UnlockRequirement,
+}
+
+export type PartDefinition = {
+	id: string,
+	displayName: string,
+	slot: PartSlot,
+	fits: { string }, -- fitment tags; a vehicle needs at least one
 }
 
 export type ThemeDefinition = {

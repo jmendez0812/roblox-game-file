@@ -3,8 +3,8 @@
 A multiplayer Roblox game: *Dress to Impress, but with cars.* Players get a theme, build a
 car against the clock and a budget, show it off, and vote on each other's builds.
 
-**Status:** Sprint 1 is built. You can join the garage, bring out the Hoshi RS,
-orbit it and change its paint. There are no matches yet. See the
+**Status:** Phase 2 is under way. You can join the garage, bring out the Hoshi RS, orbit it, and
+change its paint, wheels and spoiler. There are no matches yet. See the
 [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Set up
@@ -48,7 +48,7 @@ Run this before every commit. It checks formatting, linting, the build, types an
 lune run scripts/check
 ```
 
-To rebuild the placeholder garage and car models after editing `scripts/blockouts`:
+To rebuild the placeholder garage, car and part models after editing `scripts/blockouts`:
 
 ```powershell
 lune run scripts/build-blockouts
@@ -67,7 +67,8 @@ stylua src tests scripts
 | `src/server` | Server-only code | `ServerScriptService.Server` |
 | `src/client` | Client-only code | `StarterPlayer.StarterPlayerScripts.Client` |
 | `src/shared` | Types, constants, configuration | `ReplicatedStorage.Shared` |
-| `assets` | Vehicle and part models | `ServerStorage.Assets` |
+| `assets/Vehicles` | Vehicle models | `ServerStorage.Assets.Vehicles` |
+| `assets/Parts` | Part models | `ReplicatedStorage.PartModels` |
 | `world` | Places players stand in, such as the garage | `Workspace` |
 | `tests` | Automated specs, run by Lune | Not synced |
 | `scripts` | Developer tooling | Not synced |

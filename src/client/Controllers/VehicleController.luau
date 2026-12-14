@@ -64,9 +64,11 @@ function VehicleController.setOthersHidden(hidden: boolean)
 		end
 	end
 	if hidden then
-		hideConnection = vehiclesFolder.ChildAdded:Connect(function(vehicle)
-			if not isOwn(vehicle) then
-				setLocallyHidden(vehicle, true)
+		-- Covers new vehicles, and parts another player fits in the meantime.
+		hideConnection = vehiclesFolder.DescendantAdded:Connect(function(descendant)
+			local vehicle = descendant:FindFirstAncestorWhichIsA("Model")
+			if descendant:IsA("BasePart") and vehicle and not isOwn(vehicle) then
+				descendant.LocalTransparencyModifier = 1
 			end
 		end)
 	end

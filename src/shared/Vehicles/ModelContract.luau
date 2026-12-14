@@ -1,5 +1,5 @@
 --[[
-	Checks that a vehicle model has the structure the game relies on, so a mistake made
+	Checks that a vehicle or part model has the structure the game relies on, so a mistake made
 	while modelling is reported by name instead of breaking customization later.
 
 	The contract is described in docs/VEHICLE_ARCHITECTURE.md.
@@ -12,8 +12,12 @@ local WHEEL_ATTACHMENTS = { "FrontLeftWheel", "FrontRightWheel", "RearLeftWheel"
 
 local ModelContract = {
 	PAINTABLE_TAG = PAINTABLE_TAG,
-	WHEEL_ATTACHMENTS = WHEEL_ATTACHMENTS,
 }
+
+-- Names of the attachments a part in `slot` is mounted on.
+function ModelContract.attachmentsFor(slot: string): { string }
+	return if slot == "Wheels" then WHEEL_ATTACHMENTS else { slot }
+end
 
 -- Attachments the model must have for the slots its definition offers.
 local function requiredAttachments(definition: Types.VehicleDefinition): { string }
@@ -24,6 +28,18 @@ local function requiredAttachments(definition: Types.VehicleDefinition): { strin
 		end
 	end
 	return names
+end
+
+local function checkCosmetic(part: BasePart, problems: { string })
+	if part.CanCollide then
+		table.insert(problems, `{part.Name} must have CanCollide off`)
+	end
+	if not part.Massless then
+		table.insert(problems, `{part.Name} must have Massless on`)
+	end
+	if part.Anchored then
+		table.insert(problems, `{part.Name} must have Anchored off`)
+	end
 end
 
 -- Returns a list of readable problems; an empty list means the model is usable.
@@ -53,15 +69,7 @@ function ModelContract.check(model: Model, definition: Types.VehicleDefinition):
 		if part:HasTag(PAINTABLE_TAG) then
 			paintableCount += 1
 		end
-		if part.CanCollide then
-			table.insert(problems, `{part.Name} must have CanCollide off`)
-		end
-		if not part.Massless then
-			table.insert(problems, `{part.Name} must have Massless on`)
-		end
-		if part.Anchored then
-			table.insert(problems, `{part.Name} must have Anchored off`)
-		end
+		checkCosmetic(part, problems)
 		if
 			not part:FindFirstChildWhichIsA("JointInstance")
 			and not part:FindFirstChildWhichIsA("WeldConstraint")
@@ -73,6 +81,22 @@ function ModelContract.check(model: Model, definition: Types.VehicleDefinition):
 		table.insert(problems, `no part has the {PAINTABLE_TAG} tag`)
 	end
 
+	return problems
+end
+
+-- Checks the model of a fittable part. It needs no welds: they are made when it is fitted.
+function ModelContract.checkPart(model: Model): { string }
+	local problems: { string } = {}
+	local count = 0
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			count += 1
+			checkCosmetic(part, problems)
+		end
+	end
+	if count == 0 then
+		table.insert(problems, "the model is empty")
+	end
 	return problems
 end
 

@@ -1,5 +1,6 @@
 --[[
-	The paint panel: color swatches, finish choice, reset and confirm.
+	The customization panel: a tab for paint and for each slot the vehicle offers, with
+	reset and confirm below.
 
 	It only displays the state given to `render` and reports what the player pressed. On
 	wide screens it docks to the right; on tall screens it becomes a sheet at the bottom.
@@ -9,19 +10,21 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local PaintConfig = require(ReplicatedStorage.Shared.Config.PaintConfig)
-local Types = require(ReplicatedStorage.Shared.Types)
 local Elements = require("./Elements")
+local PaintPage = require("./PaintPage")
+local PartPage = require("./PartPage")
+local PartRules = require(ReplicatedStorage.Shared.Vehicles.PartRules)
+local Types = require(ReplicatedStorage.Shared.Types)
 
 local MARGIN = 12
 local PADDING = 14
-local HEADER_HEIGHT = 44
+local HEADER_HEIGHT = 46
 local FOOTER_HEIGHT = 76
 local TALL_SHEET_SHARE = 0.46
+local PAINT_TAB = "Paint"
 
 export type State = {
-	title: string,
-	paint: Types.Paint,
+	build: Types.VehicleBuild,
 	isChanged: boolean,
 	isPending: boolean,
 	message: string,
@@ -31,6 +34,9 @@ export type State = {
 export type Callbacks = {
 	onColor: (colorHex: string) -> (),
 	onFinish: (finish: Types.PaintFinish) -> (),
+	onPart: (slot: string, partId: string) -> (),
+	-- The player opened a tab: "Paint" or a part slot.
+	onTab: (name: string) -> (),
 	onReset: () -> (),
 	onConfirm: () -> (),
 	onClose: () -> (),
@@ -38,22 +44,15 @@ export type Callbacks = {
 	onLayout: (right: number, bottom: number) -> (),
 }
 
-export type PaintPanel = {
-	open: () -> (),
+export type CustomizationPanel = {
+	open: (definition: Types.VehicleDefinition) -> (),
 	close: () -> (),
 	render: (state: State) -> (),
 }
 
-local PaintPanel = {}
+type Tab = { button: TextButton, page: Elements.Page }
 
-local function selectionStroke(): any
-	return Elements.create("UIStroke", {
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Elements.Colors.accent,
-		Thickness = 3,
-		Enabled = false,
-	})
-end
+local CustomizationPanel = {}
 
 local function setEnabled(button: TextButton, enabled: boolean)
 	button.Active = enabled
@@ -62,14 +61,11 @@ local function setEnabled(button: TextButton, enabled: boolean)
 	button.BackgroundTransparency = if enabled then 0 else 0.7
 end
 
-function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): PaintPanel
-	local strokesByColor: { [string]: any } = {}
-	local strokesByFinish: { [string]: any } = {}
-	local namesByColor: { [string]: string } = {}
-	local firstSwatch: GuiObject? = nil
+function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): CustomizationPanel
+	local tabs: { [string]: Tab } = {}
 
 	local panel = Elements.create("Frame", {
-		Name = "PaintPanel",
+		Name = "CustomizationPanel",
 		Active = true,
 		AnchorPoint = Vector2.new(1, 1),
 		BackgroundColor3 = Elements.Colors.surface,
@@ -79,13 +75,23 @@ function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): Pa
 		Parent = parent,
 	}, { Elements.corner(12), Elements.padding(PADDING) })
 
-	local title = Elements.label({
-		Name = "Title",
+	local tabBar = Elements.create("ScrollingFrame", {
+		Name = "Tabs",
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		ScrollBarThickness = 0,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		Selectable = false,
 		Size = UDim2.new(1, -HEADER_HEIGHT - 8, 0, HEADER_HEIGHT),
-		Font = Elements.Fonts.strong,
-		TextSize = 22,
-		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = panel,
+	}, {
+		Elements.create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
 	})
 	Elements.button({
 		Name = "Close",
@@ -110,10 +116,8 @@ function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): Pa
 		Size = UDim2.new(1, 0, 1, -(HEADER_HEIGHT + FOOTER_HEIGHT + 16)),
 		Parent = panel,
 	}, {
-		Elements.create("UIListLayout", {
-			Padding = UDim.new(0, 10),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
+		-- Only one page shows at a time, but without a layout the right padding is ignored.
+		Elements.create("UIListLayout", {}),
 		Elements.create("UIPadding", {
 			-- Leaves room for the selection outline, which is drawn outside the button.
 			PaddingLeft = UDim.new(0, 4),
@@ -122,80 +126,6 @@ function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): Pa
 			PaddingBottom = UDim.new(0, 4),
 		}),
 	})
-
-	local colorLabel = Elements.label({
-		Name = "ColorLabel",
-		LayoutOrder = 1,
-		Size = UDim2.new(1, 0, 0, 20),
-		Parent = options,
-	})
-
-	local swatchGrid = Elements.create("Frame", {
-		Name = "Swatches",
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-		LayoutOrder = 2,
-		Size = UDim2.fromScale(1, 0),
-		Parent = options,
-	}, {
-		Elements.create("UIGridLayout", {
-			CellPadding = UDim2.fromOffset(10, 10),
-			CellSize = UDim2.fromOffset(Elements.TOUCH_TARGET, Elements.TOUCH_TARGET),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	for order, swatch in PaintConfig.swatches do
-		local stroke = selectionStroke()
-		local button = Elements.button({
-			Name = swatch.name,
-			BackgroundColor3 = Color3.fromHex(swatch.colorHex),
-			LayoutOrder = order,
-			Text = "",
-			Parent = swatchGrid,
-		}, function()
-			callbacks.onColor(swatch.colorHex)
-		end)
-		stroke.Parent = button
-		strokesByColor[swatch.colorHex] = stroke
-		namesByColor[swatch.colorHex] = swatch.name
-		firstSwatch = firstSwatch or button
-	end
-
-	Elements.label({
-		Name = "FinishLabel",
-		LayoutOrder = 3,
-		Size = UDim2.new(1, 0, 0, 20),
-		Text = "Finish",
-		Parent = options,
-	})
-	local finishRow = Elements.create("Frame", {
-		Name = "Finishes",
-		BackgroundTransparency = 1,
-		LayoutOrder = 4,
-		Size = UDim2.new(1, 0, 0, Elements.TOUCH_TARGET),
-		Parent = options,
-	}, {
-		Elements.create("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalFlex = Enum.UIFlexAlignment.Fill,
-			Padding = UDim.new(0, 8),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	for order, finish in PaintConfig.finishOrder do
-		local stroke = selectionStroke()
-		local button = Elements.button({
-			Name = finish,
-			LayoutOrder = order,
-			Size = UDim2.fromScale(0.3, 1),
-			Text = PaintConfig.finishes[finish].displayName,
-			Parent = finishRow,
-		}, function()
-			callbacks.onFinish(finish :: Types.PaintFinish)
-		end)
-		stroke.Parent = button
-		strokesByFinish[finish] = stroke
-	end
 
 	local message = Elements.label({
 		Name = "Message",
@@ -225,6 +155,60 @@ function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): Pa
 		Parent = panel,
 	}, callbacks.onConfirm)
 
+	local function showTab(name: string)
+		for tabName, tab in tabs do
+			local isShown = tabName == name
+			tab.page.frame.Visible = isShown
+			tab.button.BackgroundColor3 = if isShown
+				then Elements.Colors.accent
+				else Elements.Colors.raised
+			tab.button.TextColor3 = if isShown
+				then Elements.Colors.onAccent
+				else Elements.Colors.text
+		end
+		options.CanvasPosition = Vector2.zero
+	end
+
+	local function addTab(order: number, name: string, page: Elements.Page)
+		local button = Elements.button({
+			Name = name,
+			AutomaticSize = Enum.AutomaticSize.X,
+			LayoutOrder = order,
+			Size = UDim2.fromOffset(0, HEADER_HEIGHT),
+			Text = name,
+			TextSize = 16,
+			Parent = tabBar,
+		}, function()
+			showTab(name)
+			callbacks.onTab(name)
+		end)
+		Elements.create("UIPadding", {
+			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = UDim.new(0, 10),
+			Parent = button,
+		})
+		tabs[name] = { button = button, page = page }
+	end
+
+	local function buildTabs(definition: Types.VehicleDefinition)
+		for _, tab in tabs do
+			tab.button:Destroy()
+			tab.page.frame:Destroy()
+		end
+		table.clear(tabs)
+
+		addTab(1, PAINT_TAB, PaintPage.new(options, callbacks.onColor, callbacks.onFinish))
+		for order, slot in definition.slots do
+			local choices = PartRules.list(definition, slot)
+			if #choices > 0 then
+				local page = PartPage.new(options, slot, choices, function(partId)
+					callbacks.onPart(slot, partId)
+				end)
+				addTab(order + 1, slot, page)
+			end
+		end
+	end
+
 	local function layout()
 		local screen = parent.AbsoluteSize
 		if screen.X <= 0 or screen.Y <= 0 then
@@ -236,7 +220,7 @@ function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): Pa
 			panel.Size = UDim2.new(1, -2 * MARGIN, TALL_SHEET_SHARE, 0)
 			callbacks.onLayout(0, TALL_SHEET_SHARE)
 		else
-			local width = math.clamp(screen.X * 0.28, 270, 340)
+			local width = math.clamp(screen.X * 0.28, 300, 340)
 			panel.Size = UDim2.new(0, width, 1, -2 * MARGIN)
 			callbacks.onLayout((width + MARGIN) / screen.X, 0)
 		end
@@ -248,11 +232,13 @@ function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): Pa
 	end)
 
 	return {
-		open = function()
+		open = function(definition)
+			buildTabs(definition)
+			showTab(PAINT_TAB)
 			panel.Visible = true
 			layout()
 			if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-				GuiService.SelectedObject = firstSwatch
+				GuiService.SelectedObject = tabs[PAINT_TAB].page.firstOption
 			end
 		end,
 
@@ -265,13 +251,8 @@ function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): Pa
 		end,
 
 		render = function(state)
-			title.Text = state.title
-			colorLabel.Text = `Color: {namesByColor[state.paint.colorHex] or state.paint.colorHex}`
-			for colorHex, stroke in strokesByColor do
-				stroke.Enabled = colorHex == state.paint.colorHex
-			end
-			for finish, stroke in strokesByFinish do
-				stroke.Enabled = finish == state.paint.finish
+			for _, tab in tabs do
+				tab.page.render(state.build)
 			end
 			message.Text = state.message
 			message.TextColor3 = if state.isError
@@ -288,4 +269,4 @@ function PaintPanel.new(parent: GuiObject | ScreenGui, callbacks: Callbacks): Pa
 	}
 end
 
-return PaintPanel
+return CustomizationPanel

@@ -1,23 +1,28 @@
 local ConfigValidator = require("../../src/shared/Config/ConfigValidator")
 local GameConfig = require("../../src/shared/Config/GameConfig")
+local PartConfig = require("../../src/shared/Config/PartConfig")
 local ThemeConfig = require("../../src/shared/Config/ThemeConfig")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 local TestKit = require("../TestKit")
 
 -- Validates copies of the real configuration after `mutate` has damaged them.
-local function problemsAfter(mutate: (game: any, vehicles: any, themes: any) -> ()): { string }
+local function problemsAfter(
+	mutate: (game: any, vehicles: any, themes: any, parts: any) -> ()
+): { string }
 	local game = TestKit.deepCopy(GameConfig)
 	local vehicles = TestKit.deepCopy(VehicleConfig)
 	local themes = TestKit.deepCopy(ThemeConfig)
-	mutate(game, vehicles, themes)
-	return ConfigValidator.validate(game, vehicles, themes)
+	local parts = TestKit.deepCopy(PartConfig)
+	mutate(game, vehicles, themes, parts)
+	return ConfigValidator.validate(game, vehicles, themes, parts)
 end
 
 return {
 	{
 		name = "shipped configuration is valid",
 		run = function()
-			local problems = ConfigValidator.validate(GameConfig, VehicleConfig, ThemeConfig)
+			local problems =
+				ConfigValidator.validate(GameConfig, VehicleConfig, ThemeConfig, PartConfig)
 			TestKit.equal(table.concat(problems, "; "), "")
 		end,
 	},
@@ -34,6 +39,37 @@ return {
 			TestKit.equal(vehicleCount, 3, "vehicles")
 			TestKit.equal(themeCount, 5, "themes")
 			TestKit.equal(GameConfig.match.maxPlayers, 12, "maxPlayers")
+		end,
+	},
+	{
+		name = "reports broken parts and factory parts",
+		run = function()
+			local function expect(fragment: string, mutate: (vehicles: any, parts: any) -> ())
+				TestKit.hasMessage(
+					problemsAfter(function(_, vehicles, _, parts)
+						mutate(vehicles, parts)
+					end),
+					fragment
+				)
+			end
+			expect("fits no vehicle", function(_, parts)
+				parts.wheels_apex_five.fits = { "boat" }
+			end)
+			expect("displayName is missing", function(_, parts)
+				parts.wheels_apex_five.displayName = nil
+			end)
+			expect("does not match its key", function(_, parts)
+				parts.wheels_apex_five.id = "other"
+			end)
+			expect("does not exist", function(vehicles)
+				vehicles.tuner_coupe_01.stockParts.Wheels = "missing"
+			end)
+			expect("does not fit Wheels", function(vehicles)
+				vehicles.tuner_coupe_01.stockParts.Wheels = "spoiler_gt_wing"
+			end)
+			expect("not in slots", function(vehicles)
+				vehicles.tuner_coupe_01.stockParts.Accessories = "wheels_apex_five"
+			end)
 		end,
 	},
 	{

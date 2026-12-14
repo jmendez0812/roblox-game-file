@@ -7,6 +7,9 @@
 	Vehicles do not list compatible parts. Each part names the slot and fitment tags it
 	needs, so adding a part never requires editing every vehicle.
 
+	`stockParts` names the factory part for each slot players can customize. A slot without one
+	is not offered yet, because that area is still modelled as part of the body.
+
 	Prices, levels and performance numbers are provisional until playtested.
 ]]
 
@@ -30,6 +33,7 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			"Wheels",
 			"Exhaust",
 		},
+		stockParts = { Wheels = "wheels_hoshi_stock", Spoiler = "spoiler_hoshi_stock" },
 		suspensionPresets = { "Stock", "Lowered", "Slammed" },
 		fitmentTags = { "tuner_coupe_01", "coupe", "road_wheels" },
 		dimensions = {
@@ -60,6 +64,7 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			"Wheels",
 			"Exhaust",
 		},
+		stockParts = {},
 		suspensionPresets = { "Stock", "Lowered", "Slammed" },
 		fitmentTags = { "sports_coupe_01", "coupe", "road_wheels" },
 		dimensions = {
@@ -90,6 +95,7 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			"Exhaust",
 			"Accessories",
 		},
+		stockParts = {},
 		suspensionPresets = { "Stock", "Lowered", "Lifted" },
 		fitmentTags = { "offroad_pickup_01", "truck", "offroad_wheels" },
 		dimensions = {

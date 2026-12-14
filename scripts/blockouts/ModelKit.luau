@@ -81,6 +81,15 @@ function ModelKit.wheelCylinder(
 	return part
 end
 
+-- Cosmetic parts never affect physics or get in the way of clicks and raycasts.
+function ModelKit.makeCosmetic(part: any)
+	part.Anchored = false
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Massless = true
+end
+
 function ModelKit.folder(name: string, parent: any): any
 	local folder: any = Instance.new("Folder")
 	folder.Name = name

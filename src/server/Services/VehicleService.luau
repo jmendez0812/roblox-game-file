@@ -11,15 +11,16 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local BuildRules = require(Shared.Vehicles.BuildRules)
 local Constants = require(Shared.Constants)
 local ModelContract = require(Shared.Vehicles.ModelContract)
-local PaintRules = require(Shared.Vehicles.PaintRules)
+local PartConfig = require(Shared.Config.PartConfig)
 local Types = require(Shared.Types)
 local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local RemoteRegistry = require("../Network/RemoteRegistry")
 
-type ActiveVehicle = { model: Model, bay: BasePart }
+type ActiveVehicle = { model: Model, bay: BasePart, definition: Types.VehicleDefinition }
 
 local vehiclesFolder = Workspace:WaitForChild(Constants.VEHICLES_FOLDER_NAME)
 
@@ -45,6 +46,24 @@ local function loadBaseModels()
 			continue
 		end
 		baseModels[id] = model
+	end
+end
+
+-- Every part in the catalogue must have a usable model, or fitting it would fail mid-change.
+local function checkPartModels()
+	local problems: { string } = {}
+	for id in PartConfig do
+		local model = ReplicatedStorage.PartModels:FindFirstChild(id)
+		if not model or not model:IsA("Model") then
+			table.insert(problems, `{id} has no model`)
+			continue
+		end
+		for _, problem in ModelContract.checkPart(model) do
+			table.insert(problems, `{id}: {problem}`)
+		end
+	end
+	if #problems > 0 then
+		error(`[VehicleService] Invalid part models:\n- {table.concat(problems, "\n- ")}`)
 	end
 end
 
@@ -114,39 +133,42 @@ function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteR
 	model.Name = `{vehicleId}_{player.UserId}`
 	model:SetAttribute("OwnerUserId", player.UserId)
 	model:SetAttribute("VehicleId", vehicleId)
-	VehicleAppearance.applyPaint(model, definition.defaultPaint)
-	VehicleAppearance.recordPaint(model, definition.defaultPaint)
 	model:PivotTo(bay.CFrame * CFrame.new(0, bay.Size.Y / 2, 0))
+	VehicleAppearance.apply(model, BuildRules.default(definition))
 
 	-- The owner always has their whole car loaded; for others it streams as one unit.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	model:AddPersistentPlayer(player)
 
-	active[player] = { model = model, bay = bay }
+	active[player] = { model = model, bay = bay, definition = definition }
 	model.Parent = vehiclesFolder
 	return { ok = true, value = true }
 end
 
-function VehicleService.setPaint(player: Player, value: unknown): Types.RemoteResult<Types.Paint>
+-- Replaces the whole build of the caller's own vehicle, or refuses and changes nothing.
+function VehicleService.setBuild(
+	player: Player,
+	value: unknown
+): Types.RemoteResult<Types.VehicleBuild>
 	local vehicle = active[player]
 	if not vehicle then
 		return { ok = false, error = "NoVehicle" }
 	end
 
-	local result = PaintRules.parse(value)
+	local result = BuildRules.parse(value, vehicle.definition)
 	if result.ok then
-		VehicleAppearance.applyPaint(vehicle.model, result.value)
-		VehicleAppearance.recordPaint(vehicle.model, result.value)
+		VehicleAppearance.apply(vehicle.model, result.value)
 	end
 	return result
 end
 
 function VehicleService.start()
+	checkPartModels()
 	loadBaseModels()
 	loadBays()
 
 	RemoteRegistry.bind("SpawnVehicle", VehicleService.spawn)
-	RemoteRegistry.bind("SetPaint", VehicleService.setPaint)
+	RemoteRegistry.bind("SetBuild", VehicleService.setBuild)
 	Players.PlayerRemoving:Connect(VehicleService.despawn)
 end
 

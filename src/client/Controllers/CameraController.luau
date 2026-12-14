@@ -212,6 +212,13 @@ function CameraController.setCoveredArea(right: number, bottom: number)
 	end
 end
 
+-- Swings the camera round the vehicle. 0 degrees looks at the nose, 180 at the rear.
+function CameraController.lookFrom(degrees: number)
+	local turn = math.rad(degrees) - goal.yaw
+	-- Go the short way round.
+	goal.yaw += (turn + math.pi) % (2 * math.pi) - math.pi
+end
+
 function CameraController.focus(model: Model)
 	CameraController.release()
 	local camera = Workspace.CurrentCamera

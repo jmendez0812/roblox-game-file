@@ -3,19 +3,99 @@
 
 	The server uses this to make a change real; a client uses the same code to preview a
 	change on its own screen, so a preview always matches the result.
+
+	Fitted parts live in the model as Fitted/<slot>, where each slot folder records its part
+	id. A preview uses the same layout under Preview and exists only on that client.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BuildRules = require("./BuildRules")
 local ModelContract = require("./ModelContract")
 local PaintConfig = require("../Config/PaintConfig")
-local PaintRules = require("./PaintRules")
 local Types = require("../Types")
+local VehicleConfig = require("../Config/VehicleConfig")
 
 local COLOR_ATTRIBUTE = "PaintColor"
 local FINISH_ATTRIBUTE = "PaintFinish"
+local PART_ATTRIBUTE_PREFIX = "Part_"
+local PART_ID_ATTRIBUTE = "PartId"
+local FITTED_FOLDER = "Fitted"
+local PREVIEW_FOLDER = "Preview"
 
 local VehicleAppearance = {}
 
-function VehicleAppearance.applyPaint(model: Model, paint: Types.Paint)
+local function getPartModel(partId: string): Model
+	return ReplicatedStorage.PartModels[partId]
+end
+
+local function getFolder(parent: Instance, name: string): Instance
+	local existing = parent:FindFirstChild(name)
+	if existing then
+		return existing
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = name
+	folder.Parent = parent
+	return folder
+end
+
+local function fittedPartId(container: Instance?, slot: string): string?
+	local folder = container and container:FindFirstChild(slot)
+	return if folder then folder:GetAttribute(PART_ID_ATTRIBUTE) :: string? else nil
+end
+
+local function removeSlot(container: Instance?, slot: string)
+	local folder = container and container:FindFirstChild(slot)
+	if folder then
+		folder:Destroy()
+	end
+end
+
+local function setLocallyHidden(folder: Instance?, hidden: boolean)
+	if not folder then
+		return
+	end
+	for _, part in folder:GetChildren() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = if hidden then 1 else 0
+		end
+	end
+end
+
+-- Copies a part onto each mounting point of its slot and welds it there.
+local function fitPart(model: Model, container: Instance, slot: string, partId: string)
+	local root = model.PrimaryPart :: BasePart
+	local partModel = getPartModel(partId)
+	local pivot = partModel:GetPivot()
+
+	local folder = Instance.new("Folder")
+	folder.Name = slot
+	folder:SetAttribute(PART_ID_ATTRIBUTE, partId)
+
+	for _, attachmentName in ModelContract.attachmentsFor(slot) do
+		local mount = (root:FindFirstChild(attachmentName) :: Attachment).CFrame
+		for _, source in partModel:GetDescendants() do
+			if source:IsA("BasePart") then
+				local part = source:Clone()
+				local offset = mount * pivot:ToObjectSpace(source.CFrame)
+				part.CFrame = root.CFrame * offset
+
+				local weld = Instance.new("Weld")
+				weld.Part0 = root
+				weld.Part1 = part
+				weld.C0 = offset
+				weld.Parent = part
+				part.Parent = folder
+			end
+		end
+	end
+
+	removeSlot(container, slot)
+	folder.Parent = container
+end
+
+local function applyPaint(model: Model, paint: Types.Paint)
 	local color = Color3.fromHex(paint.colorHex)
 	local style = PaintConfig.finishes[paint.finish]
 	local material = (Enum.Material :: any)[style.material]
@@ -29,17 +109,65 @@ function VehicleAppearance.applyPaint(model: Model, paint: Types.Paint)
 	end
 end
 
--- Records the confirmed paint on the model so every client can read it. Server only.
-function VehicleAppearance.recordPaint(model: Model, paint: Types.Paint)
-	model:SetAttribute(COLOR_ATTRIBUTE, paint.colorHex)
-	model:SetAttribute(FINISH_ATTRIBUTE, paint.finish)
+-- Makes `build` real and records it so every client can read it. Server only.
+function VehicleAppearance.apply(model: Model, build: Types.VehicleBuild)
+	local fitted = getFolder(model, FITTED_FOLDER)
+	for slot, partId in build.parts do
+		if fittedPartId(fitted, slot) ~= partId then
+			fitPart(model, fitted, slot, partId)
+		end
+		model:SetAttribute(PART_ATTRIBUTE_PREFIX .. slot, partId)
+	end
+	applyPaint(model, build.paint)
+	model:SetAttribute(COLOR_ATTRIBUTE, build.paint.colorHex)
+	model:SetAttribute(FINISH_ATTRIBUTE, build.paint.finish)
 end
 
-function VehicleAppearance.readPaint(model: Model): Types.Paint?
-	local result = PaintRules.parse({
-		colorHex = model:GetAttribute(COLOR_ATTRIBUTE),
-		finish = model:GetAttribute(FINISH_ATTRIBUTE),
-	})
+-- Shows `build` on this client only. Passing the confirmed build removes the preview.
+function VehicleAppearance.preview(model: Model, build: Types.VehicleBuild)
+	local fitted = model:FindFirstChild(FITTED_FOLDER)
+	if not fitted then
+		return
+	end
+
+	local preview = getFolder(model, PREVIEW_FOLDER)
+	for slot, partId in build.parts do
+		local isReal = fittedPartId(fitted, slot) == partId
+		if isReal then
+			removeSlot(preview, slot)
+		elseif fittedPartId(preview, slot) ~= partId then
+			fitPart(model, preview, slot, partId)
+		end
+
+		setLocallyHidden(fitted:FindFirstChild(slot), not isReal)
+	end
+	applyPaint(model, build.paint)
+end
+
+-- The definition of a spawned vehicle, or nil if the model is not one.
+function VehicleAppearance.getDefinition(model: Model): Types.VehicleDefinition?
+	local vehicleId = model:GetAttribute("VehicleId")
+	return if type(vehicleId) == "string" then VehicleConfig[vehicleId] else nil
+end
+
+-- The build the server last confirmed for this vehicle.
+function VehicleAppearance.read(model: Model): Types.VehicleBuild?
+	local definition = VehicleAppearance.getDefinition(model)
+	if not definition then
+		return nil
+	end
+
+	local parts = {}
+	for slot in definition.stockParts do
+		parts[slot] = model:GetAttribute(PART_ATTRIBUTE_PREFIX .. slot)
+	end
+	local result = BuildRules.parse({
+		paint = {
+			colorHex = model:GetAttribute(COLOR_ATTRIBUTE),
+			finish = model:GetAttribute(FINISH_ATTRIBUTE),
+		},
+		parts = parts,
+	}, definition)
 	return if result.ok then result.value else nil
 end
 

@@ -9,13 +9,14 @@ local Shared = ReplicatedStorage.Shared
 local ConfigValidator = require(Shared.Config.ConfigValidator)
 local Constants = require(Shared.Constants)
 local GameConfig = require(Shared.Config.GameConfig)
+local PartConfig = require(Shared.Config.PartConfig)
 local ThemeConfig = require(Shared.Config.ThemeConfig)
 local Types = require(Shared.Types)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local RemoteRegistry = require("./Network/RemoteRegistry")
 local VehicleService = require("./Services/VehicleService")
 
-local problems = ConfigValidator.validate(GameConfig, VehicleConfig, ThemeConfig)
+local problems = ConfigValidator.validate(GameConfig, VehicleConfig, ThemeConfig, PartConfig)
 if #problems > 0 then
 	error(`[Server] Invalid configuration:\n- {table.concat(problems, "\n- ")}`)
 end

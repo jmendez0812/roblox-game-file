@@ -5,8 +5,10 @@
 	`validate` returns a list of readable problems; an empty list means valid.
 ]]
 
+local PartRules = require("../Vehicles/PartRules")
 local Types = require("../Types")
 
+type Parts = { [string]: Types.PartDefinition }
 type Vehicles = { [string]: Types.VehicleDefinition }
 type Themes = { [string]: Types.ThemeDefinition }
 
@@ -129,6 +131,40 @@ local function validateVehicles(vehicles: Vehicles, report: (string) -> ())
 	end
 end
 
+local function validateParts(parts: Parts, vehicles: Vehicles, report: (string) -> ())
+	for key, part in parts do
+		if part.id ~= key then
+			report(`part {key}: id "{part.id}" does not match its key`)
+		end
+		if not isText(part.displayName) then
+			report(`part {key}: displayName is missing or empty`)
+		end
+
+		local fitsAny = false
+		for _, vehicle in vehicles do
+			if PartRules.fits(part, vehicle) then
+				fitsAny = true
+			end
+		end
+		if not fitsAny then
+			report(`part {key}: fits no vehicle`)
+		end
+	end
+
+	for key, vehicle in vehicles do
+		for slot, partId in vehicle.stockParts do
+			local part = parts[partId]
+			if not table.find(vehicle.slots, slot :: Types.PartSlot) then
+				report(`vehicle {key}: stockParts names {slot}, which is not in slots`)
+			elseif not part then
+				report(`vehicle {key}: stock part "{partId}" does not exist`)
+			elseif part.slot ~= slot or not PartRules.fits(part, vehicle) then
+				report(`vehicle {key}: stock part "{partId}" does not fit {slot}`)
+			end
+		end
+	end
+end
+
 local function hasEligibleVehicle(theme: Types.ThemeDefinition, vehicles: Vehicles): boolean
 	local categories = theme.eligibleCategories
 	for _, vehicle in vehicles do
@@ -172,7 +208,12 @@ local function validateThemes(themes: Themes, vehicles: Vehicles, report: (strin
 	end
 end
 
-function ConfigValidator.validate(game: GameRules, vehicles: Vehicles, themes: Themes): { string }
+function ConfigValidator.validate(
+	game: GameRules,
+	vehicles: Vehicles,
+	themes: Themes,
+	parts: Parts
+): { string }
 	local problems: { string } = {}
 	local function report(problem: string)
 		table.insert(problems, problem)
@@ -181,6 +222,7 @@ function ConfigValidator.validate(game: GameRules, vehicles: Vehicles, themes: T
 	validateGame(game, report)
 	validateVehicles(vehicles, report)
 	validateThemes(themes, vehicles, report)
+	validateParts(parts, vehicles, report)
 
 	table.sort(problems)
 	return problems

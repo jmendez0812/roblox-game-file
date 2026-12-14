@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 0 | Project foundation | Done |
 | 1 | First playable vehicle | Sprint 1 done; [remaining tests](TESTING_STRATEGY.md#studio-checklist-sprint-1) on real devices and with 12 players |
-| 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | **Next** |
+| 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | **In progress.** Parts, fitment, wheels and spoilers done. Next: body kits, then suspension presets |
 | 3 | Showdown match engine: phases, themes, selection, budgets, disconnects | Planned |
 | 4 | Showcase and voting | Planned |
 | 5 | Economy and persistence | Planned |
@@ -52,7 +52,7 @@ applied.
    profiles exist in Phase 5, only Starter vehicles may be spawned.
 5. **Paint rules.** Shared validation of color and finish. No Roblox services, with automated
    tests.
-6. **Remotes.** `SpawnVehicle` and `SetPaint`, validated and rate-limited.
+6. **Remotes.** `SpawnVehicle` and `SetPaint` (now `SetBuild`), validated and rate-limited.
 7. **CameraController.** Orbit and zoom for mouse, touch and gamepad, with limits, and a
    guaranteed return to the normal camera.
 8. **Customization interface.** Open and close, color swatches, finish choice, confirm and

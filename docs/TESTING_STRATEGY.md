@@ -23,7 +23,7 @@ Test rules that would hurt if broken. Planned areas:
 
 | Area | Must cover |
 | --- | --- |
-| Vehicle | Part fitment, cost totals, build save and load, rejected builds |
+| Vehicle | Cost totals, build save and load (fitment and rejected builds are covered) |
 | Match | Every transition, timeouts, leaving in each phase, too few players |
 | Voting | The formula, self-votes, duplicates, ties, missing votes |
 | Economy | One payout per match, no negative balances |
@@ -54,6 +54,23 @@ Not tested yet:
 - [ ] Pinch zoom, gamepad trigger zoom, and C to close.
 - [ ] A small phone, a tablet, and any real device. Frame rate has not been measured.
 - [ ] 12 players with 12 cars.
+
+## Studio checklist: wheels and spoilers
+
+Run on 2026-12-13 in Studio, version 0.3.0.
+
+- [x] All four wheels and three spoilers preview in the right place, facing outward.
+- [x] Confirming fits the parts and leaves no preview behind. Closing restores the confirmed build.
+- [x] Mouse; simulated iPhone XR, landscape and portrait; emulated gamepad through the tabs.
+- [x] Two clients: a build confirmed while the other player is customizing stays hidden there, then
+      appears with its parts when they close.
+- [x] The server refuses: wrong-slot part, unknown slot, unknown part, missing paint, missing parts,
+      wrong types, a list instead of slots, and calls made too quickly. The car is unchanged.
+
+Not tested yet:
+
+- [ ] Closing and reopening while a confirm is still waiting. The local server answers too fast.
+- [ ] Everything listed as untested for sprint 1.
 
 ## Device coverage
 

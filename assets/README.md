@@ -1,20 +1,19 @@
 # Assets
 
-Everything here is synced to `ServerStorage.Assets`. Only the server can see it, so
-clients cannot download models the server has not spawned.
+Models that the game copies at runtime.
 
-Export models from Studio as `.rbxm` and create a folder when its first asset lands:
+Export models from Studio as `.rbxm`:
 
-| Folder | Contents |
-| --- | --- |
-| `Vehicles/` | One base model per vehicle, named after `baseModelName` in `VehicleConfig` |
-| `Wheels/`, `Spoilers/`, `BodyKits/` | One model per part, named after its part id |
+| Folder | Contents | Location in Roblox |
+| --- | --- | --- |
+| `Vehicles/` | One base model per vehicle, named after `baseModelName` in `VehicleConfig` | `ServerStorage.Assets.Vehicles`, hidden from clients until spawned |
+| `Parts/` | One model per part, named after its id in `PartConfig` | `ReplicatedStorage.PartModels`, so clients can preview instantly |
 
 Places such as the garage live in `world/` instead, because they sync to `Workspace`.
 
-`Vehicles/tuner_coupe_01.rbxm` is a generated blockout. Change it in
-`scripts/blockouts/TunerCoupe.luau` and run `lune run scripts/build-blockouts`. Once a finished
-model replaces it, remove it from that script so it is not overwritten.
+The current models are generated blockouts. Change them in `scripts/blockouts` and run
+`lune run scripts/build-blockouts`. Once a finished model replaces one, remove it from that script
+so it is not overwritten.
 
 Rules: original work or properly licensed only, with no real manufacturer names, badges
 or recognisable body designs. The authoring contract is in

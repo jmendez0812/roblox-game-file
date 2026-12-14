@@ -21,8 +21,9 @@ local RemoteDefinitions: { [string]: RemoteDefinition } = {
 	-- (vehicleId: string) -> true. Replaces any vehicle the player already has out.
 	SpawnVehicle = { burst = 2, perSecond = 0.5 },
 
-	-- (paint: Paint) -> Paint. Paints the caller's own vehicle and returns what was applied.
-	SetPaint = { burst = 4, perSecond = 1 },
+	-- (build: { paint: Paint, parts: { [PartSlot]: part id } }) -> VehicleBuild.
+	-- Applies the whole build to the caller's own vehicle and returns what was applied.
+	SetBuild = { burst = 4, perSecond = 1 },
 }
 
 return RemoteDefinitions
