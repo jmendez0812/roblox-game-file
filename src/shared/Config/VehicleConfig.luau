@@ -33,7 +33,14 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			"Wheels",
 			"Exhaust",
 		},
-		stockParts = { Wheels = "wheels_hoshi_stock", Spoiler = "spoiler_hoshi_stock" },
+		stockParts = {
+			Wheels = "wheels_hoshi_stock",
+			FrontBumper = "front_hoshi_stock",
+			RearBumper = "rear_hoshi_stock",
+			SideSkirts = "skirts_hoshi_stock",
+			Hood = "hood_hoshi_stock",
+			Spoiler = "spoiler_hoshi_stock",
+		},
 		suspensionPresets = { "Stock", "Lowered", "Slammed" },
 		fitmentTags = { "tuner_coupe_01", "coupe", "road_wheels" },
 		dimensions = {

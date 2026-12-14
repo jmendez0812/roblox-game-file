@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 0 | Project foundation | Done |
 | 1 | First playable vehicle | Sprint 1 done; [remaining tests](TESTING_STRATEGY.md#studio-checklist-sprint-1) on real devices and with 12 players |
-| 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | **In progress.** Parts, fitment, wheels and spoilers done. Next: body kits, then suspension presets |
+| 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | **In progress.** Parts, fitment, wheels, spoilers and body kits done. Next: suspension presets |
 | 3 | Showdown match engine: phases, themes, selection, budgets, disconnects | Planned |
 | 4 | Showcase and voting | Planned |
 | 5 | Economy and persistence | Planned |
@@ -27,7 +27,7 @@ is written.
 | Risk | Impact | Response |
 | --- | --- | --- |
 | Original car models take longer than code | Blocks visual quality | Prove the contract with a blockout, then finish one car before starting others |
-| 12 detailed cars on low-end phones | Unplayable for much of the audience | Triangle budgets; profile on a phone in Phase 1, not Phase 7 |
+| 12 detailed cars on low-end phones | Unplayable for much of the audience | The Hoshi RS is over its triangle and part targets. Profile it on a phone before modelling a second car |
 | Streaming hides showcase cars | Empty stage on camera | Request streaming before each presentation; test in Phase 4 |
 | Waiting for 10-12 players early on | Empty matches | Start from 2 players and fill as more join |
 | Votes driven by friendship | Feels unfair | Minimum voters, hidden scores, later pattern checks |

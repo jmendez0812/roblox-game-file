@@ -54,6 +54,82 @@ local parts: { [string]: Types.PartDefinition } = {
 		slot = "Spoiler",
 		fits = { "coupe" },
 	},
+
+	front_hoshi_stock = {
+		id = "front_hoshi_stock",
+		displayName = "Factory",
+		slot = "FrontBumper",
+		fits = { "tuner_coupe_01" },
+	},
+	front_hoshi_street = {
+		id = "front_hoshi_street",
+		displayName = "Street",
+		slot = "FrontBumper",
+		fits = { "tuner_coupe_01" },
+	},
+	front_hoshi_track = {
+		id = "front_hoshi_track",
+		displayName = "Track",
+		slot = "FrontBumper",
+		fits = { "tuner_coupe_01" },
+	},
+
+	rear_hoshi_stock = {
+		id = "rear_hoshi_stock",
+		displayName = "Factory",
+		slot = "RearBumper",
+		fits = { "tuner_coupe_01" },
+	},
+	rear_hoshi_street = {
+		id = "rear_hoshi_street",
+		displayName = "Street",
+		slot = "RearBumper",
+		fits = { "tuner_coupe_01" },
+	},
+	rear_hoshi_track = {
+		id = "rear_hoshi_track",
+		displayName = "Track",
+		slot = "RearBumper",
+		fits = { "tuner_coupe_01" },
+	},
+
+	skirts_hoshi_stock = {
+		id = "skirts_hoshi_stock",
+		displayName = "Factory",
+		slot = "SideSkirts",
+		fits = { "tuner_coupe_01" },
+	},
+	skirts_hoshi_street = {
+		id = "skirts_hoshi_street",
+		displayName = "Street",
+		slot = "SideSkirts",
+		fits = { "tuner_coupe_01" },
+	},
+	skirts_hoshi_track = {
+		id = "skirts_hoshi_track",
+		displayName = "Track",
+		slot = "SideSkirts",
+		fits = { "tuner_coupe_01" },
+	},
+
+	hood_hoshi_stock = {
+		id = "hood_hoshi_stock",
+		displayName = "Factory",
+		slot = "Hood",
+		fits = { "tuner_coupe_01" },
+	},
+	hood_hoshi_vented = {
+		id = "hood_hoshi_vented",
+		displayName = "Vented",
+		slot = "Hood",
+		fits = { "tuner_coupe_01" },
+	},
+	hood_hoshi_scoop = {
+		id = "hood_hoshi_scoop",
+		displayName = "Scoop",
+		slot = "Hood",
+		fits = { "tuner_coupe_01" },
+	},
 }
 
 return parts

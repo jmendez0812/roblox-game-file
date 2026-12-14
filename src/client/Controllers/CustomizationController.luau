@@ -26,7 +26,14 @@ local STARTER_VEHICLE_ID = "tuner_coupe_01"
 
 -- Where the camera looks from on each tab, in degrees from the nose.
 local DEFAULT_VIEW = -35
-local TAB_VIEWS: { [string]: number } = { Wheels = -65, Spoiler = -145 }
+local TAB_VIEWS: { [string]: number } = {
+	Wheels = -65,
+	FrontBumper = -25,
+	RearBumper = -155,
+	SideSkirts = -80,
+	Hood = -20,
+	Spoiler = -145,
+}
 
 local ERROR_MESSAGES: { [string]: string } = {
 	RateLimited = "Too many changes at once. Try again in a moment.",

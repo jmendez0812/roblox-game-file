@@ -6,6 +6,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
+local PartConfig = require("../../src/shared/Config/PartConfig")
 local ModelContract = require("../../src/shared/Vehicles/ModelContract")
 local TestKit = require("../TestKit")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
@@ -35,6 +36,24 @@ return {
 				end
 			end
 			TestKit.isTrue(checked > 0, "at least one model was checked")
+		end,
+	},
+	{
+		name = "body kits are saved with their pivot at the car's attachment",
+		run = function()
+			local root = loadModel(definition.baseModelName).Root
+			for id, part in PartConfig do
+				if
+					not table.find({ "FrontBumper", "RearBumper", "SideSkirts", "Hood" }, part.slot)
+				then
+					continue
+				end
+				local kit: any = roblox.deserializeModel(fs.readFile(`assets/Parts/{id}.rbxm`))[1]
+				local pivot = kit.WorldPivotData
+				assert(pivot, `{id} was saved without a pivot`)
+				local mount = root.CFrame.Position + root[part.slot].CFrame.Position
+				TestKit.isTrue((pivot.Position - mount).Magnitude < 0.001, `{id} is in place`)
+			end
 		end,
 	},
 	{

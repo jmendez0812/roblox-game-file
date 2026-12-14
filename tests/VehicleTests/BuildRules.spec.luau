@@ -51,7 +51,7 @@ return {
 	{
 		name = "rejects slots that do not exist or cannot be customized yet",
 		run = function()
-			for _, slot in { "Wings", "Accessories", "Hood", 1 } :: { any } do
+			for _, slot in { "Wings", "Accessories", "Exhaust", 1 } :: { any } do
 				expectRejected(
 					{ paint = PAINT, parts = { [slot] = "wheels_apex_five" } },
 					"InvalidSlot"

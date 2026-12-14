@@ -4,7 +4,7 @@
 ]]
 
 return table.freeze({
-	GAME_VERSION = "0.3.0",
+	GAME_VERSION = "0.4.0",
 
 	-- Increase when a remote's name, arguments or result shape changes. The client
 	-- compares this against the server to detect mismatched code.

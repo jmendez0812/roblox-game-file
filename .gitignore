@@ -4,6 +4,8 @@
 /sourcemap.json
 /roblox.yml
 /roblox.toml
+__pycache__/
+/art/export/models.glb
 
 # Roblox Studio lock and autosave files
 *.rbxl.lock

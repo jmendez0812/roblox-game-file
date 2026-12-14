@@ -7,7 +7,10 @@ with 10-12 players per match.
 
 - `lune run scripts/check`: format, lint, build, type check and tests. Run before every commit.
 - `stylua src tests scripts`: fix formatting.
-- `lune run scripts/build-blockouts`: regenerate the placeholder garage, car and part models.
+- `lune run scripts/build-blockouts`: regenerate the garage.
+- `lune run scripts/build-models`: rebuild car and part models from `art/`. Changing a mesh also needs
+  Blender and an upload to the user's Roblox account, so ask first. See "Making models" in
+  `docs/VEHICLE_ARCHITECTURE.md`.
 - `rojo serve`: live sync to Studio. Edits to `Lighting` in `default.project.json` do not sync
   live; rebuild and reopen the place.
 

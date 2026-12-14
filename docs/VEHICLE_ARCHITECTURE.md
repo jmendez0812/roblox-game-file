@@ -1,7 +1,7 @@
 # Vehicle architecture
 
-Built: types, catalogue, the model contract check, spawning, paint, wheels, spoilers, and
-blockouts of the Hoshi RS and its parts. Not built: other vehicles, body kits and suspension.
+Built: types, catalogue, the model contract check, spawning, paint, wheels, spoilers, body kits and
+the finished models of the Hoshi RS. Not built: other vehicles and suspension.
 
 ## Three layers
 
@@ -66,6 +66,7 @@ when it is fitted.
 - A wheel's outer face points toward +X. The left wheel attachments are turned 180 degrees so the
   same model faces outward on both sides.
 - A spoiler rests on Y = 0.
+- A body kit is modelled in place on its car, and its pivot is the car's attachment for that slot.
 
 | Attachment | Slot |
 | --- | --- |
@@ -85,6 +86,10 @@ Starting targets, to be revised after profiling on a phone.
 | Textures | 1024 px, shared between vehicles where possible |
 | Lights per car | 2 that cast light, no shadows |
 
+The Hoshi RS is over the first two. With its factory parts it has about 34,000 triangles in 38
+parts, and each wheel has about 3,400. Roblox lowers the detail of distant meshes by itself, so
+profile on a phone before deciding whether to simplify the car or raise the targets.
+
 ## Applying a change
 
 1. The client offers only parts that fit, using the shared rules, and previews locally at once.
@@ -93,7 +98,7 @@ Starting targets, to be revised after profiling on a phone.
 4. The server applies the change to the real car, which replicates to everyone.
 5. If refused, the client reverts to the last confirmed build and explains why.
 
-This works today for paint, wheels and spoilers, without ownership of parts, budget or phase.
+This works today for paint and every part, without ownership of parts, budget or phase.
 
 `VehicleAppearance` does both the real change and the preview, so they always match:
 
@@ -112,15 +117,45 @@ Handling is separate from appearance. Cosmetic parts are massless with no collis
 build drives better than another. Suspension presets move visuals only. A drivable chassis is
 first needed for the car meet in Phase 6.
 
+## Making models
+
+Cars and parts are Blender scripts in `art/models`, so shapes can be reviewed and rebuilt. A body
+and its kits are cut from one shape, which is why the panels line up.
+
+1. Edit the model, then look at it. This needs Blender 5.3:
+
+   ```powershell
+   & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python art/build.py -- --preview build/preview
+   ```
+
+2. Run the same command without `-- --preview build/preview`. It writes `art/export/models.glb` and
+   `manifest.json`.
+3. In Studio, use **Import** on `models.glb`. Turn off **Upload to Roblox**, which would also publish
+   the models combined. Keep **Scale Unit** on Stud and **Merge Meshes** off. The meshes are added to
+   the signed-in Roblox account.
+4. Save the place as a file, then record the ids and build the models:
+
+   ```powershell
+   lune run scripts/read-mesh-ids <saved place.rbxl>
+   ```
+
+   ```powershell
+   lune run scripts/build-models
+   ```
+
+Each import uploads every mesh in the file again. Materials are set in
+`scripts/models/MaterialStyles.luau` and attachments in `scripts/models/VehicleRigs.luau`, so changing
+those needs only the last command.
+
 ## Adding a vehicle
 
-1. Model it to the contract and export it to `assets/Vehicles/<baseModelName>.rbxm`.
+1. Model it to the contract as described above, and add its attachments to `VehicleRigs`.
 2. Add an entry to `VehicleConfig`.
 3. Run `lune run scripts/check`, then spawn it in Studio.
 
 ## Adding a part
 
-1. Model it to the part rules above and export it to `assets/Parts/<part id>.rbxm`.
+1. Model it to the part rules above, as described in [Making models](#making-models).
 2. Add an entry to `PartConfig`. For a factory part, also add it to the vehicle's `stockParts`.
 3. Run `lune run scripts/check`, then fit it in Studio on every vehicle it claims to fit.
 

@@ -94,6 +94,12 @@ export type PartDefinition = {
 	fits: { string }, -- fitment tags; a vehicle needs at least one
 }
 
+-- How a slot is presented to players.
+export type SlotDefinition = {
+	slot: PartSlot,
+	label: string,
+}
+
 export type ThemeDefinition = {
 	id: string,
 	displayName: string,

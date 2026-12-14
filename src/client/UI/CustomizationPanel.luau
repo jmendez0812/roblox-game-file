@@ -13,7 +13,9 @@ local UserInputService = game:GetService("UserInputService")
 local Elements = require("./Elements")
 local PaintPage = require("./PaintPage")
 local PartPage = require("./PartPage")
+local TabBar = require("./TabBar")
 local PartRules = require(ReplicatedStorage.Shared.Vehicles.PartRules)
+local SlotConfig = require(ReplicatedStorage.Shared.Config.SlotConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local MARGIN = 12
@@ -50,8 +52,6 @@ export type CustomizationPanel = {
 	render: (state: State) -> (),
 }
 
-type Tab = { button: TextButton, page: Elements.Page }
-
 local CustomizationPanel = {}
 
 local function setEnabled(button: TextButton, enabled: boolean)
@@ -62,7 +62,7 @@ local function setEnabled(button: TextButton, enabled: boolean)
 end
 
 function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): CustomizationPanel
-	local tabs: { [string]: Tab } = {}
+	local pages: { [string]: Elements.Page } = {}
 
 	local panel = Elements.create("Frame", {
 		Name = "CustomizationPanel",
@@ -75,24 +75,7 @@ function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): Custom
 		Parent = parent,
 	}, { Elements.corner(12), Elements.padding(PADDING) })
 
-	local tabBar = Elements.create("ScrollingFrame", {
-		Name = "Tabs",
-		AutomaticCanvasSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.new(),
-		ScrollBarThickness = 0,
-		ScrollingDirection = Enum.ScrollingDirection.X,
-		Selectable = false,
-		Size = UDim2.new(1, -HEADER_HEIGHT - 8, 0, HEADER_HEIGHT),
-		Parent = panel,
-	}, {
-		Elements.create("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 6),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
+	local tabBar = TabBar.new(panel, UDim2.new(1, -HEADER_HEIGHT - 8, 0, HEADER_HEIGHT))
 	Elements.button({
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
@@ -156,55 +139,37 @@ function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): Custom
 	}, callbacks.onConfirm)
 
 	local function showTab(name: string)
-		for tabName, tab in tabs do
-			local isShown = tabName == name
-			tab.page.frame.Visible = isShown
-			tab.button.BackgroundColor3 = if isShown
-				then Elements.Colors.accent
-				else Elements.Colors.raised
-			tab.button.TextColor3 = if isShown
-				then Elements.Colors.onAccent
-				else Elements.Colors.text
+		for pageName, page in pages do
+			page.frame.Visible = pageName == name
 		end
 		options.CanvasPosition = Vector2.zero
+		tabBar.select(name)
 	end
 
-	local function addTab(order: number, name: string, page: Elements.Page)
-		local button = Elements.button({
-			Name = name,
-			AutomaticSize = Enum.AutomaticSize.X,
-			LayoutOrder = order,
-			Size = UDim2.fromOffset(0, HEADER_HEIGHT),
-			Text = name,
-			TextSize = 16,
-			Parent = tabBar,
-		}, function()
+	local function addTab(name: string, label: string, page: Elements.Page)
+		pages[name] = page
+		tabBar.add(name, label, function()
 			showTab(name)
 			callbacks.onTab(name)
 		end)
-		Elements.create("UIPadding", {
-			PaddingLeft = UDim.new(0, 10),
-			PaddingRight = UDim.new(0, 10),
-			Parent = button,
-		})
-		tabs[name] = { button = button, page = page }
 	end
 
 	local function buildTabs(definition: Types.VehicleDefinition)
-		for _, tab in tabs do
-			tab.button:Destroy()
-			tab.page.frame:Destroy()
+		tabBar.clear()
+		for _, page in pages do
+			page.frame:Destroy()
 		end
-		table.clear(tabs)
+		table.clear(pages)
 
-		addTab(1, PAINT_TAB, PaintPage.new(options, callbacks.onColor, callbacks.onFinish))
-		for order, slot in definition.slots do
+		addTab(PAINT_TAB, PAINT_TAB, PaintPage.new(options, callbacks.onColor, callbacks.onFinish))
+		for _, entry in SlotConfig do
+			local slot = entry.slot
 			local choices = PartRules.list(definition, slot)
 			if #choices > 0 then
 				local page = PartPage.new(options, slot, choices, function(partId)
 					callbacks.onPart(slot, partId)
 				end)
-				addTab(order + 1, slot, page)
+				addTab(slot, entry.label, page)
 			end
 		end
 	end
@@ -238,7 +203,7 @@ function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): Custom
 			panel.Visible = true
 			layout()
 			if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-				GuiService.SelectedObject = tabs[PAINT_TAB].page.firstOption
+				GuiService.SelectedObject = pages[PAINT_TAB].firstOption
 			end
 		end,
 
@@ -251,8 +216,8 @@ function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): Custom
 		end,
 
 		render = function(state)
-			for _, tab in tabs do
-				tab.page.render(state.build)
+			for _, page in pages do
+				page.render(state.build)
 			end
 			message.Text = state.message
 			message.TextColor3 = if state.isError

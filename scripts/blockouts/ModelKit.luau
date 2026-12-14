@@ -14,7 +14,7 @@ export type Style =
 
 local ModelKit = {}
 
-local function applyStyle(part: any, style: Style)
+function ModelKit.applyStyle(part: any, style: Style)
 	part.Color = Color3.fromHex(style.color)
 	part.Material = (Enum.Material :: any)[style.material or "SmoothPlastic"]
 	part.Reflectance = style.reflectance or 0
@@ -39,29 +39,12 @@ function ModelKit.part(
 	part.Name = name
 	part.Size = Vector3.new(x[2] - x[1], y[2] - y[1], z[2] - z[1])
 	part.CFrame = CFrame.new(middle(x), middle(y), middle(z))
-	applyStyle(part, style)
+	ModelKit.applyStyle(part, style)
 	return part
 end
 
 function ModelKit.block(name: string, x: Range, y: Range, z: Range, style: Style): any
 	return ModelKit.part("Part", name, x, y, z, style)
-end
-
--- A slope that is low at the -Z end and full height at the +Z end.
--- `reversed` puts the full height at the -Z end instead.
-function ModelKit.wedge(
-	name: string,
-	x: Range,
-	y: Range,
-	z: Range,
-	style: Style,
-	reversed: boolean?
-): any
-	local part = ModelKit.part("WedgePart", name, x, y, z, style)
-	if reversed then
-		part.CFrame = part.CFrame * CFrame.Angles(0, math.pi, 0)
-	end
-	return part
 end
 
 -- A cylinder lying along the X axis, like a wheel.
@@ -77,7 +60,7 @@ function ModelKit.wheelCylinder(
 	part.Shape = Enum.PartType.Cylinder
 	part.Size = Vector3.new(width, diameter, diameter)
 	part.CFrame = CFrame.new(position)
-	applyStyle(part, style)
+	ModelKit.applyStyle(part, style)
 	return part
 end
 

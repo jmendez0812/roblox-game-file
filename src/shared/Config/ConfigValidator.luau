@@ -10,6 +10,7 @@ local Types = require("../Types")
 
 type Parts = { [string]: Types.PartDefinition }
 type Vehicles = { [string]: Types.VehicleDefinition }
+type Slots = { Types.SlotDefinition }
 type Themes = { [string]: Types.ThemeDefinition }
 
 type GameRules = {
@@ -165,6 +166,41 @@ local function validateParts(parts: Parts, vehicles: Vehicles, report: (string) 
 	end
 end
 
+-- Without an entry here, a slot would silently have no tab in the customization panel.
+local function validateSlots(slots: Slots, parts: Parts, vehicles: Vehicles, report: (string) -> ())
+	local listed: { [string]: boolean } = {}
+	local labels: { [string]: boolean } = {}
+	for _, entry in slots do
+		if listed[entry.slot] then
+			report(`slot {entry.slot}: listed twice in SlotConfig`)
+		end
+		listed[entry.slot] = true
+
+		if not isText(entry.label) then
+			report(`slot {entry.slot}: label is missing or empty`)
+		elseif labels[entry.label] then
+			report(`slot {entry.slot}: label "{entry.label}" is already used`)
+		else
+			labels[entry.label] = true
+		end
+	end
+
+	local missing: { [string]: boolean } = {}
+	for _, vehicle in vehicles do
+		for _, slot in vehicle.slots do
+			missing[slot] = not listed[slot]
+		end
+	end
+	for _, part in parts do
+		missing[part.slot] = not listed[part.slot]
+	end
+	for slot, isMissing in missing do
+		if isMissing then
+			report(`slot {slot}: has no entry in SlotConfig`)
+		end
+	end
+end
+
 local function hasEligibleVehicle(theme: Types.ThemeDefinition, vehicles: Vehicles): boolean
 	local categories = theme.eligibleCategories
 	for _, vehicle in vehicles do
@@ -212,7 +248,8 @@ function ConfigValidator.validate(
 	game: GameRules,
 	vehicles: Vehicles,
 	themes: Themes,
-	parts: Parts
+	parts: Parts,
+	slots: Slots
 ): { string }
 	local problems: { string } = {}
 	local function report(problem: string)
@@ -223,6 +260,7 @@ function ConfigValidator.validate(
 	validateVehicles(vehicles, report)
 	validateThemes(themes, vehicles, report)
 	validateParts(parts, vehicles, report)
+	validateSlots(slots, parts, vehicles, report)
 
 	table.sort(problems)
 	return problems

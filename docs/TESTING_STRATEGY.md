@@ -72,6 +72,24 @@ Not tested yet:
 - [ ] Closing and reopening while a confirm is still waiting. The local server answers too fast.
 - [ ] Everything listed as untested for sprint 1.
 
+## Studio checklist: body kits and new models
+
+Run on 2026-12-14 in Studio, version 0.4.0.
+
+- [x] The car and every mesh face the right way, at the right size, with no gaps at the panels.
+- [x] All three hoods and all four wheels. The Track front, rear and skirts, and the GT wing.
+- [x] A build with every area changed is confirmed by the server.
+- [x] Tab row by mouse, by arrow and swipe on a simulated iPhone XR, and by emulated gamepad.
+- [x] iPhone XR, landscape and portrait: preview and confirm.
+- [x] Gamepad B closes and restores the confirmed build.
+- [x] Garage and lighting. No lighting migration notice when the place opens.
+
+Not tested yet:
+
+- [ ] The Street front, rear and skirts, and the Street Wing, in Studio. They were checked in Blender.
+- [ ] Two clients with body kits.
+- [ ] Frame rate on a real phone, and with 12 cars. The car is over its budget, so do this first.
+
 ## Device coverage
 
 Before finishing any interface work, check it in Studio's device emulator as a small phone, a

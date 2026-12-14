@@ -2,6 +2,27 @@
 
 Notable changes to Automotive Showdown. Versions match `Constants.GAME_VERSION`.
 
+## 0.4.0 - 2026-12-14
+
+Body kits, and a semi-realistic look for the car and the garage.
+
+### Added
+
+- Front bumpers, rear bumpers and side skirts in Factory, Street and Track versions, and three
+  hoods. Each area is changed separately.
+- Car, wheels, spoilers and body kits modelled in Blender, replacing the block placeholders. See
+  [Making models](VEHICLE_ARCHITECTURE.md#making-models).
+- A tab row that scrolls by arrow, swipe or gamepad, so more areas fit on a phone.
+- `SlotConfig`, which holds the name and order of the tabs.
+
+### Changed
+
+- The garage is a furnished tuning studio with new lighting.
+- The bumpers, skirts and hood are now parts, not part of the Hoshi RS's body.
+- `scripts/build-blockouts` builds only the garage. The placeholder cars and parts are removed.
+
+No remote changed, so `PROTOCOL_VERSION` is still 3.
+
 ## 0.3.0 - 2026-12-13
 
 Parts: change the wheels and spoiler of the Hoshi RS.

@@ -44,23 +44,39 @@
     },
     "Lighting": {
       "$properties": {
+        "Technology": "Future",
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": false,
         "GlobalShadows": true,
         "Ambient": [
-          0.46,
-          0.48,
-          0.52
+          0.35,
+          0.36,
+          0.39
         ],
         "OutdoorAmbient": [
-          0.25,
-          0.27,
-          0.3
+          0.35,
+          0.36,
+          0.39
         ],
-        "Brightness": 1.5,
-        "ClockTime": 20,
-        "EnvironmentDiffuseScale": 0.4,
-        "EnvironmentSpecularScale": 0.6
+        "Brightness": 0,
+        "ClockTime": 0,
+        "EnvironmentDiffuseScale": 0.3,
+        "EnvironmentSpecularScale": 1
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.25,
+          "Size": 18,
+          "Threshold": 1
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Contrast": 0.08,
+          "Saturation": 0.05
+        }
       }
     }
   }
