@@ -6,8 +6,8 @@
 | --- | --- | --- | --- |
 | Static | StyLua, Selene, luau-lsp | Formatting, common mistakes, types, module references | Behaviour |
 | Automated | Lune | Rules, configuration, built place structure | Physics, rendering, replication, input |
-| Studio solo | Play | Interface, camera, spawning, one client | Multiplayer timing |
-| Studio multiplayer | Local server with several clients | Replication, voting, disconnects | Real latency, devices |
+| Studio solo | Test mode | Interface, camera, spawning, one client | Multiplayer timing |
+| Studio multiplayer | Server & Clients mode, player count above 0 | Replication, voting, disconnects | Real latency, devices |
 | Published test place | Real devices | DataStores, teleports, purchases, performance | |
 
 The first two run with `lune run scripts/check`. A pass there does not mean a feature works in
@@ -31,14 +31,29 @@ Test rules that would hurt if broken. Planned areas:
 
 ## Studio checklist: foundation
 
-Not yet run.
+Passed on 2026-12-13 as part of the sprint 1 run below.
 
-- [ ] `build/AutomotiveShowdown.rbxl` opens without errors.
-- [ ] The Rojo plugin connects to `rojo serve`, and a file edit appears in Studio.
-- [ ] Play: the character stands on the floor rather than falling.
-- [ ] Output shows `[Server] Automotive Showdown 0.1.0 ready`.
-- [ ] Output shows `[Client] Connected to Automotive Showdown 0.1.0`.
-- [ ] No red errors in Output.
+## Studio checklist: sprint 1
+
+Run on 2026-12-13 in Studio, version 0.2.0.
+
+- [x] Fresh join: spawn in the garage, bring out the car, customize, confirm paint.
+- [x] Mouse and keyboard: drag, wheel, buttons, C to open.
+- [x] Touch, simulated iPhone XR, landscape and portrait: tap, drag, scroll, confirm.
+- [x] Gamepad, emulated: Y, D-pad, A, right stick, B.
+- [x] Reset, and closing without confirming, restore the confirmed paint.
+- [x] Dying while customizing closes the panel and restores the camera.
+- [x] Two clients see each other's confirmed paint.
+- [x] Leaving removes the car.
+- [x] A refused paint request reverts the preview and shows a readable message.
+- [x] The server refuses: paint with no car, unowned vehicle, unknown vehicle, missing vehicle id,
+      bad color, unavailable finish, wrong type, missing paint, and calls made too quickly.
+
+Not tested yet:
+
+- [ ] Pinch zoom, gamepad trigger zoom, and C to close.
+- [ ] A small phone, a tablet, and any real device. Frame rate has not been measured.
+- [ ] 12 players with 12 cars.
 
 ## Device coverage
 

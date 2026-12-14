@@ -3,7 +3,8 @@
 A multiplayer Roblox game: *Dress to Impress, but with cars.* Players get a theme, build a
 car against the clock and a budget, show it off, and vote on each other's builds.
 
-**Status:** Phase 0 (foundation) is built. There is no gameplay yet. See the
+**Status:** Sprint 1 is built. You can join the garage, bring out the Hoshi RS,
+orbit it and change its paint. There are no matches yet. See the
 [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Set up
@@ -35,8 +36,9 @@ Restart Studio after installing the plugin.
 
 3. In Studio, open the **Plugins** tab, choose **Rojo**, then **Connect**. File edits now
    appear in Studio as you save.
-4. Press **Play**. The Output window should show a `[Server] ... ready` line and a
-   `[Client] Connected ...` line.
+4. Choose **Test** in the menu at the top left and press the blue play button. For several
+   players, choose **Server & Clients** and set the player count above 0.
+5. Press **Bring out Hoshi RS**, then **Customize**.
 
 ## Check your changes
 
@@ -44,6 +46,12 @@ Run this before every commit. It checks formatting, linting, the build, types an
 
 ```powershell
 lune run scripts/check
+```
+
+To rebuild the placeholder garage and car models after editing `scripts/blockouts`:
+
+```powershell
+lune run scripts/build-blockouts
 ```
 
 To fix formatting:
@@ -59,7 +67,8 @@ stylua src tests scripts
 | `src/server` | Server-only code | `ServerScriptService.Server` |
 | `src/client` | Client-only code | `StarterPlayer.StarterPlayerScripts.Client` |
 | `src/shared` | Types, constants, configuration | `ReplicatedStorage.Shared` |
-| `assets` | Models exported from Studio | `ServerStorage.Assets` |
+| `assets` | Vehicle and part models | `ServerStorage.Assets` |
+| `world` | Places players stand in, such as the garage | `Workspace` |
 | `tests` | Automated specs, run by Lune | Not synced |
 | `scripts` | Developer tooling | Not synced |
 | `docs` | Design and technical documentation | Not synced |

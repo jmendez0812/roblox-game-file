@@ -37,8 +37,12 @@ Never call `InvokeClient`. A client can refuse to answer and hold the server thr
 | Remote | Arguments | Returns | Limit | Risk |
 | --- | --- | --- | --- | --- |
 | `GetSessionInfo` | None | Game and protocol version | Burst 3, then one per 2 s | None: public data |
+| `SpawnVehicle` | Vehicle id | Nothing | Burst 2, then one per 2 s | Only Starter vehicles until profiles exist; one car per player |
+| `SetPaint` | `{ colorHex, finish }` | The paint as accepted | Burst 4, then one per second | Changes only the caller's own car; the request cannot name another |
 
-Planned for sprint 1: `SpawnVehicle(vehicleId)` and `SetPaint(paint)`.
+Refusals: `InvalidVehicle`, `NotOwned`, `VehicleUnavailable`, `NoFreeBay`, `PlayerLeft`,
+`NoVehicle`, `InvalidPaint`, `InvalidColor`, `InvalidFinish`, plus `RateLimited` and
+`InternalError` from the registry.
 
 ## Threats by system
 

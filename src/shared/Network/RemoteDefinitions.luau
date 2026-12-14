@@ -17,6 +17,12 @@ export type RemoteDefinition = {
 local RemoteDefinitions: { [string]: RemoteDefinition } = {
 	-- () -> SessionInfo. Lets the client confirm it runs the same protocol as the server.
 	GetSessionInfo = { burst = 3, perSecond = 0.5 },
+
+	-- (vehicleId: string) -> true. Replaces any vehicle the player already has out.
+	SpawnVehicle = { burst = 2, perSecond = 0.5 },
+
+	-- (paint: Paint) -> Paint. Paints the caller's own vehicle and returns what was applied.
+	SetPaint = { burst = 4, perSecond = 1 },
 }
 
 return RemoteDefinitions

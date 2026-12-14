@@ -4,11 +4,14 @@
 ]]
 
 return table.freeze({
-	GAME_VERSION = "0.1.0",
+	GAME_VERSION = "0.2.0",
 
 	-- Increase when a remote's name, arguments or result shape changes. The client
 	-- compares this against the server to detect mismatched code.
-	PROTOCOL_VERSION = 1,
+	PROTOCOL_VERSION = 2,
 
 	REMOTES_FOLDER_NAME = "Remotes",
+
+	-- Workspace folder holding every spawned vehicle.
+	VEHICLES_FOLDER_NAME = "Vehicles",
 })

@@ -29,35 +29,32 @@
         "StreamingEnabled": true,
         "SignalBehavior": "Deferred"
       },
-      "Foundation": {
-        "$className": "Folder",
-        "Floor": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [128, 1, 128],
-            "Position": [0, -0.5, 0],
-            "Color": [0.16, 0.17, 0.19],
-            "Material": "Concrete"
-          }
-        },
-        "Spawn": {
-          "$className": "SpawnLocation",
-          "$properties": {
-            "Anchored": true,
-            "Neutral": true,
-            "Size": [8, 0.4, 8],
-            "Position": [0, 0.2, 40],
-            "Color": [0.1, 0.65, 0.85],
-            "Material": "SmoothPlastic"
-          }
-        }
+      "Garage": {
+        "$path": "world/Garage.rbxm"
+      },
+      "Vehicles": {
+        "$className": "Folder"
       }
     },
     "Lighting": {
       "$properties": {
         "LightingStyle": "Realistic",
-        "PrioritizeLightingQuality": false
+        "PrioritizeLightingQuality": false,
+        "GlobalShadows": true,
+        "Ambient": [
+          0.46,
+          0.48,
+          0.52
+        ],
+        "OutdoorAmbient": [
+          0.25,
+          0.27,
+          0.3
+        ],
+        "Brightness": 1.5,
+        "ClockTime": 20,
+        "EnvironmentDiffuseScale": 0.4,
+        "EnvironmentSpecularScale": 0.6
       }
     }
   }

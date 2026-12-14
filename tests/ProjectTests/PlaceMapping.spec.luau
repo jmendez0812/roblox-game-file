@@ -6,7 +6,9 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
+local GameConfig = require("../../src/shared/Config/GameConfig")
 local TestKit = require("../TestKit")
+local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 
 local PLACE_PATH = "build/AutomotiveShowdown.rbxl"
 
@@ -54,10 +56,23 @@ return {
 		end,
 	},
 	{
-		name = "players have a floor and a spawn point",
+		name = "the garage has a floor, a spawn point and a bay for every player",
 		run = function()
-			TestKit.equal(find("Workspace.Foundation.Floor").Anchored, true, "floor anchored")
-			TestKit.equal(find("Workspace.Foundation.Spawn").ClassName, "SpawnLocation")
+			TestKit.equal(find("Workspace.Garage.Structure.Floor").Anchored, true, "floor anchored")
+			TestKit.equal(find("Workspace.Garage.Spawn").ClassName, "SpawnLocation")
+			local bayCount = #find("Workspace.Garage.Bays"):GetChildren()
+			TestKit.isTrue(bayCount >= GameConfig.match.maxPlayers, `{bayCount} bays is enough`)
+		end,
+	},
+	{
+		name = "every starter vehicle has a model, so new players can get a car",
+		run = function()
+			local models = find("ServerStorage.Assets.Vehicles")
+			for id, vehicle in VehicleConfig do
+				if vehicle.unlock.kind == "Starter" then
+					TestKit.isTrue(models:FindFirstChild(vehicle.baseModelName) ~= nil, id)
+				end
+			end
 		end,
 	},
 	{

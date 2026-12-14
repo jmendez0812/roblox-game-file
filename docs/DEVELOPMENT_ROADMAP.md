@@ -2,9 +2,9 @@
 
 | Phase | Goal | Status |
 | --- | --- | --- |
-| 0 | Project foundation | Built; [Studio checklist](TESTING_STRATEGY.md#studio-checklist-foundation) pending |
-| 1 | First playable vehicle | **Next:** sprint 1 |
-| 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | Planned |
+| 0 | Project foundation | Done |
+| 1 | First playable vehicle | Sprint 1 done; [remaining tests](TESTING_STRATEGY.md#studio-checklist-sprint-1) on real devices and with 12 players |
+| 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | **Next** |
 | 3 | Showdown match engine: phases, themes, selection, budgets, disconnects | Planned |
 | 4 | Showcase and voting | Planned |
 | 5 | Economy and persistence | Planned |
@@ -34,7 +34,7 @@ is written.
 | Data loss or duplication | Destroys trust | Session locks and failure tests before any release |
 | Too much in the MVP | Never ships | Work in vertical slices and hold the MVP scope |
 
-## Sprint 1: first vertical slice
+## Sprint 1: first vertical slice (done 2026-12-13)
 
 **Goal:** a player joins, enters a simple garage, spawns an original vehicle, rotates the
 camera around it, opens the customization interface, changes the paint color and sees it

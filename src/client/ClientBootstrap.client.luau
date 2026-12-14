@@ -10,7 +10,9 @@ end
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Constants = require(ReplicatedStorage.Shared.Constants)
+local CustomizationController = require("./Controllers/CustomizationController")
 local RemoteClient = require("./Network/RemoteClient")
+local VehicleController = require("./Controllers/VehicleController")
 
 local result = RemoteClient.invoke("GetSessionInfo")
 if not result.ok then
@@ -22,5 +24,8 @@ if result.value.protocolVersion ~= Constants.PROTOCOL_VERSION then
 		`[Client] Protocol mismatch: client {Constants.PROTOCOL_VERSION}, server {result.value.protocolVersion}`
 	)
 end
+
+VehicleController.start()
+CustomizationController.start()
 
 print(`[Client] Connected to Automotive Showdown {result.value.gameVersion}`)

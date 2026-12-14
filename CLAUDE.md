@@ -7,7 +7,9 @@ with 10-12 players per match.
 
 - `lune run scripts/check`: format, lint, build, type check and tests. Run before every commit.
 - `stylua src tests scripts`: fix formatting.
-- `rojo serve`: live sync to Studio.
+- `lune run scripts/build-blockouts`: regenerate the placeholder garage and car models.
+- `rojo serve`: live sync to Studio. Edits to `Lighting` in `default.project.json` do not sync
+  live; rebuild and reopen the place.
 
 If the tools are not found, add `~/.rokit/bin` to PATH.
 

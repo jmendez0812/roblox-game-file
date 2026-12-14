@@ -13,6 +13,7 @@ local ThemeConfig = require(Shared.Config.ThemeConfig)
 local Types = require(Shared.Types)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local RemoteRegistry = require("./Network/RemoteRegistry")
+local VehicleService = require("./Services/VehicleService")
 
 local problems = ConfigValidator.validate(GameConfig, VehicleConfig, ThemeConfig)
 if #problems > 0 then
@@ -28,6 +29,8 @@ RemoteRegistry.bind("GetSessionInfo", function(): Types.RemoteResult<Types.Sessi
 		},
 	}
 end)
+
+VehicleService.start()
 
 RemoteRegistry.publish()
 

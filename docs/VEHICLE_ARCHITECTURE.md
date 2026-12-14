@@ -1,6 +1,7 @@
 # Vehicle architecture
 
-The types and catalogue are built. Models, parts and the code that assembles them are not.
+Built: types, catalogue, the model contract check, spawning, paint, and a blockout of the Hoshi
+RS. Not built: other vehicles, parts and suspension.
 
 ## Three layers
 
@@ -37,7 +38,8 @@ that fits `tuner_coupe_01` works on that car only.
 
 ## Model contract
 
-Every base model must follow this. Sprint 1 adds an automatic check.
+Every base model must follow this. `ModelContract` checks it in the automated tests and again
+when the server starts. A vehicle whose model is missing or wrong cannot be spawned.
 
 ```
 tuner_coupe_01 (Model, PrimaryPart = Root)
@@ -76,6 +78,9 @@ Starting targets, to be revised after profiling on a phone.
 3. The server checks vehicle ownership, slot, fitment, finish, budget and phase.
 4. The server applies the change to the real car, which replicates to everyone.
 5. If refused, the client reverts to the last confirmed build and explains why.
+
+Paint works this way today (`PaintRules`, `VehicleAppearance`, `VehicleService`). The accepted
+paint is stored on the car as the attributes `PaintColor` and `PaintFinish`.
 
 Finishes are a lookup from name to material, reflectance and surface settings. Chrome and
 pearlescent need more than a color change and come after the MVP.
