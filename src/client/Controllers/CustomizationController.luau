@@ -33,6 +33,7 @@ local TAB_VIEWS: { [string]: number } = {
 	SideSkirts = -80,
 	Hood = -20,
 	Spoiler = -145,
+	Suspension = -75,
 }
 
 local ERROR_MESSAGES: { [string]: string } = {
@@ -169,6 +170,7 @@ local function confirm()
 	local result = RemoteClient.invoke("SetBuild", {
 		paint = active.draft.paint,
 		parts = active.draft.parts,
+		suspension = active.draft.suspension,
 	})
 
 	active.isPending = false
@@ -267,6 +269,11 @@ function CustomizationController.start()
 		onPart = function(slot, partId)
 			editDraft(function(build)
 				build.parts[slot] = partId
+			end)
+		end,
+		onSuspension = function(preset)
+			editDraft(function(build)
+				build.suspension = preset
 			end)
 		end,
 		onTab = function(name)

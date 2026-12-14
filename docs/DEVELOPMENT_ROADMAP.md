@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 0 | Project foundation | Done |
 | 1 | First playable vehicle | Sprint 1 done; [remaining tests](TESTING_STRATEGY.md#studio-checklist-sprint-1) on real devices and with 12 players |
-| 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | **In progress.** Parts, fitment, wheels, spoilers and body kits done. Next: suspension presets |
+| 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | Built; [remaining tests](TESTING_STRATEGY.md#studio-checklist-suspension) with two clients and on real devices |
 | 3 | Showdown match engine: phases, themes, selection, budgets, disconnects | Planned |
 | 4 | Showcase and voting | Planned |
 | 5 | Economy and persistence | Planned |

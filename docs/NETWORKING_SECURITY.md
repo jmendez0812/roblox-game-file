@@ -38,11 +38,11 @@ Never call `InvokeClient`. A client can refuse to answer and hold the server thr
 | --- | --- | --- | --- | --- |
 | `GetSessionInfo` | None | Game and protocol version | Burst 3, then one per 2 s | None: public data |
 | `SpawnVehicle` | Vehicle id | Nothing | Burst 2, then one per 2 s | Only Starter vehicles until profiles exist; one car per player |
-| `SetBuild` | `{ paint = { colorHex, finish }, parts = { [slot]: part id } }` | The build as accepted | Burst 4, then one per second | Changes only the caller's own car; the request cannot name another. All parts are free to use until inventory exists |
+| `SetBuild` | `{ paint = { colorHex, finish }, parts = { [slot]: part id }, suspension }` | The build as accepted | Burst 4, then one per second | Changes only the caller's own car; the request cannot name another. All parts are free to use until inventory exists |
 
 Refusals: `InvalidVehicle`, `NotOwned`, `VehicleUnavailable`, `NoFreeBay`, `PlayerLeft`,
 `NoVehicle`, `InvalidPaint`, `InvalidColor`, `InvalidFinish`,
-`InvalidBuild`, `InvalidParts`, `InvalidSlot`, `InvalidPart`, `PartDoesNotFit`, plus
+`InvalidBuild`, `InvalidParts`, `InvalidSlot`, `InvalidPart`, `PartDoesNotFit`, `InvalidSuspension`, plus
 `RateLimited` and `InternalError` from the registry.
 
 A build is accepted or refused as a whole, so a car never ends up half changed.

@@ -6,6 +6,10 @@
 
 	Fitted parts live in the model as Fitted/<slot>, where each slot folder records its part
 	id. A preview uses the same layout under Preview and exists only on that client.
+
+	Every visible part is welded to Root, which never moves. Each weld is named after the part's
+	mounting point, and its C0 is where the part sits at the factory ride height. Suspension only
+	changes C1, so it can be applied any number of times without adding up.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BuildRules = require("./BuildRules")
 local ModelContract = require("./ModelContract")
 local PaintConfig = require("../Config/PaintConfig")
+local SuspensionConfig = require("../Config/SuspensionConfig")
 local Types = require("../Types")
 local VehicleConfig = require("../Config/VehicleConfig")
 
@@ -20,6 +25,7 @@ local COLOR_ATTRIBUTE = "PaintColor"
 local FINISH_ATTRIBUTE = "PaintFinish"
 local PART_ATTRIBUTE_PREFIX = "Part_"
 local PART_ID_ATTRIBUTE = "PartId"
+local SUSPENSION_ATTRIBUTE = "Suspension"
 local FITTED_FOLDER = "Fitted"
 local PREVIEW_FOLDER = "Preview"
 
@@ -82,6 +88,7 @@ local function fitPart(model: Model, container: Instance, slot: string, partId: 
 				part.CFrame = root.CFrame * offset
 
 				local weld = Instance.new("Weld")
+				weld.Name = attachmentName
 				weld.Part0 = root
 				weld.Part1 = part
 				weld.C0 = offset
@@ -93,6 +100,28 @@ local function fitPart(model: Model, container: Instance, slot: string, partId: 
 
 	removeSlot(container, slot)
 	folder.Parent = container
+end
+
+-- Moves the body over the wheels, which stay on the ground and lean by the preset's camber.
+local function applySuspension(model: Model, preset: string)
+	local root = model.PrimaryPart :: BasePart
+	local style = SuspensionConfig[preset]
+	local bodyShift = CFrame.new(0, style.rideHeight, 0)
+
+	local wheelShifts: { [string]: CFrame } = {}
+	for _, name in ModelContract.attachmentsFor("Wheels") do
+		local center = CFrame.new((root:FindFirstChild(name) :: Attachment).Position)
+		local lean = math.rad(style.camber) * math.sign(center.X)
+		wheelShifts[name] = center * CFrame.Angles(0, 0, lean) * center:Inverse()
+	end
+
+	for _, weld in model:GetDescendants() do
+		if weld:IsA("Weld") and weld.Part0 == root then
+			local shift = wheelShifts[weld.Name] or bodyShift
+			-- Puts the part at shift * C0, measured from Root.
+			weld.C1 = (shift * weld.C0):Inverse() * weld.C0
+		end
+	end
 end
 
 local function applyPaint(model: Model, paint: Types.Paint)
@@ -118,6 +147,8 @@ function VehicleAppearance.apply(model: Model, build: Types.VehicleBuild)
 		end
 		model:SetAttribute(PART_ATTRIBUTE_PREFIX .. slot, partId)
 	end
+	applySuspension(model, build.suspension)
+	model:SetAttribute(SUSPENSION_ATTRIBUTE, build.suspension)
 	applyPaint(model, build.paint)
 	model:SetAttribute(COLOR_ATTRIBUTE, build.paint.colorHex)
 	model:SetAttribute(FINISH_ATTRIBUTE, build.paint.finish)
@@ -141,6 +172,7 @@ function VehicleAppearance.preview(model: Model, build: Types.VehicleBuild)
 
 		setLocallyHidden(fitted:FindFirstChild(slot), not isReal)
 	end
+	applySuspension(model, build.suspension)
 	applyPaint(model, build.paint)
 end
 
@@ -167,6 +199,7 @@ function VehicleAppearance.read(model: Model): Types.VehicleBuild?
 			finish = model:GetAttribute(FINISH_ATTRIBUTE),
 		},
 		parts = parts,
+		suspension = model:GetAttribute(SUSPENSION_ATTRIBUTE),
 	}, definition)
 	return if result.ok then result.value else nil
 end

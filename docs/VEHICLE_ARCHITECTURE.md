@@ -1,7 +1,7 @@
 # Vehicle architecture
 
-Built: types, catalogue, the model contract check, spawning, paint, wheels, spoilers, body kits and
-the finished models of the Hoshi RS. Not built: other vehicles and suspension.
+Built: types, catalogue, the model contract check, spawning, paint, wheels, spoilers, body kits,
+suspension and the finished models of the Hoshi RS. Not built: other vehicles.
 
 ## Three layers
 
@@ -43,6 +43,15 @@ car. `PartRules` decides what fits and `BuildRules` checks a whole build.
 Wheels are modelled for the Hoshi RS's wheel size. Scaling them for other sizes is decided when
 a second vehicle is modelled.
 
+## Suspension
+
+A preset in `SuspensionConfig` sets how far the body moves from its factory height and how far the
+wheels lean inward. The wheels stay on the ground and `Root` never moves, so the collision box is
+the same for every preset.
+
+Slammed is limited by the Hoshi RS's Track skirts, which are 0.36 studs off the ground. Check ground
+clearance and wheel arches in Studio after changing a preset or adding a low part or a vehicle.
+
 ## Model contract
 
 Every base model must follow this. `ModelContract` checks it in the automated tests and again
@@ -52,7 +61,7 @@ when the server starts. A vehicle whose model is missing or wrong cannot be spaw
 tuner_coupe_01 (Model, PrimaryPart = Root)
   Root (Part: invisible, simple collision box)
     attachments, named exactly as below
-  Body (Folder: MeshParts, welded to Root, massless, no collision)
+  Body (Folder: MeshParts, each with a Weld to Root, massless, no collision)
 ```
 
 - The nose points toward -Z. The pivot is at ground level, centred.
@@ -98,15 +107,15 @@ profile on a phone before deciding whether to simplify the car or raise the targ
 4. The server applies the change to the real car, which replicates to everyone.
 5. If refused, the client reverts to the last confirmed build and explains why.
 
-This works today for paint and every part, without ownership of parts, budget or phase.
+This works today for paint, every part and suspension, without ownership of parts, budget or phase.
 
 `VehicleAppearance` does both the real change and the preview, so they always match:
 
 - The server welds copies of the part into `Fitted/<slot>` inside the car.
 - A preview builds the same thing under `Preview/<slot>` on that client only, and hides the real
   one locally. It is removed on confirm, reset, refusal or close.
-- The confirmed build is recorded on the car as the attributes `PaintColor`, `PaintFinish` and
-  `Part_<Slot>`.
+- The confirmed build is recorded on the car as the attributes `PaintColor`, `PaintFinish`,
+  `Suspension` and `Part_<Slot>`.
 
 Finishes are a lookup from name to material, reflectance and surface settings. Chrome and
 pearlescent need more than a color change and come after the MVP.

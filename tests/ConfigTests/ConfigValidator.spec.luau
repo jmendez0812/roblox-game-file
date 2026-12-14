@@ -2,11 +2,19 @@ local ConfigValidator = require("../../src/shared/Config/ConfigValidator")
 local GameConfig = require("../../src/shared/Config/GameConfig")
 local PartConfig = require("../../src/shared/Config/PartConfig")
 local SlotConfig = require("../../src/shared/Config/SlotConfig")
+local SuspensionConfig = require("../../src/shared/Config/SuspensionConfig")
 local ThemeConfig = require("../../src/shared/Config/ThemeConfig")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 local TestKit = require("../TestKit")
 
-type Mutate = (game: any, vehicles: any, themes: any, parts: any, slots: any) -> ()
+type Mutate = (
+	game: any,
+	vehicles: any,
+	themes: any,
+	parts: any,
+	slots: any,
+	suspensions: any
+) -> ()
 
 -- Validates copies of the real configuration after `mutate` has damaged them.
 local function problemsAfter(mutate: Mutate): { string }
@@ -15,8 +23,9 @@ local function problemsAfter(mutate: Mutate): { string }
 	local themes = TestKit.deepCopy(ThemeConfig)
 	local parts = TestKit.deepCopy(PartConfig)
 	local slots = TestKit.deepCopy(SlotConfig)
-	mutate(game, vehicles, themes, parts, slots)
-	return ConfigValidator.validate(game, vehicles, themes, parts, slots)
+	local suspensions = TestKit.deepCopy(SuspensionConfig)
+	mutate(game, vehicles, themes, parts, slots, suspensions)
+	return ConfigValidator.validate(game, vehicles, themes, parts, slots, suspensions)
 end
 
 return {
@@ -28,7 +37,8 @@ return {
 				VehicleConfig,
 				ThemeConfig,
 				PartConfig,
-				SlotConfig
+				SlotConfig,
+				SuspensionConfig
 			)
 			TestKit.equal(table.concat(problems, "; "), "")
 		end,
@@ -101,6 +111,37 @@ return {
 			end)
 			expect("is already used", function(slots)
 				slots[2].label = slots[1].label
+			end)
+		end,
+	},
+	{
+		name = "reports suspension presets that would break a car or the panel",
+		run = function()
+			local function expect(fragment: string, mutate: (presets: any, vehicles: any) -> ())
+				TestKit.hasMessage(
+					problemsAfter(function(_, vehicles, _, _, _, suspensions)
+						mutate(suspensions, vehicles)
+					end),
+					fragment
+				)
+			end
+			expect("suspension Slammed has no entry", function(presets)
+				presets.Slammed = nil
+			end)
+			expect("suspension Slammed must move it less than", function(presets)
+				presets.Slammed.rideHeight = -2
+			end)
+			expect("suspension Slammed must move it less than", function(presets)
+				presets.Slammed.rideHeight = nil
+			end)
+			expect("suspension Lowered: camber must be", function(presets)
+				presets.Lowered.camber = 0 / 0
+			end)
+			expect("suspension Lowered: displayName is missing", function(presets)
+				presets.Lowered.displayName = nil
+			end)
+			expect("suspension Stock is listed twice", function(_, vehicles)
+				table.insert(vehicles.tuner_coupe_01.suspensionPresets, "Stock")
 			end)
 		end,
 	},

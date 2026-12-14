@@ -17,8 +17,10 @@ return {
 	{
 		name = "accepts a valid build and fills unmentioned slots with factory parts",
 		run = function()
-			local result =
-				BuildRules.parse({ paint = PAINT, parts = { Wheels = "wheels_apex_five" } }, hoshi)
+			local result = BuildRules.parse(
+				{ paint = PAINT, suspension = "Stock", parts = { Wheels = "wheels_apex_five" } },
+				hoshi
+			)
 			assert(result.ok, "expected the build to be accepted")
 			TestKit.equal(result.value.parts.Wheels, "wheels_apex_five")
 			TestKit.equal(result.value.parts.Spoiler, hoshi.stockParts.Spoiler)
@@ -27,10 +29,13 @@ return {
 	{
 		name = "ignores a vehicle id and extra fields sent by the client",
 		run = function()
-			local result = BuildRules.parse(
-				{ paint = PAINT, parts = {}, vehicleId = "sports_coupe_01", cost = -5 },
-				hoshi
-			)
+			local result = BuildRules.parse({
+				paint = PAINT,
+				suspension = "Stock",
+				parts = {},
+				vehicleId = "sports_coupe_01",
+				cost = -5,
+			}, hoshi)
 			assert(result.ok, "expected the build to be accepted")
 			TestKit.equal(result.value.vehicleId, hoshi.id)
 			TestKit.equal((result.value :: any).cost, nil, "extra field")
@@ -44,8 +49,29 @@ return {
 			end
 			expectRejected(nil, "InvalidBuild")
 			expectRejected({ parts = {} }, "InvalidPaint")
-			expectRejected({ paint = PAINT }, "InvalidParts")
-			expectRejected({ paint = PAINT, parts = "Wheels" }, "InvalidParts")
+			expectRejected({ paint = PAINT, suspension = "Stock" }, "InvalidParts")
+			expectRejected(
+				{ paint = PAINT, suspension = "Stock", parts = "Wheels" },
+				"InvalidParts"
+			)
+		end,
+	},
+	{
+		name = "accepts only the suspension presets the vehicle offers",
+		run = function()
+			for _, preset in hoshi.suspensionPresets do
+				local result =
+					BuildRules.parse({ paint = PAINT, parts = {}, suspension = preset }, hoshi)
+				assert(result.ok, `expected {preset} to be accepted`)
+				TestKit.equal(result.value.suspension, preset)
+			end
+			expectRejected({ paint = PAINT, parts = {} }, "InvalidSuspension")
+			for _, preset in { "Lifted", "stock", "", 1, true, {} } :: { any } do
+				expectRejected(
+					{ paint = PAINT, parts = {}, suspension = preset },
+					"InvalidSuspension"
+				)
+			end
 		end,
 	},
 	{
@@ -53,7 +79,7 @@ return {
 		run = function()
 			for _, slot in { "Wings", "Accessories", "Exhaust", 1 } :: { any } do
 				expectRejected(
-					{ paint = PAINT, parts = { [slot] = "wheels_apex_five" } },
+					{ paint = PAINT, suspension = "Stock", parts = { [slot] = "wheels_apex_five" } },
 					"InvalidSlot"
 				)
 			end
@@ -63,7 +89,10 @@ return {
 		name = "rejects unknown parts and parts placed in the wrong slot",
 		run = function()
 			for _, partId in { "wheels_nope", "spoiler_gt_wing", "", 7, {} } :: { any } do
-				expectRejected({ paint = PAINT, parts = { Wheels = partId } }, "InvalidPart")
+				expectRejected(
+					{ paint = PAINT, suspension = "Stock", parts = { Wheels = partId } },
+					"InvalidPart"
+				)
 			end
 		end,
 	},
@@ -72,8 +101,10 @@ return {
 		run = function()
 			local pickup = TestKit.deepCopy(VehicleConfig.offroad_pickup_01)
 			pickup.stockParts = { Wheels = "wheels_hoshi_stock" }
-			local result =
-				BuildRules.parse({ paint = PAINT, parts = { Wheels = "wheels_apex_five" } }, pickup)
+			local result = BuildRules.parse(
+				{ paint = PAINT, suspension = "Stock", parts = { Wheels = "wheels_apex_five" } },
+				pickup
+			)
 			assert(not result.ok, "road wheels must not fit the pickup")
 			TestKit.equal(result.error, "PartDoesNotFit")
 		end,
@@ -89,7 +120,7 @@ return {
 		end,
 	},
 	{
-		name = "same compares paint and every part",
+		name = "same compares paint, suspension and every part",
 		run = function()
 			local a, b = BuildRules.default(hoshi), BuildRules.default(hoshi)
 			TestKit.isTrue(BuildRules.same(a, b), "defaults match")
@@ -98,6 +129,9 @@ return {
 			b = BuildRules.default(hoshi)
 			b.paint.finish = "Matte"
 			TestKit.isTrue(not BuildRules.same(a, b), "different finish")
+			b = BuildRules.default(hoshi)
+			b.suspension = "Slammed"
+			TestKit.isTrue(not BuildRules.same(a, b), "different suspension")
 		end,
 	},
 	{
@@ -111,7 +145,7 @@ return {
 					end
 					for _, part in choices do
 						local result = BuildRules.parse(
-							{ paint = PAINT, parts = { [slot] = part.id } },
+							{ paint = PAINT, suspension = "Stock", parts = { [slot] = part.id } },
 							vehicle
 						)
 						TestKit.isTrue(result.ok, `{part.id} on {vehicle.id}`)

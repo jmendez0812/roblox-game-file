@@ -2,6 +2,22 @@
 
 Notable changes to Automotive Showdown. Versions match `Constants.GAME_VERSION`.
 
+## 0.5.0 - 2026-12-14
+
+Suspension: change the ride height and wheel angle of the Hoshi RS.
+
+### Added
+
+- A Stance tab with Factory, Lowered and Slammed. Lifted is ready for the pickup.
+- `SuspensionConfig`, which holds each preset's ride height and camber.
+
+### Changed
+
+- `SetBuild` requires `suspension` and can refuse it with `InvalidSuspension`.
+  `PROTOCOL_VERSION` is 4.
+- `OptionPage` replaces `PartPage`, so parts and suspension share one kind of list.
+- `ModelContract` requires every body part to have a `Weld` to Root.
+
 ## 0.4.0 - 2026-12-14
 
 Body kits, and a semi-realistic look for the car and the garage.

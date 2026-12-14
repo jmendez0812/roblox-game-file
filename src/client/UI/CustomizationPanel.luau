@@ -1,6 +1,6 @@
 --[[
-	The customization panel: a tab for paint and for each slot the vehicle offers, with
-	reset and confirm below.
+	The customization panel: a tab for paint, for each slot the vehicle offers and for
+	suspension, with reset and confirm below.
 
 	It only displays the state given to `render` and reports what the player pressed. On
 	wide screens it docks to the right; on tall screens it becomes a sheet at the bottom.
@@ -11,11 +11,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Elements = require("./Elements")
+local OptionPage = require("./OptionPage")
 local PaintPage = require("./PaintPage")
-local PartPage = require("./PartPage")
 local TabBar = require("./TabBar")
 local PartRules = require(ReplicatedStorage.Shared.Vehicles.PartRules)
 local SlotConfig = require(ReplicatedStorage.Shared.Config.SlotConfig)
+local SuspensionConfig = require(ReplicatedStorage.Shared.Config.SuspensionConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local MARGIN = 12
@@ -24,6 +25,8 @@ local HEADER_HEIGHT = 46
 local FOOTER_HEIGHT = 76
 local TALL_SHEET_SHARE = 0.46
 local PAINT_TAB = "Paint"
+local SUSPENSION_TAB = "Suspension"
+local SUSPENSION_LABEL = "Stance"
 
 export type State = {
 	build: Types.VehicleBuild,
@@ -37,7 +40,8 @@ export type Callbacks = {
 	onColor: (colorHex: string) -> (),
 	onFinish: (finish: Types.PaintFinish) -> (),
 	onPart: (slot: string, partId: string) -> (),
-	-- The player opened a tab: "Paint" or a part slot.
+	onSuspension: (preset: Types.SuspensionPreset) -> (),
+	-- The player opened a tab: "Paint", "Suspension" or a part slot.
 	onTab: (name: string) -> (),
 	onReset: () -> (),
 	onConfirm: () -> (),
@@ -154,6 +158,23 @@ function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): Custom
 		end)
 	end
 
+	local function addSuspensionTab(definition: Types.VehicleDefinition)
+		local presets = definition.suspensionPresets
+		if #presets < 2 then
+			return
+		end
+		local choices: { OptionPage.Option } = {}
+		for _, name in presets do
+			table.insert(choices, { id = name, displayName = SuspensionConfig[name].displayName })
+		end
+		local page = OptionPage.new(options, SUSPENSION_TAB, choices, function(build)
+			return build.suspension
+		end, function(id)
+			callbacks.onSuspension(id :: Types.SuspensionPreset)
+		end)
+		addTab(SUSPENSION_TAB, SUSPENSION_LABEL, page)
+	end
+
 	local function buildTabs(definition: Types.VehicleDefinition)
 		tabBar.clear()
 		for _, page in pages do
@@ -166,12 +187,15 @@ function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): Custom
 			local slot = entry.slot
 			local choices = PartRules.list(definition, slot)
 			if #choices > 0 then
-				local page = PartPage.new(options, slot, choices, function(partId)
+				local page = OptionPage.new(options, slot, choices :: { any }, function(build)
+					return build.parts[slot]
+				end, function(partId)
 					callbacks.onPart(slot, partId)
 				end)
 				addTab(slot, entry.label, page)
 			end
 		end
+		addSuspensionTab(definition)
 	end
 
 	local function layout()

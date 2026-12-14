@@ -94,6 +94,12 @@ export type PartDefinition = {
 	fits: { string }, -- fitment tags; a vehicle needs at least one
 }
 
+export type SuspensionDefinition = {
+	displayName: string,
+	rideHeight: number, -- studs the body moves up from the factory height
+	camber: number, -- degrees each wheel's top leans inward
+}
+
 -- How a slot is presented to players.
 export type SlotDefinition = {
 	slot: PartSlot,

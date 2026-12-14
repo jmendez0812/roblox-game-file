@@ -86,9 +86,27 @@ Run on 2026-12-14 in Studio, version 0.4.0.
 
 Not tested yet:
 
-- [ ] The Street front, rear and skirts, and the Street Wing, in Studio. They were checked in Blender.
+- [ ] The Street front, rear and skirts, in Studio. They were checked in Blender.
 - [ ] Two clients with body kits.
 - [ ] Frame rate on a real phone, and with 12 cars. The car is over its budget, so do this first.
+
+## Studio checklist: suspension
+
+Run on 2026-12-14 in Studio, version 0.5.0.
+
+- [x] Factory, Lowered and Slammed preview correctly. Wheels stay on the ground and lean inward.
+- [x] Slammed with Track front and skirts: nothing touches the floor.
+- [x] Parts fitted while Slammed sit at the lowered height. The Street Wing fits.
+- [x] Confirm, reset, close without confirming, and reopen.
+- [x] iPhone XR, landscape and portrait: preview and confirm.
+- [x] No errors in the client console.
+
+Not tested yet:
+
+- [ ] Two clients: each sees the other's confirmed stance.
+- [ ] Reaching the Stance tab with a gamepad. It uses the same tab row and list as the parts.
+- [ ] Slammed with the Street front, rear and skirts, the Track rear, or the Aero Disc and Bronze
+      Eight wheels.
 
 ## Device coverage
 

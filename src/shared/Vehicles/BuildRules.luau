@@ -34,6 +34,11 @@ function BuildRules.parse(
 		return paint
 	end
 
+	local suspension = (value :: any).suspension
+	if not table.find(definition.suspensionPresets, suspension) then
+		return { ok = false, error = "InvalidSuspension" }
+	end
+
 	local requested = (value :: any).parts
 	if type(requested) ~= "table" then
 		return { ok = false, error = "InvalidParts" }
@@ -41,6 +46,7 @@ function BuildRules.parse(
 
 	local build = BuildRules.default(definition)
 	build.paint = paint.value
+	build.suspension = suspension
 	-- Stops at the first bad entry, so an oversized table costs no more than a valid one.
 	for slot, partId in requested :: { [unknown]: unknown } do
 		if type(slot) ~= "string" or not PartRules.isCustomizable(definition, slot) then
@@ -61,6 +67,9 @@ end
 -- Compares two complete builds of the same vehicle.
 function BuildRules.same(a: Types.VehicleBuild, b: Types.VehicleBuild): boolean
 	if a.paint.colorHex ~= b.paint.colorHex or a.paint.finish ~= b.paint.finish then
+		return false
+	end
+	if a.suspension ~= b.suspension then
 		return false
 	end
 	for slot, partId in a.parts do

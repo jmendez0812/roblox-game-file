@@ -11,6 +11,7 @@ local Types = require("../Types")
 type Parts = { [string]: Types.PartDefinition }
 type Vehicles = { [string]: Types.VehicleDefinition }
 type Slots = { Types.SlotDefinition }
+type Suspensions = { [string]: Types.SuspensionDefinition }
 type Themes = { [string]: Types.ThemeDefinition }
 
 type GameRules = {
@@ -20,6 +21,7 @@ type GameRules = {
 }
 
 local WEIGHT_TOLERANCE = 1e-6
+local MAX_CAMBER = 15
 
 local ConfigValidator = {}
 
@@ -201,6 +203,42 @@ local function validateSlots(slots: Slots, parts: Parts, vehicles: Vehicles, rep
 	end
 end
 
+local function validateSuspension(
+	suspensions: Suspensions,
+	vehicles: Vehicles,
+	report: (string) -> ()
+)
+	for key, preset in suspensions do
+		if not isText(preset.displayName) then
+			report(`suspension {key}: displayName is missing or empty`)
+		end
+		local camber: unknown = preset.camber
+		if type(camber) ~= "number" or not (camber >= 0 and camber <= MAX_CAMBER) then
+			report(`suspension {key}: camber must be from 0 to {MAX_CAMBER} degrees`)
+		end
+	end
+
+	for key, vehicle in vehicles do
+		-- Further than this, the body would leave its wheels behind.
+		local limit = vehicle.dimensions.wheelDiameter / 2
+		local seen: { [string]: boolean } = {}
+		for _, name in vehicle.suspensionPresets do
+			if seen[name] then
+				report(`vehicle {key}: suspension {name} is listed twice`)
+			end
+			seen[name] = true
+
+			local preset = suspensions[name]
+			local rideHeight: unknown = preset and preset.rideHeight
+			if not preset then
+				report(`vehicle {key}: suspension {name} has no entry in SuspensionConfig`)
+			elseif type(rideHeight) ~= "number" or not (math.abs(rideHeight) < limit) then
+				report(`vehicle {key}: suspension {name} must move it less than {limit} studs`)
+			end
+		end
+	end
+end
+
 local function hasEligibleVehicle(theme: Types.ThemeDefinition, vehicles: Vehicles): boolean
 	local categories = theme.eligibleCategories
 	for _, vehicle in vehicles do
@@ -249,7 +287,8 @@ function ConfigValidator.validate(
 	vehicles: Vehicles,
 	themes: Themes,
 	parts: Parts,
-	slots: Slots
+	slots: Slots,
+	suspensions: Suspensions
 ): { string }
 	local problems: { string } = {}
 	local function report(problem: string)
@@ -261,6 +300,7 @@ function ConfigValidator.validate(
 	validateThemes(themes, vehicles, report)
 	validateParts(parts, vehicles, report)
 	validateSlots(slots, parts, vehicles, report)
+	validateSuspension(suspensions, vehicles, report)
 
 	table.sort(problems)
 	return problems

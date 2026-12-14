@@ -70,10 +70,9 @@ function ModelContract.check(model: Model, definition: Types.VehicleDefinition):
 			paintableCount += 1
 		end
 		checkCosmetic(part, problems)
-		if
-			not part:FindFirstChildWhichIsA("JointInstance")
-			and not part:FindFirstChildWhichIsA("WeldConstraint")
-		then
+		-- Suspension moves parts through this weld. A WeldConstraint could not be adjusted.
+		local weld = part:FindFirstChildWhichIsA("Weld")
+		if not weld or weld.Part0 ~= root then
 			table.insert(problems, `{part.Name} is not welded to Root`)
 		end
 	end

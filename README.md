@@ -3,8 +3,8 @@
 A multiplayer Roblox game: *Dress to Impress, but with cars.* Players get a theme, build a
 car against the clock and a budget, show it off, and vote on each other's builds.
 
-**Status:** Phase 2 is under way. You can join the garage, bring out the Hoshi RS, orbit it, and
-change its paint, wheels, spoiler, bumpers, skirts and hood. There are no matches yet. See the
+**Status:** Phase 2 is built. You can join the garage, bring out the Hoshi RS, orbit it, and
+change its paint, wheels, spoiler, bumpers, skirts, hood and stance. There are no matches yet. See the
 [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Set up

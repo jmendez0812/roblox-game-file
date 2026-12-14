@@ -32,6 +32,7 @@ Modules under "Built" exist today. Everything else is the design to build toward
 | `shared/Config/VehicleConfig` | Vehicle catalogue |
 | `shared/Config/PartConfig` | Part catalogue |
 | `shared/Config/SlotConfig` | Name and order of the customization tabs |
+| `shared/Config/SuspensionConfig` | Ride height and wheel camber of each stance |
 | `shared/Config/ThemeConfig` | Theme catalogue |
 | `shared/Config/PaintConfig` | Finishes and the colors offered |
 | `shared/Config/ConfigValidator` | Finds configuration mistakes in tests and at startup |
@@ -51,7 +52,7 @@ Modules under "Built" exist today. Everything else is the design to build toward
 | `client/Controllers/CameraController` | Orbit camera for mouse, touch and gamepad |
 | `client/Controllers/CustomizationController` | Customization session: preview, confirm, revert |
 | `client/UI/Elements`, `Hud` | Interface look, main button |
-| `client/UI/CustomizationPanel`, `TabBar`, `PaintPage`, `PartPage` | Customization panel, its scrolling tab row and its pages |
+| `client/UI/CustomizationPanel`, `TabBar`, `PaintPage`, `OptionPage` | Customization panel, its scrolling tab row and its pages |
 
 `GameConfig` and `ThemeConfig` are validated but nothing plays from them until Phase 3.
 
