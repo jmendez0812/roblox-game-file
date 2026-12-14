@@ -1,0 +1,64 @@
+{
+  "name": "AutomotiveShowdown",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "ServerStorage": {
+      "Assets": {
+        "$path": "assets"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "SignalBehavior": "Deferred"
+      },
+      "Foundation": {
+        "$className": "Folder",
+        "Floor": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [128, 1, 128],
+            "Position": [0, -0.5, 0],
+            "Color": [0.16, 0.17, 0.19],
+            "Material": "Concrete"
+          }
+        },
+        "Spawn": {
+          "$className": "SpawnLocation",
+          "$properties": {
+            "Anchored": true,
+            "Neutral": true,
+            "Size": [8, 0.4, 8],
+            "Position": [0, 0.2, 40],
+            "Color": [0.1, 0.65, 0.85],
+            "Material": "SmoothPlastic"
+          }
+        }
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": false
+      }
+    }
+  }
+}

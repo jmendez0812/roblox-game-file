@@ -1,0 +1,23 @@
+# Generated
+/build/
+/.cache/
+/sourcemap.json
+/roblox.yml
+/roblox.toml
+
+# Roblox Studio lock and autosave files
+*.rbxl.lock
+*.rbxlx.lock
+*_AutoRecovery_*
+
+# Wally, if dependencies are ever added
+/Packages/
+/ServerPackages/
+/DevPackages/
+
+# Local environment
+.env
+.env.*
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,107 @@
+--[[
+	Vehicle catalogue.
+
+	`id` is written into player save data, so it must never change once released.
+	Rename a vehicle through `displayName` instead.
+
+	Vehicles do not list compatible parts. Each part names the slot and fitment tags it
+	needs, so adding a part never requires editing every vehicle.
+
+	Prices, levels and performance numbers are provisional until playtested.
+]]
+
+local Types = require("../Types")
+
+local vehicles: { [string]: Types.VehicleDefinition } = {
+	tuner_coupe_01 = {
+		id = "tuner_coupe_01",
+		displayName = "Hoshi RS",
+		description = "A light, compact coupe with huge tuning potential.",
+		category = "Tuner",
+		baseModelName = "tuner_coupe_01",
+		defaultPaint = { colorHex = "#D8DCE0", finish = "Gloss" },
+		defaultSuspension = "Stock",
+		slots = {
+			"FrontBumper",
+			"RearBumper",
+			"SideSkirts",
+			"Spoiler",
+			"Hood",
+			"Wheels",
+			"Exhaust",
+		},
+		suspensionPresets = { "Stock", "Lowered", "Slammed" },
+		fitmentTags = { "tuner_coupe_01", "coupe", "road_wheels" },
+		dimensions = {
+			length = 15,
+			width = 6.2,
+			height = 4.5,
+			wheelbase = 9,
+			wheelDiameter = 2.2,
+		},
+		performance = { maxSpeed = 110, acceleration = 32, steerAngle = 38 },
+		unlock = { kind = "Starter" },
+	},
+
+	sports_coupe_01 = {
+		id = "sports_coupe_01",
+		displayName = "Solvane GT",
+		description = "A wide, modern sports coupe with a long hood and clean lines.",
+		category = "Sports",
+		baseModelName = "sports_coupe_01",
+		defaultPaint = { colorHex = "#1B4FD6", finish = "Metallic" },
+		defaultSuspension = "Stock",
+		slots = {
+			"FrontBumper",
+			"RearBumper",
+			"SideSkirts",
+			"Spoiler",
+			"Hood",
+			"Wheels",
+			"Exhaust",
+		},
+		suspensionPresets = { "Stock", "Lowered", "Slammed" },
+		fitmentTags = { "sports_coupe_01", "coupe", "road_wheels" },
+		dimensions = {
+			length = 16,
+			width = 6.8,
+			height = 4.3,
+			wheelbase = 9.6,
+			wheelDiameter = 2.4,
+		},
+		performance = { maxSpeed = 135, acceleration = 40, steerAngle = 34 },
+		unlock = { kind = "Purchase", price = 4000, minLevel = 3 },
+	},
+
+	offroad_pickup_01 = {
+		id = "offroad_pickup_01",
+		displayName = "Boulderjack 4x4",
+		description = "A tall, rugged pickup built for dirt, rocks and big tires.",
+		category = "OffRoad",
+		baseModelName = "offroad_pickup_01",
+		defaultPaint = { colorHex = "#B5562B", finish = "Gloss" },
+		defaultSuspension = "Stock",
+		slots = {
+			"FrontBumper",
+			"RearBumper",
+			"SideSkirts",
+			"Hood",
+			"Wheels",
+			"Exhaust",
+			"Accessories",
+		},
+		suspensionPresets = { "Stock", "Lowered", "Lifted" },
+		fitmentTags = { "offroad_pickup_01", "truck", "offroad_wheels" },
+		dimensions = {
+			length = 18.5,
+			width = 7.2,
+			height = 6.6,
+			wheelbase = 11.2,
+			wheelDiameter = 3.1,
+		},
+		performance = { maxSpeed = 90, acceleration = 26, steerAngle = 36 },
+		unlock = { kind = "Purchase", price = 3000, minLevel = 2 },
+	},
+}
+
+return vehicles

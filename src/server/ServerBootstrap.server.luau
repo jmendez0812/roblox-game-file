@@ -1,0 +1,34 @@
+--[[
+	Server entry point. Validates configuration, starts services and publishes remotes
+	last, so clients never reach a half-started server.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local ConfigValidator = require(Shared.Config.ConfigValidator)
+local Constants = require(Shared.Constants)
+local GameConfig = require(Shared.Config.GameConfig)
+local ThemeConfig = require(Shared.Config.ThemeConfig)
+local Types = require(Shared.Types)
+local VehicleConfig = require(Shared.Config.VehicleConfig)
+local RemoteRegistry = require("./Network/RemoteRegistry")
+
+local problems = ConfigValidator.validate(GameConfig, VehicleConfig, ThemeConfig)
+if #problems > 0 then
+	error(`[Server] Invalid configuration:\n- {table.concat(problems, "\n- ")}`)
+end
+
+RemoteRegistry.bind("GetSessionInfo", function(): Types.RemoteResult<Types.SessionInfo>
+	return {
+		ok = true,
+		value = {
+			gameVersion = Constants.GAME_VERSION,
+			protocolVersion = Constants.PROTOCOL_VERSION,
+		},
+	}
+end)
+
+RemoteRegistry.publish()
+
+print(`[Server] Automotive Showdown {Constants.GAME_VERSION} ready`)

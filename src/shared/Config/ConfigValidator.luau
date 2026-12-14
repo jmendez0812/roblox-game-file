@@ -1,0 +1,189 @@
+--[[
+	Checks configuration for mistakes the type checker cannot see, such as a theme no
+	vehicle can enter, or a field missing from a catalogue entry. Runs in the automated tests and again when a server starts.
+
+	`validate` returns a list of readable problems; an empty list means valid.
+]]
+
+local Types = require("../Types")
+
+type Vehicles = { [string]: Types.VehicleDefinition }
+type Themes = { [string]: Types.ThemeDefinition }
+
+type GameRules = {
+	match: { minPlayers: number, maxPlayers: number, showcaseGroupSize: number },
+	phaseSeconds: { [string]: number },
+	voting: { minRating: number, maxRating: number, weights: { [string]: number } },
+}
+
+local WEIGHT_TOLERANCE = 1e-6
+
+local ConfigValidator = {}
+
+-- These take `unknown` because Luau does not report fields missing from catalogue entries.
+local function isText(value: unknown): boolean
+	return type(value) == "string" and value ~= ""
+end
+
+local function isPositive(value: unknown): boolean
+	return type(value) == "number" and value > 0 and value < math.huge
+end
+
+local function isWholePositive(value: unknown): boolean
+	return type(value) == "number" and isPositive(value) and value % 1 == 0
+end
+
+local function validateGame(game: GameRules, report: (string) -> ())
+	local match = game.match
+	for name, value in match :: { [string]: number } do
+		if not isWholePositive(value) then
+			report(`match.{name} must be a positive whole number`)
+		end
+	end
+	if match.minPlayers < 2 then
+		report("match.minPlayers must be at least 2, because players cannot vote for themselves")
+	end
+	if match.minPlayers > match.maxPlayers then
+		report("match.minPlayers must not exceed match.maxPlayers")
+	end
+
+	for name, seconds in game.phaseSeconds do
+		if not isPositive(seconds) then
+			report(`phaseSeconds.{name} must be positive`)
+		end
+	end
+
+	if game.voting.minRating >= game.voting.maxRating then
+		report("voting.minRating must be below voting.maxRating")
+	end
+	local totalWeight = 0
+	for name, weight in game.voting.weights do
+		if not isPositive(weight) then
+			report(`voting.weights.{name} must be positive`)
+		end
+		totalWeight += weight
+	end
+	if math.abs(totalWeight - 1) > WEIGHT_TOLERANCE then
+		report(`voting.weights must add up to 1, got {totalWeight}`)
+	end
+end
+
+local function validateVehicles(vehicles: Vehicles, report: (string) -> ())
+	local hasStarter = false
+
+	for key, vehicle in vehicles do
+		local function reportVehicle(problem: string)
+			report(`vehicle {key}: {problem}`)
+		end
+
+		if vehicle.id ~= key then
+			reportVehicle(`id "{vehicle.id}" does not match its key`)
+		end
+		for _, field in { "displayName", "description", "category", "baseModelName" } do
+			if not isText((vehicle :: any)[field]) then
+				reportVehicle(`{field} is missing or empty`)
+			end
+		end
+		if not string.match(vehicle.defaultPaint.colorHex, "^#%x%x%x%x%x%x$") then
+			reportVehicle(`defaultPaint.colorHex "{vehicle.defaultPaint.colorHex}" is not #RRGGBB`)
+		end
+		if not table.find(vehicle.suspensionPresets, vehicle.defaultSuspension) then
+			reportVehicle("defaultSuspension is not in suspensionPresets")
+		end
+		if #vehicle.fitmentTags == 0 then
+			reportVehicle("fitmentTags is empty, so no part could ever fit")
+		end
+
+		local seenSlots = {}
+		for _, slot in vehicle.slots do
+			if seenSlots[slot] then
+				reportVehicle(`slot {slot} is listed twice`)
+			end
+			seenSlots[slot] = true
+		end
+
+		for name, value in vehicle.dimensions :: { [string]: number } do
+			if not isPositive(value) then
+				reportVehicle(`dimensions.{name} must be positive`)
+			end
+		end
+		if vehicle.dimensions.wheelbase >= vehicle.dimensions.length then
+			reportVehicle("dimensions.wheelbase must be shorter than length")
+		end
+		for name, value in vehicle.performance :: { [string]: number } do
+			if not isPositive(value) then
+				reportVehicle(`performance.{name} must be positive`)
+			end
+		end
+
+		local unlock = vehicle.unlock
+		if unlock.kind == "Starter" then
+			hasStarter = true
+		elseif not isWholePositive(unlock.price) or not isWholePositive(unlock.minLevel) then
+			reportVehicle("unlock price and minLevel must be positive whole numbers")
+		end
+	end
+
+	if not hasStarter then
+		report("at least one vehicle must be a Starter, or new players own nothing")
+	end
+end
+
+local function hasEligibleVehicle(theme: Types.ThemeDefinition, vehicles: Vehicles): boolean
+	local categories = theme.eligibleCategories
+	for _, vehicle in vehicles do
+		if #categories == 0 or table.find(categories, vehicle.category) then
+			return true
+		end
+	end
+	return false
+end
+
+local function validateThemes(themes: Themes, vehicles: Vehicles, report: (string) -> ())
+	if next(themes) == nil then
+		report("at least one theme is required")
+	end
+
+	for key, theme in themes do
+		local function reportTheme(problem: string)
+			report(`theme {key}: {problem}`)
+		end
+
+		if theme.id ~= key then
+			reportTheme(`id "{theme.id}" does not match its key`)
+		end
+		if not isWholePositive(theme.budget) then
+			reportTheme("budget must be a positive whole number")
+		end
+		if not isPositive(theme.customizationSeconds) then
+			reportTheme("customizationSeconds must be positive")
+		end
+		if not isPositive(theme.rewardMultiplier) then
+			reportTheme("rewardMultiplier must be positive")
+		end
+		for _, field in { "displayName", "description", "environmentId" } do
+			if not isText((theme :: any)[field]) then
+				reportTheme(`{field} is missing or empty`)
+			end
+		end
+		if not hasEligibleVehicle(theme, vehicles) then
+			reportTheme("no vehicle in VehicleConfig is eligible")
+		end
+	end
+end
+
+function ConfigValidator.validate(game: GameRules, vehicles: Vehicles, themes: Themes): { string }
+	local problems: { string } = {}
+	local function report(problem: string)
+		table.insert(problems, problem)
+	end
+
+	validateGame(game, report)
+	validateVehicles(vehicles, report)
+	validateThemes(themes, vehicles, report)
+
+	table.sort(problems)
+	return problems
+end
+
+return ConfigValidator
