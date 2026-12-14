@@ -11,6 +11,8 @@ with 10-12 players per match.
 - `lune run scripts/build-models`: rebuild car and part models from `art/`. Changing a mesh also needs
   Blender and an upload to the user's Roblox account, so ask first. See "Making models" in
   `docs/VEHICLE_ARCHITECTURE.md`.
+- `py tools/asset_pipeline/vehicle_pipeline.py selftest`: check the vehicle asset pipeline. Run it after
+  changing `tools` or `art`. Commands and states: `docs/ASSET_PIPELINE.md`.
 - `rojo serve`: live sync to Studio. Edits to `Lighting` in `default.project.json` do not sync
   live; rebuild and reopen the place.
 
@@ -18,8 +20,8 @@ If the tools are not found, add `~/.rokit/bin` to PATH.
 
 ## Before a major task
 
-Read the relevant document in `docs/`, then the existing code it touches. Current phase and
-sprint: `docs/DEVELOPMENT_ROADMAP.md`. Decisions and their reasons:
+Read the relevant document in `docs/`, then the existing code it touches. Current
+state: `docs/PROJECT_STATUS.md`. Plan: `docs/DEVELOPMENT_ROADMAP.md`. Decisions and their reasons:
 `docs/TECHNICAL_ARCHITECTURE.md`.
 
 ## Rules
@@ -34,7 +36,8 @@ sprint: `docs/DEVELOPMENT_ROADMAP.md`. Decisions and their reasons:
 - Vehicle, part and theme ids are permanent once released because save data uses them.
 - Saved or networked data uses plain strings, numbers and tables. No Color3, CFrame or enums.
 - Create a module only when something uses it. Do not add placeholder services.
-- No real manufacturer names, logos or recognisable body designs.
+- No real manufacturer names, logos or recognisable body designs. Reference images often show them:
+  see `docs/ART_DIRECTION.md`.
 - Monetization is never allowed to affect competition results.
 
 ## Code conventions
@@ -57,4 +60,4 @@ frameworks; new external dependencies; removing features; destructive Git operat
 
 Say what was verified and how. Passing checks do not prove behaviour in Studio, so list what
 still needs a Studio playtest. After a major task, update the affected docs and
-`docs/CHANGELOG.md`.
+`docs/CHANGELOG.md`, and keep `docs/PROJECT_STATUS.md` current.

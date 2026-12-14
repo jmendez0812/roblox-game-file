@@ -58,7 +58,7 @@ Defences for systems that are not built yet are requirements, not existing featu
 | Rewards | Triggering a payout twice | Payouts recorded per match id and player |
 | Customization | Unowned, incompatible or over-budget parts | Server recalculates the whole build from ids |
 | Vehicles | Mass spawning, moving other cars | One per player; only the driver gets network ownership, returned on exit |
-| Movement | Teleporting a car the player controls | Driving is never scored, so impact is limited; add sanity checks in Phase 6 |
+| Movement | Teleporting a car the player controls | Driving is never scored, so impact is limited; add sanity checks with driving, in Phase 2B |
 | Data | Server hopping to duplicate items | Session lock and `UpdateAsync` |
 | Purchases | Faking a purchase message | Grant only inside `ProcessReceipt`, once per `PurchaseId`, after the save succeeds |
 | Text | Offensive build names | Filter with `TextService` before anyone else sees it |

@@ -1,0 +1,61 @@
+# Development workflow
+
+## Commands
+
+| Task | Command |
+| --- | --- |
+| Install tools | `rokit install` |
+| Sync to Studio | `rojo serve`, or double-click `start-sync.cmd` |
+| Build the place | `rojo build -o build/AutomotiveShowdown.rbxl` |
+| All checks: format, lint, build, types, tests | `lune run scripts/check` |
+| Tests only | `lune run tests/run` |
+| Fix formatting | `stylua src tests scripts` |
+| Rebuild the garage | `lune run scripts/build-blockouts` |
+| Rebuild car and part models | `lune run scripts/build-models` |
+| Prepare and check a vehicle | See [ASSET_PIPELINE.md](ASSET_PIPELINE.md) |
+| Check the asset pipeline itself | `py tools/asset_pipeline/vehicle_pipeline.py selftest` |
+
+## Git
+
+- `master` is the stable branch. Work on `feature/<topic>`, one topic per branch.
+- Run the checks before each commit. Run the pipeline self test too when `tools` or `art` changed.
+- Merge when the acceptance criteria are met and the Studio results are written down.
+- Merging to `master`, pushing and anything destructive need the owner's approval.
+- Generated vehicle sources go through Git LFS. Run `git lfs install` once on a new computer.
+- Never commit keys. `.env` files are ignored.
+
+## GitHub
+
+There is no GitHub repository yet. Once the owner approves one, use it like this:
+
+- One milestone per roadmap milestone and one issue per task, with a goal, dependencies, acceptance
+  criteria, tests and links to the relevant document and Figma frame.
+- Board columns: Backlog, Ready, In progress, Review, Done, Blocked.
+- A pull request names its issue and says what was tested in Studio.
+
+Until then, the [roadmap](DEVELOPMENT_ROADMAP.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) track work.
+
+## Figma
+
+Design a large interface in Figma before building it. Small additions to the existing panel do not
+need a design. No design file exists yet.
+
+The account is on the Starter plan. Check how many pages a file may have before splitting one design
+file into the eleven planned pages. If it is fewer, use sections on one page.
+
+1. Create the file with shared colors and text styles that match `client/UI/Elements`.
+2. Draw each screen for a phone and for 1080p.
+3. Put the frame's link in its task.
+4. Build it from the shared elements and compare it in Studio, where the final check happens.
+
+## Working with agents
+
+One lead owns integration and the shared files: `Types`, `Constants`, `RemoteDefinitions`, `ConfigValidator`
+and the docs. Other agents get separate files. Two agents never edit the same file at once.
+
+| Role | Files |
+| --- | --- |
+| Gameplay | `src/server`, `src/shared` rules, `src/client/Controllers` |
+| Interface | `src/client/UI` |
+| Models | `art`, `scripts/models`, `tools/asset_pipeline` |
+| Testing | `tests`, Studio playtests, `docs/TESTING_STRATEGY.md` |

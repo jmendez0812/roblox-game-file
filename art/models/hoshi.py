@@ -554,6 +554,35 @@ def build():
     return assets
 
 
+def mount(rim, wing):
+    """Copies a spoiler and four wheels into place on the car."""
+    places = [(wing, Matrix.Translation(SPOILER_MOUNT))]
+    for side in (-1, 1):
+        for y in (AXLE_Y, -AXLE_Y):
+            turn = Matrix.Rotation(math.pi if side < 0 else 0, 4, "Z")
+            places.append((rim, Matrix.Translation((side * WHEEL_X, y, WHEEL_Z)) @ turn))
+    placed = []
+    for asset, matrix in places:
+        for obj in asset["objects"]:
+            other = kit.copy(obj)
+            other.matrix_world = matrix
+            placed.append(other)
+    return placed
+
+
+def stock_car():
+    """Leaves only the complete car with its factory parts in the scene."""
+    from models import spoilers, wheels
+
+    assets = build() | wheels.build() | spoilers.build()
+    for asset_id, asset in assets.items():
+        asset["objects"] = list(kit.finish_asset(asset_id, asset["objects"]).values())
+    body = [o for asset_id in FACTORY_BODY for o in assets[asset_id]["objects"]]
+    unused = {o for asset in assets.values() for o in asset["objects"]} - set(body)
+    mount(assets["wheels_hoshi_stock"], assets["spoiler_hoshi_stock"])
+    kit.delete(*unused)
+
+
 def preview(folder):
     assets = build()
     from models import spoilers, wheels
@@ -564,14 +593,6 @@ def preview(folder):
             joined = kit.finish_asset(asset_id, asset["objects"])
             asset["objects"] = list(joined.values())
             print(asset_id, len(joined), sum(kit.triangles(o) for o in joined.values()))
-
-    def place(asset, matrix):
-        placed = []
-        for obj in asset["objects"]:
-            other = kit.copy(obj)
-            other.matrix_world = matrix
-            placed.append(other)
-        return placed
 
     looks = {
         "stock": ("stock", "stock", "wheels_hoshi_stock", "spoiler_hoshi_stock"),
@@ -585,11 +606,7 @@ def preview(folder):
         visible = {o for asset_id in shown for o in assets[asset_id]["objects"]}
         for obj in everything:
             obj.hide_render = obj not in visible
-        extras = place(wings[wing], Matrix.Translation(SPOILER_MOUNT))
-        for side in (-1, 1):
-            for y in (AXLE_Y, -AXLE_Y):
-                turn = Matrix.Rotation(math.pi if side < 0 else 0, 4, "Z")
-                extras += place(rims[rim], Matrix.Translation((side * WHEEL_X, y, WHEEL_Z)) @ turn)
+        extras = mount(rims[rim], wings[wing])
         for obj in extras:
             obj.hide_render = False
         for view, angle, height in (("front", 38, 3.5), ("side", 90, 1.2), ("rear", 145, 4.5),
@@ -599,5 +616,7 @@ def preview(folder):
         kit.delete(*extras)
 
 
+FACTORY_BODY = ("tuner_coupe_01", "front_hoshi_stock", "rear_hoshi_stock", "skirts_hoshi_stock",
+                "hood_hoshi_stock")
 WHEEL_X = 2.62
 SPOILER_MOUNT = (0, -6.5, 3.17)

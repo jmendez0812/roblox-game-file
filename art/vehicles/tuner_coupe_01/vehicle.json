@@ -1,0 +1,38 @@
+{
+	"id": "tuner_coupe_01",
+	"state": "INTEGRATED",
+	"assetVersion": 1,
+	"provider": "blender-script",
+	"license": "Original design, modelled in code for this project.",
+	"references": [],
+	"source": {
+		"kind": "script",
+		"module": "hoshi",
+		"files": [
+			"art/models/hoshi.py",
+			"art/models/wheels.py",
+			"art/models/spoilers.py",
+			"art/kit.py"
+		]
+	},
+	"import": {},
+	"components": {},
+	"history": [
+		{
+			"state": "APPROVED",
+			"date": "2026-12-14",
+			"note": "The owner approved uploading these models for version 0.4.0"
+		},
+		{
+			"state": "PUBLISHED",
+			"date": "2026-12-14",
+			"note": "Meshes imported in Studio; ids are in art/mesh-ids.json"
+		},
+		{
+			"state": "INTEGRATED",
+			"date": "2026-12-14",
+			"note": "Spawned and customized in Studio playtests, 0.4.0 and 0.5.0"
+		}
+	],
+	"approvedFingerprint": "352b82ac7ff6cafd"
+}

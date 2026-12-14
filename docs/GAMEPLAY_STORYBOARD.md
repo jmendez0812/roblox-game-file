@@ -1,7 +1,7 @@
 # Gameplay storyboard
 
 What a player sees and does. None of these scenes are built yet. Scenes 1 and 2, with paint
-only, are the target of [sprint 1](DEVELOPMENT_ROADMAP.md#sprint-1-first-vertical-slice).
+only, are the target of [sprint 1](DEVELOPMENT_ROADMAP.md#sprint-1-first-vertical-slice-done-2026-12-13).
 
 ## Scene 1: the garage
 

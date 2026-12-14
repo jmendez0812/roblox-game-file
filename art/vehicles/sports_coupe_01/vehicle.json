@@ -1,0 +1,27 @@
+{
+	"id": "sports_coupe_01",
+	"state": "CONCEPT",
+	"assetVersion": 1,
+	"provider": "manual",
+	"license": "",
+	"references": [
+		"Gemini_Generated_Image_r3cw7sr3cw7sr3cw (3).jpeg"
+	],
+	"source": {
+		"kind": "mesh",
+		"file": null
+	},
+	"import": {
+		"noseAxis": "+Y",
+		"targetTriangles": null,
+		"materials": {}
+	},
+	"components": {},
+	"history": [
+		{
+			"state": "CONCEPT",
+			"date": "2026-12-14",
+			"note": "created"
+		}
+	]
+}

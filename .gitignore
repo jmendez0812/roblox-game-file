@@ -6,6 +6,7 @@
 /roblox.toml
 __pycache__/
 /art/export/models.glb
+/art/vehicles/*/work/
 
 # Roblox Studio lock and autosave files
 *.rbxl.lock

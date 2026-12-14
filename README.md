@@ -4,8 +4,8 @@ A multiplayer Roblox game: *Dress to Impress, but with cars.* Players get a them
 car against the clock and a budget, show it off, and vote on each other's builds.
 
 **Status:** Phase 2 is built. You can join the garage, bring out the Hoshi RS, orbit it, and
-change its paint, wheels, spoiler, bumpers, skirts, hood and stance. There are no matches yet. See the
-[roadmap](docs/DEVELOPMENT_ROADMAP.md).
+change its paint, wheels, spoiler, bumpers, skirts, hood and stance. There are no matches and no driving yet. See the
+[project status](docs/PROJECT_STATUS.md).
 
 ## Set up
 
@@ -73,6 +73,7 @@ stylua src tests scripts
 | `assets/Vehicles` | Vehicle models | `ServerStorage.Assets.Vehicles` |
 | `assets/Parts` | Part models | `ReplicatedStorage.PartModels` |
 | `art` | Blender scripts for cars and parts, and the ids of their meshes | Not synced |
+| `tools/asset_pipeline` | Prepares and checks vehicle models | Not synced |
 | `world` | Places players stand in, such as the garage | `Workspace` |
 | `tests` | Automated specs, run by Lune | Not synced |
 | `scripts` | Developer tooling | Not synced |

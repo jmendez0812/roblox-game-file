@@ -3,16 +3,49 @@
 | Phase | Goal | Status |
 | --- | --- | --- |
 | 0 | Project foundation | Done |
-| 1 | First playable vehicle | Sprint 1 done; [remaining tests](TESTING_STRATEGY.md#studio-checklist-sprint-1) on real devices and with 12 players |
+| 1 | First vehicle in the garage | Sprint 1 done; [remaining tests](TESTING_STRATEGY.md#studio-checklist-sprint-1) on real devices and with 12 players |
 | 2 | Customization engine: parts, fitment, wheels, spoilers, kits, suspension, build format | Built; [remaining tests](TESTING_STRATEGY.md#studio-checklist-suspension) with two clients and on real devices |
+| 2A | Asset pipeline, art direction, audit | Done |
+| 2B | First complete vehicle: driving, driving camera, phone profiling | **Next** |
+| 2C | Garage from the reference images: departments, bay screens, lounge, vehicle selection | Planned |
 | 3 | Showdown match engine: phases, themes, selection, budgets, disconnects | Planned |
 | 4 | Showcase and voting | Planned |
 | 5 | Economy and persistence | Planned |
-| 6 | Car meet | Planned |
+| 6 | Car meet, using the driving from 2B | Planned |
 | 7 | Polish, devices, monetization, closed test, release | Planned |
 
 A phase is finished when its features work in Studio with several clients, not when the code
 is written.
+
+## Next milestone: drive the Hoshi RS
+
+**Goal:** a player gets into their customized Hoshi RS, drives it around a test area and returns it to
+its bay, and other players see it move.
+
+**Depends on:** nothing. ADR-007 and ADR-008 do not affect it.
+
+### Tasks, in order
+
+1. Compare Roblox's constraint-based and raycast suspension in current documentation and one small
+   prototype. Record the choice as a decision.
+2. A chassis built from `VehicleConfig`, separate from the body, that works with every stance and part.
+3. Server control of who drives: only the owner, one driver, returned on exit, leaving or dying.
+4. Input for keyboard, touch and gamepad, with a drive, exit and reset control.
+5. A driving camera that hands over cleanly to and from the customization camera.
+6. A simple test area outside the garage doors.
+7. Wheels that turn and steer, following the stance.
+
+### Acceptance criteria
+
+- Every stance and part drives the same, because all of them are cosmetic. Tested automatically where
+  possible.
+- A client cannot drive, move or reset another player's car. Speed and position are checked on the
+  server.
+- The car recovers from being upside down or falling out of the world.
+- Customizing works only while parked, and a drive never loses the confirmed build.
+- Two clients see smooth movement. Mouse and keyboard, simulated phone and emulated gamepad all work.
+- Frame rate and memory are measured on a real phone and the car budgets are settled. This needs a
+  private test place, which the owner must approve.
 
 ## Decisions needed
 

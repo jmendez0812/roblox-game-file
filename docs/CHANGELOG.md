@@ -2,6 +2,21 @@
 
 Notable changes to Automotive Showdown. Versions match `Constants.GAME_VERSION`.
 
+## Unreleased
+
+Development foundation. Nothing in the game changed.
+
+### Added
+
+- An [asset pipeline](ASSET_PIPELINE.md) that prepares, checks, renders and exports vehicles made by
+  hand or by a generator, with a self test.
+- A manifest for each vehicle, with its source, license and production state.
+- A project audit, status page, art direction, vehicle asset specification and workflow guide.
+
+### Changed
+
+- Driving is now planned before matches.
+
 ## 0.5.0 - 2026-12-14
 
 Suspension: change the ride height and wheel angle of the Hoshi RS.

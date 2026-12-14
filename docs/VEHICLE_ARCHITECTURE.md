@@ -124,9 +124,12 @@ pearlescent need more than a color change and come after the MVP.
 
 Handling is separate from appearance. Cosmetic parts are massless with no collision, so no
 build drives better than another. Suspension presets move visuals only. A drivable chassis is
-first needed for the car meet in Phase 6.
+the [next milestone](DEVELOPMENT_ROADMAP.md#next-milestone-drive-the-hoshi-rs).
 
 ## Making models
+
+These steps are for cars written as scripts. Cars from a generator go through the
+[asset pipeline](ASSET_PIPELINE.md), which also records every vehicle's state.
 
 Cars and parts are Blender scripts in `art/models`, so shapes can be reviewed and rebuilt. A body
 and its kits are cut from one shape, which is why the panels line up.

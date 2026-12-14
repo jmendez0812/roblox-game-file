@@ -75,7 +75,7 @@ Budget checks join `BuildRules` in Phase 3.
 There are no circular dependencies. Services start in dependency order.
 
 VehicleService will ask InventoryService about ownership from Phase 5. On the client,
-ShowcaseController comes in Phase 4 and driving input in Phase 6.
+ShowcaseController comes in Phase 4 and driving input in Phase 2B.
 
 ## Startup
 
@@ -217,3 +217,18 @@ hand and the model contract is checked before anything is written.
 
 The cost is that contributors who change a shape need Blender, and that a changed mesh must be
 uploaded again.
+
+### ADR-011: One manifest per vehicle, for production facts only (accepted)
+
+Models may also come from generators, so each vehicle has a `vehicle.json` with its source, license and
+approval. It does not repeat anything the game uses: the pipeline reads sizes and slots from
+`VehicleConfig` through `scripts/describe-vehicles`. The alternative, a full JSON description that
+generates the Luau, would replace a typed catalogue that already has tests.
+
+The tool uses only Python's standard library, and the game does not depend on it.
+
+### ADR-012: Driving before matches (accepted)
+
+Driving was planned with the car meet in Phase 6. The owner's development directive asks for one
+complete, drivable vehicle before the garage and game modes are expanded, so it moved to Phase 2B.
+Driving still never affects Showdown scores.
