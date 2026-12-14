@@ -30,11 +30,8 @@ Restart Studio after installing the plugin.
    rojo build -o build/AutomotiveShowdown.rbxl
    ```
 
-2. Start live sync:
-
-   ```powershell
-   rojo serve
-   ```
+2. Start live sync by double-clicking `start-sync.cmd`, or by running `rojo serve`. Keep that
+   window open: closing it disconnects Studio.
 
 3. In Studio, open the **Plugins** tab, choose **Rojo**, then **Connect**. File edits now
    appear in Studio as you save.
