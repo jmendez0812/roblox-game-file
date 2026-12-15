@@ -4,23 +4,41 @@ Two ways to test, which can be used together:
 
 | | A. Part blockout (fast) | B. Blender meshes (.glb) |
 |---|---|---|
-| Needs | Rojo (or copy 3 ModuleScripts) | a Blender build (`exports/stage1/garage_stage1.glb`) |
+| Needs | Rojo (or copy the ModuleScripts) | a Blender build (`exports/stage4/garage_stage4.glb`) |
 | Good for | scale, walkability, **track alignment** | the real modular geometry used from Stage 2 on |
 | Source | `roblox/src/shared/GarageLayout.luau` | `blender/build.py` output |
 
 Both use the same origin and anchors, so they line up with each other.
+
+**Stage 4 in a hurry?** Jump to [7. Stage 4 — step by step](#7-stage-4--step-by-step-import--playtest):
+it walks through import → setup → signs → prompts → lighting → alignment → playtest.
 
 ---
 
 ## 1. Sync the Luau modules
 
 **With Rojo** (from the repo root): `rojo serve`, then connect from the Rojo Studio plugin.
-`default.project.json` only manages `ReplicatedStorage.Garage` — the rest of your place
-is left alone.
+`default.project.json` manages `ReplicatedStorage.Garage` (every module in
+`roblox/src/shared/`), `ServerScriptService.GarageServer` (the `GarageRuntime` Script from
+`roblox/src/server/`) and sets `Lighting.Technology = Future` — the rest of your place is
+left alone.
 
-**Without Rojo:** in `ReplicatedStorage` create a Folder `Garage` with three ModuleScripts
-named `GarageLayout`, `GarageBlockout`, `GarageAlign`, and paste the matching files from
-`roblox/src/shared/`.
+**Without Rojo:** in `ReplicatedStorage` create a Folder `Garage` and one ModuleScript per
+file in `roblox/src/shared/` (same name, without `.luau`), pasting each file's text. For
+Stage 4 also add a **Script** in `ServerScriptService` with the text of
+`roblox/src/server/GarageRuntime.server.luau`, and set Lighting → Technology → Future by hand.
+
+| Module | What it does |
+|---|---|
+| `GarageLayout` / `GarageDetail` / `GarageProps` / `GarageMeshMap` | generated data (never edit) |
+| `GarageBlockout` | builds the garage from Parts (no import needed) |
+| `GarageAlign` | pivot from `ROOT_Pivot`, snap the garage to `GarageLink` |
+| `GarageDoors` | open / close the roll-up doors |
+| `GarageSetup` | Stage 4: materials, glass, neon, collision + prop attributes on an imported .glb |
+| `GarageSigns` | Stage 4: SurfaceGui sign text |
+| `GaragePrompts` | Stage 4: ProximityPrompts + server handlers |
+| `GarageLighting` | Stage 4: Lighting preset + fixture SurfaceLights |
+| `GarageVehicles` | Stage 4: player car spawn pads, hero cars, exit route |
 
 ## 2. Mark where the garage meets your track
 
@@ -47,26 +65,33 @@ glass, doors, mezzanine, floor paint) comes from `GarageDetail.luau` as Parts/We
 can look in from above, `build({ skipGroups = { "S2_Lights" } })` drops whole folders.
 Mitred/curved shapes are best-fit boxes in the blockout — the .glb has the exact meshes.
 
-Stage 3 props (`GarageLayout.props`, 173 of them) come in three flavours:
+Props (`GarageLayout.props`: 173 in Stage 3, 185 in Stage 4) come in three flavours:
 ```lua
 local B = require(G.GarageBlockout)
 B.build()                                   -- props = "proxy": one box Part per prop (its AABB)
 B.build({ props = "detail" })               -- full Part props from GarageProps.luau (~5k parts)
 B.build({ props = "none", clearances = true }) -- no props; see-through green CLR_* zones
 ```
-Each prop is a Model `PRP_<Room>_<Def>_NN` in its `S3_*` folder with attributes `Prop`, `Kind`,
-`Room` and, where set, `Prompt` (Stage 4 ProximityPrompt text), `Slot` (lifts) or `Door`
-(dyno / alignment rack). Proxy boxes are solid — a lift's proxy fills its slot; use
-`"detail"` to drive a car onto a lift or the dyno.
+Each prop is a Model `PRP_<Room>_<Def>_NN` in its `S3_*` / `S4_*` folder with attributes
+`Prop`, `Kind`, `Room` and, where set, `Prompt` + `PromptObject` (ProximityPrompt text),
+`Slot` (lifts), `Door` (dyno / alignment rack), `Host` + `Hero` (Stage 4 show cars). Proxy
+boxes are solid — a lift's proxy fills its slot; use `"detail"` to drive a car onto a lift
+or the dyno. In `"detail"` mode Stage 4 adds each prop's invisible `COL_Proxy` boxes and
+turns off collision on its detailed Parts (`proxies = false` keeps per-part collision).
+Stage 4 sign text is added automatically (`signs = false` skips it); then:
+```lua
+require(G.GaragePrompts).attach(model)       -- prompts (call .listen(model) from a server Script)
+require(G.GarageLighting).apply(model)       -- lighting preset + fixture lights
+```
 
 ## 3B. Import the Blender meshes
 
-1. Build: `blender --background --factory-startup --python blender/build.py -- --stage 3`
+1. Build: `blender --background --factory-startup --python blender/build.py -- --stage 4`
    (or download the `garage-exports` artifact from the GitHub Actions run; it has
-   `stage1/`, `stage2/` and `stage3/`, plus `split/` with one .glb per collection — e.g.
-   `garage_stage3_S3_Wheels.glb` to import one wing's props on their own).
-2. Studio → **Import 3D** → `exports/stage3/garage_stage3.glb` (earlier stages:
-   `exports/stage1|stage2/garage_stage<N>.glb`).
+   `stage1/` … `stage4/`, plus `split/` with one .glb per collection — e.g.
+   `garage_stage4_S3_Wheels.glb` to import one wing's props on their own).
+2. Studio → **Import 3D** → `exports/stage4/garage_stage4.glb` (earlier stages:
+   `exports/stage<N>/garage_stage<N>.glb`).
    Importer option names change between Studio versions; aim for:
    import as a **single Model**, **keep scene positions** (don't merge meshes),
    **Anchored** on, and units/"file dimensions" = **studs**.
@@ -82,6 +107,9 @@ Each prop is a Model `PRP_<Room>_<Def>_NN` in its `S3_*` folder with attributes 
    A.setPivotFromRoot(garage)
    A.alignToTrack(garage, workspace.GarageLink)
    ```
+   **Stage 4: steps 5–7 and the attributes of step 9 are automated** — run
+   `require(G.GarageSetup).apply(garage)` in the command bar (section 7). The manual
+   rules below are what it applies.
 5. Collision: for walls/floors/columns set `CollisionFidelity = Box` (fast, exact for
    these shapes); `TRK_ThresholdLine` / `TRK_GuideLine` → `CanCollide = false`.
 6. Materials: each MeshPart carries the material slot name (`M_*`). Pick a Roblox
@@ -151,6 +179,92 @@ Each prop is a Model `PRP_<Room>_<Def>_NN` in its `S3_*` folder with attributes 
 - [ ] Spawn: the welcome desk and info kiosk are visible from `ANC_PlayerSpawn` but not in
       the way of the entry.
 - [ ] Performance: note FPS / memory with the full .glb vs the `split/` imports.
+
+## 7. Stage 4 — step by step (import + playtest)
+
+**A. Get the files**
+1. Sync the modules (section 1; Rojo also adds the `GarageRuntime` server Script and sets
+   Lighting → Technology = Future).
+2. Get `garage_stage4.glb`: GitHub → Actions → latest `garage-build` run → artifact
+   `garage-exports` → `stage4/garage_stage4.glb` (or build it: section 3B step 1).
+
+**B. Import + set up (Studio, Edit mode, command bar)**
+3. **Import 3D** → `garage_stage4.glb`: one Model, keep positions, Anchored on. Rename the
+   Model `Garage` (or keep the importer's name and use it below). Check the size reads
+   ≈ 290 × 56 × 281 studs (section 3B step 3).
+4. Run, in one go:
+   ```lua
+   local G = game.ReplicatedStorage.Garage
+   local garage = workspace.Garage
+   require(G.GarageAlign).setPivotFromRoot(garage)
+   local report = require(G.GarageSetup).apply(garage)
+   print(report.matched, "/", report.parts, "parts mapped;", report.proxies, "proxies;",
+         report.fidelitySet, "fidelity set;", #report.unmatched, "unmatched")
+   require(G.GarageSigns).build(garage)
+   require(G.GaragePrompts).attach(garage)
+   require(G.GarageLighting).apply(garage)
+   require(G.GarageAlign).alignToTrack(garage, workspace.GarageLink)
+   ```
+   - `GarageSetup.apply` sets Material + Color per slot, **Glass → Transparency 0.65**,
+     **Neon** diffusers / sign edges / arrows → no collision, no shadow, floor paint →
+     no collision, `CollisionFidelity` per mesh (Box / Hull / PreciseConvexDecomposition),
+     every `COL_*` proxy → invisible + colliding while the detailed MeshParts of that prop
+     stop colliding, and copies `Prompt`, `PromptObject`, `Slot`, `Hero` ... attributes onto
+     each `PRP_*` Model. `report.unmatched` lists parts it could not map (should be empty;
+     if the importer renamed things, tell the next session).
+   - `CollisionFidelity` can only be changed in **Edit mode** (command bar / plugins); a
+     running game can't. So do step 4 once and **save the place**.
+5. Optional MaterialVariants: `require(G.GarageSetup).createMaterialVariants({ "M_Concrete_Polished" })`
+   creates an empty variant per slot name in MaterialService; add Color/Normal/Roughness
+   maps to it, then re-run `GarageSetup.apply(garage)` — every part with that slot picks it
+   up. (Empty variants render flat, so only create the ones you will texture.)
+
+**C. Play-time wiring** — the `GarageRuntime` Script does this on server start (attributes on
+the Script: `GarageName`, `Lighting`, `LightingPreset` = `"showroom"` | `"night"`,
+`HeroCars` = false to park every show car): pivot, `GarageSetup.apply` (minus fidelity),
+signs (if not saved in the place), prompts + `GaragePrompts.listen`, lighting.
+6. Hook your game into the prompts (server):
+   ```lua
+   local Prompts = require(game.ReplicatedStorage.Garage.GaragePrompts)
+   Prompts.on("Order Coffee", function(player, info) --[[ give a coffee ]] end)
+   ```
+   Actions without a handler fire `ReplicatedStorage.GarageAction:FireClient(player, action,
+   propName, propDef)`, so a LocalScript can open the matching shop / menu.
+7. Player cars (server):
+   ```lua
+   local V = require(game.ReplicatedStorage.Garage.GarageVehicles)
+   local pad = V.freePad(garage)                  -- ANC_CarSpawn_* with no car on it
+   if pad then V.placeCar(garage, carModel, pad.name) end   -- car pivot must face its nose
+   V.setHeroCar(garage, "PRP_Exhaust_HeroSupercarLime_01", false)   -- free the dyno for players
+   local route = V.exitRoute(garage, pad.name)     -- waypoints: pad -> aisle -> track exit -> gate
+   ```
+
+**D. Stage 4 playtest checklist (please report back)**
+- [ ] `report.unmatched` is empty and `report.fidelityFailed` is 0 (Edit mode).
+- [ ] Every sign reads the right way round and sharp from the floor: wing boards over the
+      5 showrooms, "MAIN GARAGE LOBBY" when looking back from each wing, wing titles on the
+      far walls, section signs over the displays, track-exit signs, parts shop / lounge.
+- [ ] Hanging arrow boards point at the right wings from both sides; a tall car / truck
+      passes under them (bottom at 26).
+- [ ] Neon edges glow (Bloom) but text isn't washed out; tune `GarageSigns.build(garage,
+      { brightness = 1.2 })` or the preset's bloom if needed.
+- [ ] Walk up to: a wheel rack ("Browse Rims"), the cafe bar ("Order Coffee"), the bumper
+      stand ("Inspect Front Bumper"), the dyno console ("Run Dyno Pull": beacon flashes and
+      the dyno car shakes for 8 s), a spawn-pad lift ("Customize Car"). One prompt at a
+      time, at a comfortable height.
+- [ ] Spawn a car on each teal-bracketed pad (`V.placeCar`): it sits on the lift deck, nose
+      to the aisle, and drives off the lift, up the aisle and out a track exit to the gate.
+- [ ] Hide the dyno hero car, drive a car through the East bay door onto the rollers: the
+      fence's open end lets you in, the operator gate is by the console. Same for the
+      alignment rack through the West bay door.
+- [ ] Window-tint station (Paint), roll-cage display + jig (Engine) don't block walkways.
+- [ ] Avatars and cars don't snag on lifts, racks, shelving, the dyno or show cars (they
+      collide with the simple `COL_*` boxes; ramps stay drivable).
+- [ ] Lighting: interior is bright and even (no black corners), the floor shows soft
+      reflections with Technology = Future; note FPS with the 124 fixture lights (try
+      `GarageLighting.addFixtures(garage, { shadows = false })` — the default — or fewer).
+- [ ] Anything that feels off (sign size / height, text size, prompt distance, light
+      brightness) → tell the next session the sign / prop name and what to change.
 
 ## Coordinates cheat sheet
 

@@ -7,6 +7,18 @@
       "Garage": {
         "$path": "roblox/src/shared"
       }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "GarageServer": {
+        "$path": "roblox/src/server"
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Future"
+      }
     }
   }
 }

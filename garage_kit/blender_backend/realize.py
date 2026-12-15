@@ -5,8 +5,11 @@ from __future__ import annotations
 import math
 
 import bpy
+from mathutils import Matrix
 
-from ..plan import Box, Marker, Plan
+from ..config import GROUPS_S4, MATERIALS
+from ..plan import Box, Marker, Plan, SignSpec
+from ..stages.s4_collision import proxy_hint
 from ..validate import SKIP_BOTTOM_KINDS
 from ..walls import box_quads
 from . import materials, scene
@@ -106,6 +109,9 @@ def realize_plan(plan: Plan, factory_reset: bool = True) -> dict[str, list[bpy.t
         for o in objs:
             add(group, o)
 
+    for o in realize_sign_text(plan):
+        add(GROUPS_S4["text"], o)
+
     for m in plan.markers:
         coll = scene.collection(m.group)
         add(m.group, _empty_for(m, coll))
@@ -123,6 +129,12 @@ def prop_meshes(plan: Plan) -> dict[tuple[str, str], bpy.types.Mesh]:
             me = mesh_from_quads(f"PM_{d.name}_{pc.suffix}", faces, (0.0, 0.0, 0.0))
             me.materials.append(materials.get(pc.material))
             out[(d.name, pc.suffix)] = me
+        px = plan.collision.get(d.name)
+        if px:                                   # Stage 4 collision proxy: PM_<Def>_COL
+            faces = [f for part in px for f in part.faces(skip_bottom=False)]
+            me = mesh_from_quads(f"PM_{d.name}_COL", faces, (0.0, 0.0, 0.0))
+            me.materials.append(materials.get("M_Collision"))
+            out[(d.name, "COL")] = me
     return out
 
 
@@ -163,4 +175,81 @@ def realize_props(plan: Plan) -> dict[str, list[bpy.types.Object]]:
             o["gk_piece"] = pc.suffix
             coll.objects.link(o)
             made[inst.group].append(o)
+        if (d.name, "COL") in meshes:
+            # COL_<Room>_<Def>_NN: invisible simplified collision (GarageSetup makes it the
+            # only colliding part of the prop in Roblox); wireframe in the viewport
+            o = bpy.data.objects.new("COL_" + inst.name.removeprefix("PRP_"), meshes[(d.name, "COL")])
+            o.parent = e
+            o.display_type = "WIRE"
+            o.hide_render = True
+            for k, v in _props(4, "collision_proxy", "M_Collision", True).items():
+                o[k] = v
+            o["gk_collision"] = proxy_hint(plan.collision[d.name])
+            o["gk_prop"] = d.name
+            e["gk_has_proxy"] = True
+            coll.objects.link(o)
+            made[inst.group].append(o)
+    return made
+
+
+def _text_object(name: str, text: str, mat_name: str, center, n, up, size: float, coll):
+    """Flat FONT object, readable from +n (local x = viewer's right = up x n)."""
+    cu = bpy.data.curves.new(name, "FONT")
+    cu.body = text
+    cu.align_x = "CENTER"
+    cu.align_y = "CENTER"
+    cu.size = size
+    cu.materials.append(materials.get(mat_name))
+    o = bpy.data.objects.new(name, cu)
+    ux, uy, uz = up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]
+    o.matrix_world = Matrix(((ux, up[0], n[0], center[0]), (uy, up[1], n[1], center[1]),
+                             (uz, up[2], n[2], center[2]), (0.0, 0.0, 0.0, 1.0)))
+    o["gk_kind"] = "sign_text_preview"
+    coll.objects.link(o)
+    return o
+
+
+def _sign_texts(s: SignSpec, back: bool):
+    """[(text, material, u offset, v offset, char height, max width)] for one face."""
+    w, h = s.size
+    text = s.back_text if back else s.text
+    arrow = s.back_arrow if back else s.arrow
+    room = h + 0.2 if arrow else 0.0                    # the Neon arrow plate sits inside the text area
+    du = room / 2 if arrow == "left" or arrow == "up" else -room / 2 if arrow == "right" else 0.0
+    tw = w * 0.92 - room
+    main = s.accent if s.kind == "spawn_pad" else "M_Neon_White"
+    if s.sub and not back:
+        return [(text, main, du, h * 0.17, h * 0.42, tw), (s.sub, s.accent, du, -h * 0.33, h * 0.2, tw)]
+    return [(text, main, du, 0.0, h * 0.62, tw)]
+
+
+def realize_sign_text(plan: Plan) -> list:
+    """Stage 4 preview-only sign text (collection S4_SignTextPreview, never exported:
+    in Roblox GarageSigns.luau draws the same strings as SurfaceGuis)."""
+    if not plan.signs:
+        return []
+    coll = scene.collection(GROUPS_S4["text"])
+    made, fit = [], []
+    for s in plan.signs:
+        n, up = s.normal, s.up
+        u = (up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0])
+        faces = [(False, n, s.center)]
+        if s.back_text:
+            face = next(a for a in plan.assemblies if a.name == s.face)
+            mn, mx = face.aabb()
+            depth = sum(abs(c) * (b - a) for c, a, b in zip(n, mn, mx))
+            faces.append((True, tuple(-c for c in n), tuple(c - k * depth for c, k in zip(s.center, n))))
+        for back, nn, c in faces:
+            uu = tuple(-x for x in u) if back else u
+            for i, (text, mat, du, dv, size, tw) in enumerate(_sign_texts(s, back)):
+                pos = tuple(c[k] + uu[k] * du + up[k] * dv + nn[k] * 0.02 for k in range(3))
+                name = f"TXT_{s.name.removeprefix('SGN_')}{'_Back' if back else ''}{'_Sub' if i else ''}"
+                o = _text_object(name, text, mat, pos, nn, up, size, coll)
+                made.append(o)
+                fit.append((o, tw))
+    bpy.context.view_layer.update()
+    for o, tw in fit:                          # shrink long strings to the text area
+        wdt = o.dimensions.x
+        if wdt > tw > 0:
+            o.data.size *= tw / wdt
     return made

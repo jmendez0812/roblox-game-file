@@ -19,9 +19,16 @@ jobs:
           python tools/validate.py --stage 1
           python tools/validate.py --stage 2
           python tools/validate.py --stage 3
-      - name: Luau manifests are up to date (GarageLayout + GarageDetail + GarageProps)
+          python tools/validate.py --stage 4
+      - name: Luau manifests are up to date (GarageLayout + Detail + Props + MeshMap)
         run: python tools/export_roblox_layout.py --check
-      - name: Unit tests
+      - name: Luau CLI (syntax check + runtime smoke test of roblox/src against a Roblox API mock)
+        run: |
+          mkdir -p "$HOME/luau" && cd "$HOME/luau"
+          curl -fsSL -o luau.zip https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
+          unzip -q -o luau.zip && chmod +x luau luau-compile
+          echo "LUAU_BIN_DIR=$HOME/luau" >> "$GITHUB_ENV"
+      - name: Unit tests (Stages 1-4 + Luau runtime)
         run: python -m pytest
 
   blender-build:
@@ -40,7 +47,13 @@ jobs:
       - name: Build + export Stage 2
         run: python blender/build.py --stage 2 --export glb,fbx,blend --split
       - name: Build + export Stage 3 (props as instanced shared meshes)
-        run: python blender/build.py --stage 3 --export glb,fbx,blend --split 2>&1 | grep -v "Cannot register a valid material index"
+        run: |
+          set -o pipefail
+          python blender/build.py --stage 3 --export glb,fbx,blend --split 2>&1 | grep -v "Cannot register a valid material index"
+      - name: Build + export Stage 4 (signs, hero cars, COL_ proxies; sign text previews not exported)
+        run: |
+          set -o pipefail
+          python blender/build.py --stage 4 --export glb,fbx,blend --split 2>&1 | grep -v "Cannot register a valid material index"
       - uses: actions/upload-artifact@v4
         with:
           name: garage-exports

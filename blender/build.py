@@ -60,7 +60,7 @@ for mod in [m for m in sys.modules if m == "garage_kit" or m.startswith("garage_
 
 import bpy  # noqa: E402
 
-from garage_kit.config import ROBLOX_MAX_TRIS_PER_MESH, STAGE_TRI_BUDGET  # noqa: E402
+from garage_kit.config import PREVIEW_ONLY_GROUPS, ROBLOX_MAX_TRIS_PER_MESH, STAGE_TRI_BUDGET  # noqa: E402
 from garage_kit.stages import LATEST, build_plan  # noqa: E402
 from garage_kit.validate import validate  # noqa: E402
 from garage_kit.blender_backend import export, render  # noqa: E402
@@ -89,6 +89,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def tri_count(obj) -> int:
+    """Rendered tris of a mesh object (0 for text previews and invisible COL_ proxies)."""
+    if obj.type != "MESH" or obj.get("gk_kind") == "collision_proxy":
+        return 0
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 
@@ -119,8 +122,9 @@ def main(argv: list[str]) -> int:
         extra = f"  (max {worst.name}: {tri_count(worst)})" if worst else ""
         print(f"  {group:16s} {len(objs):4d} objects {tris:7d} tris{extra}")
         for o in objs:
-            if o.type == "MESH" and tri_count(o) > ROBLOX_MAX_TRIS_PER_MESH:
-                print(f"  [ERROR] {o.name} has {tri_count(o)} tris > Roblox cap {ROBLOX_MAX_TRIS_PER_MESH}")
+            raw = sum(len(p.vertices) - 2 for p in o.data.polygons) if o.type == "MESH" else 0
+            if raw > ROBLOX_MAX_TRIS_PER_MESH:
+                print(f"  [ERROR] {o.name} has {raw} tris > Roblox cap {ROBLOX_MAX_TRIS_PER_MESH}")
     budget = STAGE_TRI_BUDGET.get(plan.stage, 0)
     print(f"  TOTAL {total} tris rendered (stage budget {budget})")
     if plan.props:
@@ -129,12 +133,18 @@ def main(argv: list[str]) -> int:
         n_obj = sum(1 for objs in made.values() for o in objs if o.type == "MESH" and o.data in shared)
         print(f"  props: {len(plan.props)} instances of {len(plan.prop_defs)} defs -> {n_obj} objects "
               f"linking {len(shared)} shared meshes ({utris} unique tris)")
+    if plan.collision:
+        px = [o for objs in made.values() for o in objs if o.get("gk_kind") == "collision_proxy"]
+        ptris = sum(len(p.vertices) - 2 for me in {o.data for o in px} for p in me.polygons)
+        print(f"  collision: {len(px)} COL_ proxies sharing {len(plan.collision)} meshes ({ptris} tris, hidden)")
+    if plan.signs:
+        print(f"  signs: {len(plan.signs)} SurfaceGui texts (+ preview text objects, not exported)")
     print()
 
     # ---- export ------------------------------------------------------------
     out = Path(args.out) if args.out else ROOT / "exports" / f"stage{plan.stage}"
     kinds = {k.strip() for k in args.export.split(",") if k.strip() and k.strip() != "none"}
-    export_groups = [g for g in sorted(made) if not g.endswith("_Markers")]
+    export_groups = [g for g in sorted(made) if not g.endswith("_Markers") and g not in PREVIEW_ONLY_GROUPS]
     export_objs = [o for g in export_groups for o in made[g]]
     base = f"garage_stage{plan.stage}"
     if "glb" in kinds:

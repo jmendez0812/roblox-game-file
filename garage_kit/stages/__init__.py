@@ -8,13 +8,13 @@ SLOT_*), then register it in STAGES below.
 from __future__ import annotations
 
 from ..plan import Plan
-from . import stage1_shell, stage2_structure, stage3_bays
+from . import stage1_shell, stage2_structure, stage3_bays, stage4_polish
 
 STAGES = {
     1: ("Shell & Layout", lambda prev: stage1_shell.build()),
     2: ("Structure, Glass, Catwalks & Lanes", stage2_structure.build),
     3: ("Bay Architecture & Props", stage3_bays.build),
-    # 4: ("Signage, Detail, LOD & Collision", stage4_polish.build),
+    4: ("Signage, Hero Cars, Deferred Props & Collision", stage4_polish.build),
 }
 
 LATEST = max(STAGES)

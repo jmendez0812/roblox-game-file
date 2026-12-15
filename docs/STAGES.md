@@ -121,23 +121,72 @@ solid. Nothing in `garage_kit/stages/s3_*.py` types a world coordinate.
 - [x] Luau: `GarageLayout.props` (pivot, yaw, AABB proxy, prompt/slot/door) +
       `GarageLayout.clearances`; `GarageProps.luau` (defs as Part lists);
       `GarageBlockout.build{ props = "proxy" | "detail" | "none", clearances = true }`.
-- [ ] Deferred to Stage 4: window-tint station, roll-cage frames, dyno safety fence.
+- [x] Deferred to Stage 4 (done there): window-tint station, roll-cage frames, dyno safety fence.
 
 **Acceptance:** `python tools/validate.py --stage 3` OK (zero overlaps, zero clearance
 violations), `pytest` green (`tests/test_stage3.py`), headless build +
 `--render iso,top,cutaway,interior`, plan `docs/plans/stage3_plan.svg` shows the props
 and the dashed-green clearance zones.
 
-## Stage 4 — Signage, detail, LOD, collision & Studio polish
+## Stage 4 — Signage, hero cars, deferred props, collision & Studio wiring ✅
 
-- [ ] Sign boards per wing (frames as meshes; text via Roblox SurfaceGui/Decal so it's
-      editable — names from `Room.name`) + directional hanging signs (ref 03).
-- [ ] Detail pass: bollards, cable trays, wall panel seams, floor drains; Stage 3 leftovers
-      (window-tint station, roll-cage frames, dyno safety fence).
-- [ ] Hero display cars on the lifts / in the paint booth and on the dyno (`Layout.props`
-      entries with `slot` / `door` give the spots).
-- [ ] ProximityPrompts + handlers for every prop with a `prompt` attribute.
-- [ ] LODs for heavy props; simplified collision meshes (`*_COL`) with `CollisionFidelity`.
-- [ ] Texture/material pass: MaterialVariants named after `M_*` slots; trim sheets.
-- [ ] Studio lighting guide: Future lighting, Atmosphere, emissive housings → SurfaceLights,
-      performance checklist (StreamingEnabled, part counts, draw calls).
+**Reads:** the cumulative Stage 1–3 plan only (`s4_site.Site4(prev)` = `Site3` + an exact SAT
+index of every earlier solid, Stage 3 `CLR_*` zones and `LNE_*` lanes kept as blockers):
+`OPN_*` openings, `SLOT_*`, room inner faces, `TRS_Lobby_*` trusses, `DOR_*` frame tops,
+`LGT_*` fixtures, the `DynoBay` / `AlignmentRack` / lift props. No world coordinate is typed
+in `garage_kit/stages/s4_*.py`.
+
+- [x] **Deferred Stage 3 props** (`s4_stations.py`), placed with `Site4.place_near_fine` so
+      they keep every clearance zone and lane: window-tint station in Paint (film cutting
+      table "Choose Window Tint", glass test-pane rack with 50/35/20/5 % panes "Compare Tint
+      Shades", heat-gun / squeegee cart "Apply Window Tint"); roll-cage display plinth
+      ("Inspect Roll Cage") + cage jig ("Order Custom Cage") in Engine (mitred tube
+      polylines); dyno safety fence (`DynoFence22`, yellow railing + see-through mesh panels)
+      on three sides of the dyno with the drive-in end toward the East bay door left open
+      and an operator gate at the console.
+- [x] **Signage** (`s4_signs.py`, group `S4_Signage`): 75 sign texts. Every sign = dark
+      steel `SGN_*_Frame` + dark `SGN_*_Face` panel + Neon LED edge `SGN_*_Glow` (wing
+      colour) (+ Neon `SGN_*_Arrow` plates) as meshes; the TEXT is a `SignSpec` exported to
+      `GarageLayout.signs` and drawn by a SurfaceGui (`GarageSigns.luau`) so it is razor sharp
+      and editable. 5 wing name boards over the showrooms (lobby side, "SHOWROOM" sub-line) +
+      "MAIN GARAGE LOBBY" on their wing side, walk-door labels, 5 wing title boards on the far
+      walls, 30 section signs over the wall displays (WHEELS & RIMS, BRAKES & ROTORS, WRAP
+      FILMS, COILOVERS, TURBO & INTAKE ...), concourse / parts shop / lounge / track-exit zone
+      signs, a facade sign, and 8 double-sided hanging arrow boards on the lobby trusses
+      (← WHEELS & TIRES, AERO & BODY KITS →, TRACK EXITS ↑ ...; bottom at +26, above the
+      22-stud vehicle clearance, clear of the hex lights).
+- [x] **Hero cars + spawn pads** (`s4_cars.py`): 4 silhouettes (widebody coupe, GT track car
+      with wing, tuner sedan with ducktail, supercar with raised fenders) × paints, built as
+      convex-prism PropDefs (body / glass / tyres / rims / lights / carbon trim, ≤ 230 tris
+      per piece); settled exactly onto 4 lobby lifts (2nd + 5th slot per side), the
+      alignment rack and the dyno rollers (rear axle over the roller well). Props carry
+      `hero = removable`. Every other slot (10) gets `ANC_CarSpawn_<slot>` (deck height,
+      nose to the aisle), teal floor brackets `MRK_CarSpawn_*` and a "CAR SPAWN NN" floor
+      label; the validator proves a 7 × 16 × 5 car envelope is free above each.
+- [x] **Prompts** (`s4_prompts.py`): 136 props carry `prompt` (ActionText) +
+      `prompt_object` (ObjectText) — Browse Rims / Tires / Wraps / Body Kits ..., Customize
+      Car (spawn-pad lifts only), Inspect <hero car>, Run Wheel Alignment, plus the Stage 3
+      ones. Stage 3 props are tagged through `Plan.prop_updates`, so `--stage 3` is unchanged.
+- [x] **Collision proxies** (`s4_collision.py`): 40 prop defs (lifts, racks, shelving,
+      dyno, alignment rack, cars, cages, fence, booth ...) get a few merged boxes + exact
+      ramp wedges (≤ 480 tris, drive-through gaps kept) → `COL_<Room>_<Def>_NN` child mesh
+      per instance (126, hidden in renders, `PM_<Def>_COL` shared) + `GarageProps.collision`.
+- [x] **Studio automation** (`roblox/src`): `GarageSetup` (materials / Glass 0.65 / Neon /
+      CanCollide / CollisionFidelity / MaterialVariants / prop attributes from the
+      generated `GarageMeshMap`), `GarageSigns`, `GaragePrompts` (+ server dispatch, dyno
+      pull demo, `GarageAction` RemoteEvent), `GarageLighting` (preset + 124 SurfaceLights on
+      the fixtures), `GarageVehicles` (pads, placeCar, hero show/hide, exit route), server
+      `GarageRuntime.server.luau`; Rojo maps ServerScriptService + Lighting.Technology.
+- [x] **Checks:** `find_stage4_issues` (sign kinds / faces / orthonormal axes, hanging boards
+      ≥ vehicle clearance, no Stage 4 solid in an opening, CLR zone or lane, free spawn
+      envelopes, one hero-or-pad per slot, proxies inside their prop and ≤ 600 tris) on top
+      of the SAT overlap + clearance checks; `tests/test_stage4.py`; Luau compile + runtime
+      smoke test against a Roblox API mock (`tests/test_luau_runtime.py`).
+- [ ] Later (not in this stage): LODs for heavy props, small detail pass (bollards, cable
+      trays, panel seams, floor drains), texture maps for the MaterialVariants (the hook-up
+      exists: `GarageSetup.createMaterialVariants`), a player-car customisation UI behind the
+      `GarageAction` RemoteEvent.
+
+**Acceptance:** `python tools/validate.py --stage 4` OK, `pytest` green (Stages 1–4 + Luau),
+headless build `--stage 4 --render iso,top,cutaway,interior`, `docs/plans/stage4_plan.svg`
+shows signs, hanging boards and spawn pads; Stages 1–3 build and validate unchanged.
