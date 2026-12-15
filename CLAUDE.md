@@ -19,8 +19,8 @@ change small, staged, validated, and documented here so the next session needs n
 3. **After any layout/stage change, run all of:**
    ```bash
    python tools/validate.py                 # must print OK
-   python tools/export_roblox_layout.py     # regenerates roblox/src/shared/GarageLayout.luau
-   python tools/plan_svg.py                 # regenerates docs/plans/stageN_plan.svg
+   python tools/export_roblox_layout.py     # regenerates GarageLayout.luau + GarageDetail.luau
+   python tools/plan_svg.py                 # regenerates docs/plans/stage*_plan.svg
    python -m pytest                          # includes a "Luau manifest is up to date" test
    ```
    and, when bpy is available, a Blender build (below). Commit the regenerated `.luau` + `.svg`.
@@ -46,21 +46,39 @@ blender/build.py              ENTRY POINT: plan -> validate -> Blender objects -
 garage_kit/                   Python package (pure core + Blender backend)
   config.py                   units, grid, Roblox limits, materials, lane colours, collections
   layout.py                   STAGE 1 LAYOUT DATA (rooms, walls, openings, track link) <- edit here
-  plan.py                     backend-neutral dataclasses: Room, WallSpec, Opening, Box, Marker, Plan
+  plan.py                     backend-neutral dataclasses: Room, WallSpec, Opening, Box, Marker,
+                              Assembly (one mesh = convex prisms + one material), Plan
+  geom.py                     Prism primitive (convex profile extruded along an axis), 2D clipping,
+                              exact overlap test (separating axis theorem)
+  kit.py                      reusable Stage 2+ builders: glazing grid, railing, filleted floor
+                              lanes, arrows, hazard stripes, hex-ring layouts
+  roblox_parts.py             Prism -> Roblox Part / 2 WedgeParts (exact) or best-fit Part (approx)
   walls.py                    wall join resolution, opening cell-grid, quads + box decomposition
-  validate.py                 overlap / openings / columns / grid / budget checks
+  validate.py                 overlap (sweep + SAT) / openings / columns / grid / budget checks
   stages/__init__.py          stage registry, build_plan(n) = cumulative stages 1..n
   stages/stage1_shell.py      Stage 1: floors, walls, columns, truss lines, track link, markers
+  stages/stage2_structure.py  Stage 2 entry: calls the s2_* modules below in order
+  stages/s2_site.py           read-only view of the Stage 1 plan (openings, columns, truss lines)
+  stages/s2_roof.py           lobby gable roof + skylights, open-web trusses, purlins, wing roofs
+  stages/s2_lights.py         hex LED clusters, slot lights, wing linear/hex fixtures
+  stages/s2_glazing.py        mullion frames + glass in window/storefront/entry; paint booth shell
+  stages/s2_doors.py          roll-up guides, coil housings, slatted curtains (open/rest/closed)
+  stages/s2_mezzanine.py      mezzanine deck, catwalk, stair, railings + observation glass
+  stages/s2_floor.py          colour lanes to each wing, hazard stripes, slot outlines, arrows
   blender_backend/            bpy only: scene, materials, meshes (UVs), realize, export, render
 tools/
   validate.py                 print plan summary + validation (no Blender)
   export_roblox_layout.py     plan -> roblox/src/shared/GarageLayout.luau  (--check for CI)
-  plan_svg.py                 plan -> docs/plans/stageN_plan.svg (view on GitHub mobile)
+  plan_svg.py                 plan -> docs/plans/stageN_plan.svg for every stage (view on GitHub)
+scripts/setup_cloud_env.sh    bootstrap headless bpy + pytest in a fresh cloud container
 roblox/src/shared/
   GarageLayout.luau           GENERATED manifest (do not hand-edit)
-  GarageBlockout.luau         builds the blockout from Parts in Studio
+  GarageDetail.luau           GENERATED Stage 2+ assemblies as Part/WedgePart lists
+  GarageBlockout.luau         builds the blockout from Parts in Studio (+ detail, roof toggle)
+  GarageDoors.luau            open / close the roll-up door curtains (blockout or imported mesh)
   GarageAlign.luau            aligns a garage model to the track (TrackLink anchor)
-tests/test_stage1.py          pure-Python tests (joins, watertight walls, validator, manifest)
+tests/test_stage1.py          pure-Python tests (joins, watertight walls, validator, manifests)
+tests/test_stage2.py          Stage 2 coverage, overlaps, tri caps, SAT + Roblox part exactness
 docs/STAGES.md                detailed roadmap + per-stage checklists
 docs/ROBLOX_IMPORT.md         importing the .glb, aligning to the track, Studio test checklist
 docs/plans/                   generated SVG floor plans
@@ -94,18 +112,23 @@ python3.13 -m venv .venv && .venv/bin/pip install bpy==5.3.1 pytest
 #   (rebuilds only the "GarageKit" collection; exports .glb to exports/stage1/)
 ```
 Flags: `--stage N`, `--export glb,fbx,blend|none`, `--split` (one glb per collection),
-`--out DIR`, `--scale F`, `--render iso,top` (→ `docs/previews/stageN_<view>.jpg`),
+`--out DIR`, `--scale F`, `--render iso,top,cutaway,interior` (→ `docs/previews/stageN_<view>.jpg`;
+top/cutaway hide the roof),
 `--samples N`, `--skip-validate`.
 
 Outputs: `exports/stage1/garage_stage1.glb` (+ `.fbx`, `.blend`, `split/*.glb`). The
 "Draco/MeshOptimizer is not available" lines from the pip wheel are harmless.
 
 ### Cloud (mobile) sessions
-The container starts clean. To run the Blender build here:
-`python3.13 -m venv /tmp/bv && /tmp/bv/bin/pip install bpy==5.3.1 pytest` (~520 MB download,
-~1 min) then use `/tmp/bv/bin/python blender/build.py ...`. Preview renders take ~30 s on CPU.
-To *view* results from a phone: open `docs/plans/stage1_plan.svg` and `docs/previews/*.jpg`
-on GitHub, or download the `garage-exports` artifact from the Actions run.
+The container starts clean. Bootstrap headless Blender once per container:
+```bash
+scripts/setup_cloud_env.sh          # idempotent: venv /tmp/bv, bpy 5.3.1 + pytest (~520 MB, ~1 min)
+/tmp/bv/bin/python blender/build.py --stage 2 --export glb,fbx,blend --split --render iso,top,cutaway,interior
+```
+(`GK_VENV` / `GK_BPY_VERSION` override the venv path / wheel version.) The build itself takes
+~5 s; each preview render ~30 s on CPU. To *view* results from a phone: open
+`docs/plans/stage2_plan.svg` and `docs/previews/*.jpg` on GitHub, or download the
+`garage-exports` artifact from the Actions run.
 
 ---
 
@@ -172,7 +195,7 @@ Object names: `PREFIX_Area_Detail[_NN]` (PascalCase parts, 2-digit counters).
 | `WAL_` | wall with openings cut (origin = bottom-centre on centreline) | yes |
 | `WAL_<id>_Pnn` | wall split into box pieces (Roblox Part blockout only) | Luau only |
 | `COL_` | structural column (origin = base-centre) | yes |
-| `TRS_` | truss / bearing line (Stage 1 = placeholders, replaced in Stage 2) | yes |
+| `TRS_` | truss / bearing line (Stage 1 placeholders are replaced by Stage 2 trusses + purlins) | yes |
 | `TRK_` | track-link geometry (apron gate, gantry, threshold & guide lines) | yes |
 | `ROOT_Pivot` | origin nub for alignment | yes (hide in Roblox) |
 | `ANC_` | anchor empties (TrackLink, PlayerSpawn, LobbyCenter) | no (Luau manifest) |
@@ -180,16 +203,33 @@ Object names: `PREFIX_Area_Detail[_NN]` (PascalCase parts, 2-digit counters).
 | `ZONE_<room>` | room volume marker | no |
 | `SLOT_` | car display slot marker | no (Luau manifest) |
 | `RES_` | space reserved for a later stage | no (Luau manifest) |
+| `ROF_` | roof deck, skylights, gable infill, wing roofs (Stage 2, group `S2_Roof`) | yes |
+| `LGT_` | light fixture: `_Frame` (dark housing) + `_Diffuser` (`M_Light_Emissive`, Neon) | yes |
+| `GLZ_<opening tag>` | glazing: `_Frame` mullions + `_Glass` panes | yes |
+| `BTH_` | paint booth glass shell (Stage 3 fills it; `RES_PaintBooth`) | yes |
+| `DOR_<opening tag>` | roll-up door `_Frame` (guides + coil housing) and `_Curtain` (slats) | yes |
+| `MEZ_` / `CAT_` / `STR_` | mezzanine, catwalk, stair (decks, structure, railings, glass) | yes |
+| `LNE_<Room>` | colour floor lane from the concourse to that wing (+ arrow head) | yes |
+| `MRK_` | floor paint: hazard stripes, slot outlines, aisle arrows | yes |
+
+Opening tag = `<wall>_<KindCamel>_NN`, e.g. `Lobby_N_TrackExit_02` for marker
+`OPN_Lobby_N_track_exit_02`.
 
 Collections (Blender) / Folders (Roblox): `S1_Root`, `S1_Floors`, `S1_Walls`,
-`S1_Structure`, `S1_TrackLink`, `S1_Markers` (empties, never exported). Later stages use
-`S2_*`, `S3_*`, `S4_*`. All live under the `GarageKit` root collection.
+`S1_Structure`, `S1_TrackLink`, `S1_Markers` (empties, never exported). Stage 2:
+`S2_Roof`, `S2_Structure`, `S2_Lights`, `S2_Glazing`, `S2_Doors`, `S2_DoorCurtains`,
+`S2_Mezzanine`, `S2_FloorMarkings`, `S2_Markers` (`config.GROUPS_S2`). Later: `S3_*`, `S4_*`.
+All live under the `GarageKit` root collection.
 
 Custom properties on every object (exported as glTF extras): `gk_stage`, `gk_kind`,
-`gk_material`, `gk_collision` (`Box` | `None`).
+`gk_material`, `gk_collision` (`Box` | `Hull` | `Precise` | `None` → Roblox
+CollisionFidelity Box / Hull / PreciseConvexDecomposition / CanCollide off). Stage 2 objects
+add their assembly props (e.g. door curtains: `gk_rest_bottom`, `gk_closed_bottom`,
+`gk_open_bottom`; lanes: `gk_room`, `gk_door`).
 
 Materials: `M_<Surface>_<Variant>` — defined once in `config.MATERIALS` with the Roblox
-`Enum.Material`, sRGB colour, roughness/metallic and plan colour. Keep names stable: Roblox
+`Enum.Material`, sRGB colour, roughness/metallic and plan colour (+ `transparency` for
+glass, `emission` for Neon diffusers). Keep names stable: Roblox
 MaterialVariants / SurfaceAppearances will be matched by these names in Stage 4.
 
 Opening kinds: `track_exit`, `bay_door`, `showroom`, `walk_door`, `entry`, `window`,
@@ -205,7 +245,11 @@ Aero green, Exhaust red, Concourse white, TrackLink amber (`config.LANE_COLORS`)
   (no T-vertices); faces that can never be seen (slab bottoms, wall bottoms on the floor)
   are not built.
 - UVs: one `UVMap`, world-space box projection at 8 studs/UV → seamless tiling across pieces.
-- One material slot per object in Stage 1. Keep per-mesh tris well under 20k; split big
+- Stage 2+ detail = `Assembly` of convex `Prism`s (no curves: lanes are filleted polylines,
+  hex rings are mitred segments). Floor paint sits 0–0.05 above the slab (never coplanar),
+  glass panes sit inside their frames/openings with no shared faces; the validator's SAT
+  check covers every prism against every other solid.
+- One material slot per object (frames and diffusers / glass are separate objects). Keep per-mesh tris well under 20k; split big
   props into modules that snap to the 4-stud grid.
 - Collision intent via `gk_collision`; in Studio set `CollisionFidelity = Box` for walls,
   floors, columns (Stage 4 adds dedicated simplified collision meshes).
@@ -220,10 +264,18 @@ Aero green, Exhaust red, Concourse white, TrackLink amber (`config.LANE_COLORS`)
       validator, tests, Luau manifest + Part blockout + track alignment, SVG plan,
       preview renders, CI build. **Owner TODO:** import into Studio, align to the track,
       walk it, and report sizes that feel wrong (see docs/ROBLOX_IMPORT.md checklist).
-- [ ] **Stage 2 — Structure & circulation:** roof + steel trusses on the `TRS_` lines,
-      hexagonal + linear light housings, glass partitions in window/storefront openings,
-      roll-up door frames on `OPN_*` markers, mezzanine/catwalk + railings on
-      `RES_Mezzanine`, colour-coded floor lane markings and hazard strips.
+- [x] **Stage 2 — Structure & circulation:** lobby gable roof (ridge 54) + 2 skylight
+      strips + wing flat roofs; 9 open-web Pratt trusses on the old `TRS_` lines + purlins;
+      hex LED clusters (flower/trio) down the lobby + slot strip lights + wing linear/hex
+      fixtures (Neon diffusers); mullioned glazing in all window/storefront/entry openings +
+      paint booth glass shell; roll-up guides, coil housings and slatted curtains on 3 track
+      exits, 5 showrooms, 2 bay doors; mezzanine deck +18 with observation glass, east
+      catwalk, stair, railings + toe boards; colour lanes concourse → each wing, hazard
+      stripes, slot outlines, aisle arrows. Prism geometry core + SAT overlap check,
+      GarageDetail.luau Part blockout, GarageDoors.luau, cutaway/interior previews,
+      `scripts/setup_cloud_env.sh`. ~24k tris total, largest mesh ~1.8k.
+      **Owner TODO:** import `garage_stage2.glb` (or the Part blockout), walk it and check
+      the Stage 2 list in docs/ROBLOX_IMPORT.md.
 - [ ] **Stage 3 — Bay architecture & props:** per-wing shelving/racks, paint booth,
       tire stacks/alignment bay, aero racks, exhaust wall, workbenches, lifts on
       `SLOT_*`, dyno bay; parts shop counter.
@@ -232,23 +284,29 @@ Aero green, Exhaust red, Concourse white, TrackLink amber (`config.LANE_COLORS`)
 
 Details and acceptance criteria: `docs/STAGES.md`.
 
-## How to add the next stage (e.g. Stage 2)
+## How to add the next stage (e.g. Stage 3)
 
-1. Create `garage_kit/stages/stage2_structure.py` with `build(prev: Plan) -> Plan`. Read
-   placement from `prev.markers` (`OPN_*`, `SLOT_*`, `RES_*`, `ZONE_*`) and
-   `prev.boxes` (kind `truss_placeholder` lines, `column`s) — never re-type coordinates.
-2. Put Stage 2 objects in `S2_*` groups; add any new materials to `config.MATERIALS`.
-   If Stage 2 replaces placeholders, filter them out of the cumulative plan explicitly.
-3. If you need a new primitive (e.g. glass panel, extruded profile, hex ring), add a
-   backend-neutral element to `plan.py` and handle it in `blender_backend/realize.py`
-   AND in `tools/export_roblox_layout.py` (or mark it Blender-only).
-4. Register it in `garage_kit/stages/__init__.py` (`STAGES[2] = ...`).
-5. Extend `tests/` (e.g. `test_stage2.py`), run the full command list from rule 3, render
-   previews with `--stage 2 --render iso,top`, update this checklist + `docs/STAGES.md`.
+Follow the Stage 2 pattern (`stage2_structure.py` + `s2_*.py`):
+1. Create `garage_kit/stages/stage3_bays.py` with `build(prev: Plan) -> Plan` and one
+   `s3_<topic>.py` module per prop family. Read placement from `prev.markers`
+   (`ZONE_*`, `SLOT_*`, `OPN_*`, `RES_PaintBooth`, `RES_*`) and `prev.assemblies`
+   (e.g. `LNE_*` lanes to keep aisles clear, `DOR_*` door swings) — never re-type coordinates.
+   `s2_site.Site(prev)` already gives openings, inner room rects, columns.
+2. Build props as `Assembly`s of `Prism`s (`garage_kit/geom.py`, helpers in `kit.py`), in
+   `S3_*` groups; add materials to `config.MATERIALS`. Replace earlier objects with
+   `Plan.replaces` (unknown names raise). Props that must not block circulation: keep
+   them off `LNE_*` / `MRK_*` footprints (add a test).
+3. New primitives need handling in `blender_backend/realize.py` AND
+   `tools/export_roblox_layout.py` + `roblox_parts.py` (Assemblies already work in both).
+4. Register in `garage_kit/stages/__init__.py` (`STAGES[3] = ...`), add `S3` budget use.
+5. Add `tests/test_stage3.py`, run the full command list from rule 3, render
+   `--stage 3 --render iso,top,cutaway,interior`, update this checklist + `docs/STAGES.md`,
+   CI (`--stage 3` build + validate).
 
 ## Things to verify in Studio (not provable from code)
 
-- Importer scale: the Stage 1 model must measure ≈ 290 wide × 45 tall × 281 deep studs.
+- Importer scale: the Stage 1 model must measure ≈ 290 wide × 45 tall × 281 deep studs
+  (Stage 2 with roof: ≈ 290 × 56 × 281).
   If not, fix the importer's unit setting or rebuild with `--scale`.
 - `ROOT_Pivot` → `setPivotFromRoot` → `alignToTrack` puts the gate on the `GarageLink`
   part. Blockout Parts and imported meshes should coincide when both use the same origin.

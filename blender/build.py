@@ -17,7 +17,7 @@ Options (after `--` when launched through blender):
   --split           also write one .glb per collection (S1_Walls.glb, ...)
   --out DIR         output folder (default: exports/stageN)
   --scale F         export scale multiplier (default 1.0 = 1 BU -> 1 stud)
-  --render LIST     preview renders: iso,top -> docs/previews/stageN_<view>.jpg
+  --render LIST     preview renders: iso,top,cutaway,interior -> docs/previews/stageN_<view>.jpg
   --samples N       Cycles samples for previews (default 24)
   --skip-validate   build even if validation finds errors
 """
