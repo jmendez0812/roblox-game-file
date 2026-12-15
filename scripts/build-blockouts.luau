@@ -11,6 +11,7 @@ local roblox = require("@lune/roblox")
 
 local outputs = {
 	["world/Garage.rbxm"] = require("./blockouts/Garage"),
+	["world/TestTrack.rbxm"] = require("./blockouts/TestTrack"),
 }
 
 for path, build in outputs do

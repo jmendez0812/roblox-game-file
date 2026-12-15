@@ -7,9 +7,9 @@
 	Fitted parts live in the model as Fitted/<slot>, where each slot folder records its part
 	id. A preview uses the same layout under Preview and exists only on that client.
 
-	Every visible part is welded to Root, which never moves. Each weld is named after the part's
-	mounting point, and its C0 is where the part sits at the factory ride height. Suspension only
-	changes C1, so it can be applied any number of times without adding up.
+	Every visible part is welded to Root. Each weld is named after the part's mounting point, and its
+	C0 is where the part sits at the factory ride height. Suspension presets and turning wheels only
+	change C1, so they can be applied any number of times without adding up.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +28,17 @@ local PART_ID_ATTRIBUTE = "PartId"
 local SUSPENSION_ATTRIBUTE = "Suspension"
 local FITTED_FOLDER = "Fitted"
 local PREVIEW_FOLDER = "Preview"
+
+-- The brake caliper steers with its wheel but does not turn.
+local FIXED_WHEEL_PART = "Brake"
+
+export type WheelWeld = {
+	weld: Weld,
+	wheel: string, -- the wheel attachment's name
+	center: CFrame,
+	lean: CFrame,
+	turns: boolean,
+}
 
 local VehicleAppearance = {}
 
@@ -102,6 +113,11 @@ local function fitPart(model: Model, container: Instance, slot: string, partId: 
 	folder.Parent = container
 end
 
+local function wheelLean(root: BasePart, name: string, camber: number): (CFrame, CFrame)
+	local center = CFrame.new((root:FindFirstChild(name) :: Attachment).Position)
+	return center, CFrame.Angles(0, 0, math.rad(camber) * math.sign(center.X))
+end
+
 -- Moves the body over the wheels, which stay on the ground and lean by the preset's camber.
 local function applySuspension(model: Model, preset: string)
 	local root = model.PrimaryPart :: BasePart
@@ -110,9 +126,8 @@ local function applySuspension(model: Model, preset: string)
 
 	local wheelShifts: { [string]: CFrame } = {}
 	for _, name in ModelContract.attachmentsFor("Wheels") do
-		local center = CFrame.new((root:FindFirstChild(name) :: Attachment).Position)
-		local lean = math.rad(style.camber) * math.sign(center.X)
-		wheelShifts[name] = center * CFrame.Angles(0, 0, lean) * center:Inverse()
+		local center, lean = wheelLean(root, name, style.camber)
+		wheelShifts[name] = center * lean * center:Inverse()
 	end
 
 	for _, weld in model:GetDescendants() do
@@ -174,6 +189,40 @@ function VehicleAppearance.preview(model: Model, build: Types.VehicleBuild)
 	end
 	applySuspension(model, build.suspension)
 	applyPaint(model, build.paint)
+end
+
+-- Everything needed to move a car's wheels every frame. Get it again after a wheel is changed.
+function VehicleAppearance.getWheelWelds(model: Model): { WheelWeld }
+	local root = model.PrimaryPart :: BasePart
+	local preset = SuspensionConfig[model:GetAttribute(SUSPENSION_ATTRIBUTE) :: string]
+	local camber = if preset then preset.camber else 0
+	local welds: { WheelWeld } = {}
+	for _, name in ModelContract.attachmentsFor("Wheels") do
+		local center, lean = wheelLean(root, name, camber)
+		for _, weld in model:GetDescendants() do
+			if weld:IsA("Weld") and weld.Name == name and weld.Part0 == root and weld.Part1 then
+				table.insert(welds, {
+					weld = weld,
+					wheel = name,
+					center = center,
+					lean = lean,
+					turns = weld.Part1.Name ~= FIXED_WHEEL_PART,
+				})
+			end
+		end
+	end
+	return welds
+end
+
+-- Shows a wheel raised by `travel`, steered and turned, on this client only. Angles in radians.
+function VehicleAppearance.poseWheel(item: WheelWeld, travel: number, steer: number, spin: number)
+	local pose = item.center
+		* CFrame.new(0, travel, 0)
+		* CFrame.Angles(0, steer, 0)
+		* item.lean
+		* CFrame.Angles(if item.turns then -spin else 0, 0, 0)
+		* item.center:Inverse()
+	item.weld.C1 = (pose * item.weld.C0):Inverse() * item.weld.C0
 end
 
 -- The definition of a spawned vehicle, or nil if the model is not one.

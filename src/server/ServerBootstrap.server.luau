@@ -9,13 +9,17 @@ local Shared = ReplicatedStorage.Shared
 local ConfigValidator = require(Shared.Config.ConfigValidator)
 local Constants = require(Shared.Constants)
 local GameConfig = require(Shared.Config.GameConfig)
+local DrivingConfig = require(Shared.Config.DrivingConfig)
+local HandlingConfig = require(Shared.Config.HandlingConfig)
 local PartConfig = require(Shared.Config.PartConfig)
 local SlotConfig = require(Shared.Config.SlotConfig)
 local SuspensionConfig = require(Shared.Config.SuspensionConfig)
 local ThemeConfig = require(Shared.Config.ThemeConfig)
 local Types = require(Shared.Types)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
+local DrivingService = require("./Services/DrivingService")
 local RemoteRegistry = require("./Network/RemoteRegistry")
+local TestTrackService = require("./Services/TestTrackService")
 local VehicleService = require("./Services/VehicleService")
 
 local problems = ConfigValidator.validate(
@@ -24,7 +28,9 @@ local problems = ConfigValidator.validate(
 	ThemeConfig,
 	PartConfig,
 	SlotConfig,
-	SuspensionConfig
+	SuspensionConfig,
+	HandlingConfig,
+	DrivingConfig
 )
 if #problems > 0 then
 	error(`[Server] Invalid configuration:\n- {table.concat(problems, "\n- ")}`)
@@ -40,6 +46,8 @@ RemoteRegistry.bind("GetSessionInfo", function(): Types.RemoteResult<Types.Sessi
 	}
 end)
 
+TestTrackService.start()
+DrivingService.start()
 VehicleService.start()
 
 RemoteRegistry.publish()

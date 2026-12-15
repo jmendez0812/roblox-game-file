@@ -1,8 +1,8 @@
 --[[
 	Owns every vehicle in the world: spawning, ownership, appearance and cleanup.
 
-	Each player may have one vehicle out, parked in a garage bay reserved for them. Until
-	player profiles exist (Phase 5), only Starter vehicles count as owned.
+	Each player may have one vehicle out, with a garage bay reserved for it. Until player profiles
+	exist (Phase 5), only Starter vehicles count as owned. DrivingService handles driving it.
 ]]
 
 local Players = game:GetService("Players")
@@ -18,6 +18,7 @@ local PartConfig = require(Shared.Config.PartConfig)
 local Types = require(Shared.Types)
 local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
+local DrivingService = require("./DrivingService")
 local RemoteRegistry = require("../Network/RemoteRegistry")
 
 type ActiveVehicle = { model: Model, bay: BasePart, definition: Types.VehicleDefinition }
@@ -95,10 +96,16 @@ local function ownsVehicle(definition: Types.VehicleDefinition): boolean
 	return definition.unlock.kind == "Starter"
 end
 
+-- Where a vehicle's pivot goes to stand in a bay.
+local function bayPivot(bay: BasePart): CFrame
+	return bay.CFrame * CFrame.new(0, bay.Size.Y / 2, 0)
+end
+
 function VehicleService.despawn(player: Player)
 	local vehicle = active[player]
 	if vehicle then
 		active[player] = nil
+		DrivingService.unregister(player)
 		vehicle.model:Destroy()
 	end
 end
@@ -123,6 +130,15 @@ function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteR
 		return { ok = false, error = "PlayerLeft" }
 	end
 
+	if DrivingService.isDriven(player) then
+		return { ok = false, error = "VehicleInUse" }
+	end
+	local current = active[player]
+	if current and current.definition == definition then
+		DrivingService.park(player, bayPivot(current.bay))
+		return { ok = true, value = true }
+	end
+
 	VehicleService.despawn(player)
 	local bay = findFreeBay()
 	if not bay then
@@ -133,8 +149,9 @@ function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteR
 	model.Name = `{vehicleId}_{player.UserId}`
 	model:SetAttribute("OwnerUserId", player.UserId)
 	model:SetAttribute("VehicleId", vehicleId)
-	model:PivotTo(bay.CFrame * CFrame.new(0, bay.Size.Y / 2, 0))
+	model:PivotTo(bayPivot(bay))
 	VehicleAppearance.apply(model, BuildRules.default(definition))
+	DrivingService.register(player, model, definition)
 
 	-- The owner always has their whole car loaded; for others it streams as one unit.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
@@ -153,6 +170,9 @@ function VehicleService.setBuild(
 	local vehicle = active[player]
 	if not vehicle then
 		return { ok = false, error = "NoVehicle" }
+	end
+	if DrivingService.isDriven(player) then
+		return { ok = false, error = "VehicleInUse" }
 	end
 
 	local result = BuildRules.parse(value, vehicle.definition)

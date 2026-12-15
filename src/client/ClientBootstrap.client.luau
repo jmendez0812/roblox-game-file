@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local CustomizationController = require("./Controllers/CustomizationController")
+local DrivingController = require("./Controllers/DrivingController")
 local RemoteClient = require("./Network/RemoteClient")
 local VehicleController = require("./Controllers/VehicleController")
 
@@ -27,5 +28,6 @@ end
 
 VehicleController.start()
 CustomizationController.start()
+DrivingController.start()
 
 print(`[Client] Connected to Automotive Showdown {result.value.gameVersion}`)

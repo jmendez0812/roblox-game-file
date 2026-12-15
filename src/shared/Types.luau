@@ -56,12 +56,6 @@ export type VehicleDimensions = {
 	wheelDiameter: number,
 }
 
-export type VehiclePerformance = {
-	maxSpeed: number, -- studs per second
-	acceleration: number, -- studs per second squared
-	steerAngle: number, -- degrees
-}
-
 export type UnlockRequirement =
 	{ kind: "Starter" }
 	| {
@@ -83,7 +77,6 @@ export type VehicleDefinition = {
 	suspensionPresets: { SuspensionPreset },
 	fitmentTags: { string },
 	dimensions: VehicleDimensions,
-	performance: VehiclePerformance,
 	unlock: UnlockRequirement,
 }
 
@@ -98,6 +91,64 @@ export type SuspensionDefinition = {
 	displayName: string,
 	rideHeight: number, -- studs the body moves up from the factory height
 	camber: number, -- degrees each wheel's top leans inward
+}
+
+-- How a vehicle drives. Each field is explained where it is set, in HandlingConfig.
+export type EngineHandling = {
+	maxSpeed: number,
+	maxReverseSpeed: number,
+	acceleration: number,
+	frontDrive: number,
+	gearRatios: { number },
+	shiftSeconds: number,
+	idleRpm: number,
+	peakRpm: number,
+	redlineRpm: number,
+	throttleResponse: number,
+	engineBraking: number,
+}
+
+export type BrakeHandling = {
+	force: number,
+	frontBias: number,
+	handbrakeForce: number,
+	response: number,
+}
+
+export type SteeringHandling = {
+	maxAngle: number,
+	sensitivity: number,
+	response: number,
+	returnResponse: number,
+}
+
+export type SuspensionHandling = {
+	stiffness: number,
+	damping: number,
+	bumpTravel: number,
+	antiRoll: number,
+}
+
+export type TireHandling = {
+	frontGrip: number,
+	rearGrip: number,
+	peakSlip: number,
+	slidingGrip: number,
+	handbrakeGrip: number,
+}
+
+export type StabilityHandling = { yawDamping: number, airLevelling: number }
+
+export type HandlingDefinition = {
+	mass: number,
+	centerOfMassHeight: number,
+	frontWeight: number,
+	engine: EngineHandling,
+	brakes: BrakeHandling,
+	steering: SteeringHandling,
+	suspension: SuspensionHandling,
+	tires: TireHandling,
+	stability: StabilityHandling,
 }
 
 -- How a slot is presented to players.
@@ -117,6 +168,9 @@ export type ThemeDefinition = {
 	environmentId: string,
 	rewardMultiplier: number,
 }
+
+-- Where a driver stands after getting out, and the way they face.
+export type ExitSpot = { x: number, y: number, z: number, facingX: number, facingZ: number }
 
 -- Every remote function answers with one of these; errors are stable codes, not prose.
 export type RemoteResult<T> = { ok: true, value: T } | { ok: false, error: string }

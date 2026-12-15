@@ -39,11 +39,13 @@ Never call `InvokeClient`. A client can refuse to answer and hold the server thr
 | `GetSessionInfo` | None | Game and protocol version | Burst 3, then one per 2 s | None: public data |
 | `SpawnVehicle` | Vehicle id | Nothing | Burst 2, then one per 2 s | Only Starter vehicles until profiles exist; one car per player |
 | `SetBuild` | `{ paint = { colorHex, finish }, parts = { [slot]: part id }, suspension }` | The build as accepted | Burst 4, then one per second | Changes only the caller's own car; the request cannot name another. All parts are free to use until inventory exists |
+| `LeaveVehicle` | None | `ExitSpot` (`x`, `y`, `z`, `facingX`, `facingZ`) | Burst 3, then one per second | Only the caller's current car; the server takes physics ownership, checks the exit space, and returns a server-selected stand position |
+| `ResetVehicle` | None | `true` | Burst 2, then one per 2 s | Only the caller's current car; server checks driving state and safe placement, and refuses if no clear reset point exists |
 
 Refusals: `InvalidVehicle`, `NotOwned`, `VehicleUnavailable`, `NoFreeBay`, `PlayerLeft`,
 `NoVehicle`, `InvalidPaint`, `InvalidColor`, `InvalidFinish`,
 `InvalidBuild`, `InvalidParts`, `InvalidSlot`, `InvalidPart`, `PartDoesNotFit`, `InvalidSuspension`, plus
-`RateLimited` and `InternalError` from the registry.
+`TooFast`, `NoRoom`, `NoResetSpace`, `NotDriving`, `RateLimited` and `InternalError` from the registry.
 
 A build is accepted or refused as a whole, so a car never ends up half changed.
 
@@ -57,8 +59,8 @@ Defences for systems that are not built yet are requirements, not existing featu
 | Voting | Friends or alternate accounts boosting a player | Results need a minimum number of voters; detect unusual patterns later |
 | Rewards | Triggering a payout twice | Payouts recorded per match id and player |
 | Customization | Unowned, incompatible or over-budget parts | Server recalculates the whole build from ids |
-| Vehicles | Mass spawning, moving other cars | One per player; only the driver gets network ownership, returned on exit |
-| Movement | Teleporting a car the player controls | Driving is never scored, so impact is limited; add sanity checks with driving, in Phase 2B |
+| Vehicles | Mass spawning, moving other cars | One per player; only the driver gets network ownership, returned on exit; reset and exit placement check other cars and player characters |
+| Movement | Spoofed speed, teleporting, vertical movement | Server checks sampled speed and 3D displacement, and resets cars outside world bounds or after repeated implausible motion |
 | Data | Server hopping to duplicate items | Session lock and `UpdateAsync` |
 | Purchases | Faking a purchase message | Grant only inside `ProcessReceipt`, once per `PurchaseId`, after the save succeeds |
 | Text | Offensive build names | Filter with `TextService` before anyone else sees it |
