@@ -30,6 +30,9 @@ local FITTING_DEPTH = 4
 local END_FITTING_DEPTH = 1
 local LAMP_HEIGHT = 17.5
 
+-- The two roller doors in the east wall, which stand open onto the test track.
+local DOOR = { width = 12, height = 9.6, offset = 7.4 }
+
 local HEX_RADIUS = 2.5
 
 local FLOOR: Kit.Style = { color = "#82888F", material = "SmoothPlastic", reflectance = 0.05 }
@@ -234,6 +237,28 @@ local function addBay(index: number, x: number, rowSign: number, bays: any, lamp
 	})
 end
 
+-- An end wall `depth` from the middle of the room, with openings for both doors.
+local function wallWithDoors(
+	parent: any,
+	name: string,
+	x: Kit.Range,
+	depth: number,
+	style: Kit.Style
+): { any }
+	local inner, outer = DOOR.offset - DOOR.width / 2, DOOR.offset + DOOR.width / 2
+	local parts = { Kit.block(name, x, { DOOR.height, HEIGHT }, { -outer, outer }, style) }
+	for _, z in { { -depth, -outer }, { -inner, inner }, { outer, depth } } do
+		table.insert(parts, Kit.block(name, x, { 0, HEIGHT }, z, style))
+	end
+	-- The middle piece would overlap the one above the doors.
+	parts[3].Size = Vector3.new(x[2] - x[1], DOOR.height, inner * 2)
+	parts[3].CFrame = CFrame.new((x[1] + x[2]) / 2, DOOR.height / 2, 0)
+	for _, part in parts do
+		part.Parent = parent
+	end
+	return parts
+end
+
 local function addShell(structure: any)
 	local x, z = { -HALF_WIDTH, HALF_WIDTH }, { -HALF_DEPTH, HALF_DEPTH }
 	local outerX = { -HALF_WIDTH - SHELL, HALF_WIDTH + SHELL }
@@ -246,11 +271,11 @@ local function addShell(structure: any)
 			Kit.block("NorthWall", outerX, wallY, { outerZ[1], z[1] }, CHARCOAL),
 			Kit.block("SouthWall", outerX, wallY, { z[2], outerZ[2] }, CHARCOAL),
 			Kit.block("WestWall", { outerX[1], x[1] }, wallY, z, CHARCOAL),
-			Kit.block("EastWall", { x[2], outerX[2] }, wallY, z, CHARCOAL),
 		}
 	do
 		part.Parent = structure
 	end
+	wallWithDoors(structure, "EastWall", { x[2], outerX[2] }, HALF_DEPTH, CHARCOAL)
 end
 
 local function addGuards(guards: any)
@@ -261,11 +286,13 @@ local function addGuards(guards: any)
 		Kit.block("NorthGuard", { -HALF_WIDTH, HALF_WIDTH }, y, { -z - 0.2, -z }, style),
 		Kit.block("SouthGuard", { -HALF_WIDTH, HALF_WIDTH }, y, { z, z + 0.2 }, style),
 		Kit.block("WestGuard", { -x - 0.2, -x }, y, { -z, z }, style),
-		Kit.block("EastGuard", { x, x + 0.2 }, y, { -z, z }, style),
 	}
 	for _, part in walls do
 		part.CastShadow = false
 		part.Parent = guards
+	end
+	for _, part in wallWithDoors(guards, "EastGuard", { x, x + 0.2 }, z, style) do
+		part.CastShadow = false
 	end
 	local ceiling = Kit.block(
 		"CeilingGuard",
@@ -506,18 +533,10 @@ end
 
 local function addRollerDoor(parent: any, trim: any, z: number)
 	local wall = HALF_WIDTH
-	local width, height = 12, 9.6
-	decor(parent, "RollerDoor", { wall - 0.3, wall }, { 0, height }, around(z, width), ALUMINIUM)
-	for slat = 1, 5 do
-		decor(
-			parent,
-			"RollerSlat",
-			{ wall - 0.4, wall - 0.3 },
-			around(slat * 1.6, 0.16),
-			around(z, width),
-			STEEL
-		)
-	end
+	local width, height = DOOR.width, DOOR.height
+	-- Rolled up above the opening.
+	local roll = CFrame.new(wall - 1, height + 1, z) * CFrame.Angles(0, math.pi / 2, 0)
+	cylinder(parent, "RollerDoor", width, 1.6, roll, ALUMINIUM)
 	for _, side in { -1, 1 } do
 		local jamb = z + side * (width / 2 + 0.4)
 		decor(
@@ -551,7 +570,7 @@ end
 local function addEastWall(structure: any, trim: any, lamps: any)
 	local wall = HALF_WIDTH
 	for _, side in { -1, 1 } do
-		addRollerDoor(structure, trim, side * 7.4)
+		addRollerDoor(structure, trim, side * DOOR.offset)
 		for panel = 0, 2 do
 			local z = side * (19.2 + panel * 9)
 			decor(

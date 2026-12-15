@@ -8,14 +8,17 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
 local BuildRules = require(ReplicatedStorage.Shared.Vehicles.BuildRules)
+local DrivingConfig = require(ReplicatedStorage.Shared.Config.DrivingConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 local VehicleAppearance = require(ReplicatedStorage.Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(ReplicatedStorage.Shared.Config.VehicleConfig)
 local CameraController = require("./CameraController")
+local CharacterControls = require("./CharacterControls")
 local CustomizationPanel = require("../UI/CustomizationPanel")
 local Elements = require("../UI/Elements")
 local Hud = require("../UI/Hud")
@@ -23,6 +26,7 @@ local RemoteClient = require("../Network/RemoteClient")
 local VehicleController = require("./VehicleController")
 
 local STARTER_VEHICLE_ID = "tuner_coupe_01"
+local ACTION_REFRESH_SECONDS = 1
 
 -- Where the camera looks from on each tab, in degrees from the nose.
 local DEFAULT_VIEW = -35
@@ -40,6 +44,7 @@ local ERROR_MESSAGES: { [string]: string } = {
 	RateLimited = "Too many changes at once. Try again in a moment.",
 	NoFreeBay = "Every garage bay is taken right now.",
 	NoVehicle = "Your car is no longer in the garage.",
+	VehicleInUse = "Get out of your car first.",
 	NetworkError = "Connection problem. Please try again.",
 	RemoteUnavailable = "Connection problem. Please try again.",
 }
@@ -58,7 +63,8 @@ type Session = {
 local session: Session? = nil
 local isSpawning = false
 local isConfirming = false
-local controls: any = nil
+-- True while driving, when the car cannot be customized.
+local isBlocked = false
 local hud: Hud.Hud
 local panel: CustomizationPanel.CustomizationPanel
 
@@ -115,9 +121,10 @@ local function closeSession()
 	VehicleController.setOthersHidden(false)
 	panel.close()
 	CameraController.release()
-	controls:Enable()
+	CharacterControls.setEnabled(true)
+	ProximityPromptService.Enabled = true
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, true)
-	hud.setVisible(true)
+	hud.setVisible(not isBlocked)
 end
 
 local function openSession(model: Model)
@@ -147,7 +154,9 @@ local function openSession(model: Model)
 
 	hud.setMessage("")
 	hud.setVisible(false)
-	controls:Disable()
+	CharacterControls.setEnabled(false)
+	-- Otherwise E would put the player in the driver's seat.
+	ProximityPromptService.Enabled = false
 	-- The player list would cover the panel and its close button.
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	VehicleController.setOthersHidden(true)
@@ -198,6 +207,17 @@ local function reset()
 	end
 end
 
+-- Whether the car was left somewhere the player is not, such as out on the test track.
+local function isFarAway(model: Model): boolean
+	local character = Players.LocalPlayer.Character
+	if not character then
+		return false
+	end
+	local distance = (character:GetPivot().Position - model:GetPivot().Position).Magnitude
+	return distance > DrivingConfig.returnDistance
+end
+
+-- Brings the car out, or back to its bay if it is already out.
 local function spawnStarter()
 	if isSpawning then
 		return
@@ -211,7 +231,10 @@ end
 
 local function onMainAction()
 	local model = VehicleController.getOwn()
-	if model then
+	if isBlocked then
+		return
+	end
+	if model and not isFarAway(model) then
 		openSession(model)
 	else
 		spawnStarter()
@@ -243,10 +266,30 @@ local function bindInput()
 	end, false, Enum.KeyCode.ButtonB)
 end
 
+local function refreshAction()
+	local model = VehicleController.getOwn()
+	local name = VehicleConfig[STARTER_VEHICLE_ID].displayName
+	if not model then
+		hud.setAction(`Bring out {name}`)
+	elseif isFarAway(model) then
+		hud.setAction(`Return {name}`)
+	else
+		hud.setAction("Customize")
+	end
+end
+
+-- Closes the session and hides its button, until called again with false.
+function CustomizationController.setBlocked(blocked: boolean)
+	isBlocked = blocked
+	if blocked then
+		closeSession()
+	end
+	hud.setVisible(not blocked)
+	refreshAction()
+end
+
 function CustomizationController.start()
 	local player = Players.LocalPlayer
-	local playerModule = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
-	controls = (require)(playerModule :: any):GetControls()
 
 	local screen = Elements.create("ScreenGui", {
 		Name = "Customization",
@@ -290,8 +333,12 @@ function CustomizationController.start()
 		if active and active.model ~= model then
 			closeSession()
 		end
-		local starterName = VehicleConfig[STARTER_VEHICLE_ID].displayName
-		hud.setAction(if model then "Customize" else `Bring out {starterName}`)
+		refreshAction()
+	end)
+	task.spawn(function()
+		while task.wait(ACTION_REFRESH_SECONDS) do
+			refreshAction()
+		end
 	end)
 	player.CharacterRemoving:Connect(closeSession)
 	bindInput()

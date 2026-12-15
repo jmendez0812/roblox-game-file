@@ -12,7 +12,19 @@ type Parts = { [string]: Types.PartDefinition }
 type Vehicles = { [string]: Types.VehicleDefinition }
 type Slots = { Types.SlotDefinition }
 type Suspensions = { [string]: Types.SuspensionDefinition }
+type Handlings = { [string]: Types.HandlingDefinition }
 type Themes = { [string]: Types.ThemeDefinition }
+type Driving = {
+	maxExitStepUp: number,
+	resetHoldBaseSeconds: number,
+	resetHoldPingMultiplier: number,
+	resetHoldMaxSeconds: number,
+	movementSpeedFactor: number,
+	movementSpeedMargin: number,
+	movementDistanceSlack: number,
+	maxVerticalSpeed: number,
+	verticalDistanceSlack: number,
+}
 
 type GameRules = {
 	match: { minPlayers: number, maxPlayers: number, showcaseGroupSize: number },
@@ -22,6 +34,52 @@ type GameRules = {
 
 local WEIGHT_TOLERANCE = 1e-6
 local MAX_CAMBER = 15
+
+-- Every driving number and its limits. Past these the physics stops working, not just feeling good.
+local HANDLING_LIMITS: { [string]: { [string]: { number } } } = {
+	engine = {
+		maxSpeed = { 20, 400 },
+		maxReverseSpeed = { 5, 100 },
+		acceleration = { 1, 200 },
+		frontDrive = { 0, 1 },
+		shiftSeconds = { 0, 1 },
+		idleRpm = { 100, 5000 },
+		peakRpm = { 500, 20000 },
+		redlineRpm = { 1000, 20000 },
+		throttleResponse = { 0.5, 50 },
+		engineBraking = { 0, 50 },
+	},
+	brakes = {
+		force = { 1, 400 },
+		frontBias = { 0, 1 },
+		handbrakeForce = { 0, 400 },
+		response = { 0.5, 50 },
+	},
+	steering = {
+		maxAngle = { 5, 60 },
+		sensitivity = { 0.2, 3 },
+		response = { 0.5, 50 },
+		returnResponse = { 0.5, 50 },
+	},
+	suspension = {
+		-- Stiffer springs shake at the frame rate of a slow phone.
+		stiffness = { 1, 5 },
+		damping = { 0.1, 1 },
+		bumpTravel = { 0.1, 3 },
+		antiRoll = { 0, 2 },
+	},
+	tires = {
+		frontGrip = { 0.05, 2 },
+		rearGrip = { 0.05, 2 },
+		peakSlip = { 1, 30 },
+		slidingGrip = { 0.1, 1 },
+		handbrakeGrip = { 0.05, 1 },
+	},
+	stability = {
+		yawDamping = { 0, 20 },
+		airLevelling = { 0, 50 },
+	},
+}
 
 local ConfigValidator = {}
 
@@ -114,11 +172,6 @@ local function validateVehicles(vehicles: Vehicles, report: (string) -> ())
 		end
 		if vehicle.dimensions.wheelbase >= vehicle.dimensions.length then
 			reportVehicle("dimensions.wheelbase must be shorter than length")
-		end
-		for name, value in vehicle.performance :: { [string]: number } do
-			if not isPositive(value) then
-				reportVehicle(`performance.{name} must be positive`)
-			end
 		end
 
 		local unlock = vehicle.unlock
@@ -239,6 +292,78 @@ local function validateSuspension(
 	end
 end
 
+local function validateHandling(handlings: Handlings, vehicles: Vehicles, report: (string) -> ())
+	for key, handling in handlings do
+		local function reportHandling(problem: string)
+			report(`handling {key}: {problem}`)
+		end
+		local function check(name: string, value: unknown, low: number, high: number)
+			if type(value) ~= "number" or not (value >= low and value <= high) then
+				reportHandling(`{name} must be from {low} to {high}`)
+			end
+		end
+
+		if not vehicles[key] then
+			reportHandling("no vehicle has this id")
+		end
+		check("mass", handling.mass, 100, 6000)
+		check("centerOfMassHeight", handling.centerOfMassHeight, 0.1, 5)
+		check("frontWeight", handling.frontWeight, 0.3, 0.7)
+		for section, limits in HANDLING_LIMITS do
+			local values = (handling :: any)[section]
+			for name, range in limits do
+				check(`{section}.{name}`, values and values[name], range[1], range[2])
+			end
+		end
+
+		local engine: any = handling.engine or {}
+		local ratios = engine.gearRatios
+		if type(ratios) ~= "table" or #ratios == 0 then
+			reportHandling("engine.gearRatios must list at least one gear")
+		else
+			for gear, ratio in ratios do
+				if not isPositive(ratio) or (gear > 1 and ratio >= ratios[gear - 1]) then
+					reportHandling("engine.gearRatios must be positive and get smaller")
+					break
+				end
+			end
+		end
+		local idle, peak, redline = engine.idleRpm or 0, engine.peakRpm or 0, engine.redlineRpm or 0
+		if not (idle < peak and peak < redline) then
+			reportHandling("engine rpm must rise from idle to peak to redline")
+		end
+	end
+
+	for key, vehicle in vehicles do
+		if vehicle.unlock.kind == "Starter" and not handlings[key] then
+			report(
+				`vehicle {key}: a Starter needs an entry in HandlingConfig, or it cannot be driven`
+			)
+		end
+	end
+end
+
+local function validateDriving(driving: Driving, report: (string) -> ())
+	local function check(name: string, value: unknown, low: number, high: number)
+		if type(value) ~= "number" or not (value >= low and value <= high) then
+			report(`driving.{name} must be from {low} to {high}`)
+		end
+	end
+
+	check("maxExitStepUp", driving.maxExitStepUp, 0.5, 5)
+	check("resetHoldBaseSeconds", driving.resetHoldBaseSeconds, 0.1, 1)
+	check("resetHoldPingMultiplier", driving.resetHoldPingMultiplier, 1, 4)
+	check("resetHoldMaxSeconds", driving.resetHoldMaxSeconds, 1, 5)
+	check("movementSpeedFactor", driving.movementSpeedFactor, 1, 1.2)
+	check("movementSpeedMargin", driving.movementSpeedMargin, 0, 30)
+	check("movementDistanceSlack", driving.movementDistanceSlack, 0, 20)
+	check("maxVerticalSpeed", driving.maxVerticalSpeed, 20, 100)
+	check("verticalDistanceSlack", driving.verticalDistanceSlack, 0, 15)
+	if driving.resetHoldMaxSeconds < driving.resetHoldBaseSeconds then
+		report("driving.resetHoldMaxSeconds must not be below resetHoldBaseSeconds")
+	end
+end
+
 local function hasEligibleVehicle(theme: Types.ThemeDefinition, vehicles: Vehicles): boolean
 	local categories = theme.eligibleCategories
 	for _, vehicle in vehicles do
@@ -288,7 +413,9 @@ function ConfigValidator.validate(
 	themes: Themes,
 	parts: Parts,
 	slots: Slots,
-	suspensions: Suspensions
+	suspensions: Suspensions,
+	handlings: Handlings,
+	driving: Driving
 ): { string }
 	local problems: { string } = {}
 	local function report(problem: string)
@@ -301,6 +428,8 @@ function ConfigValidator.validate(
 	validateParts(parts, vehicles, report)
 	validateSlots(slots, parts, vehicles, report)
 	validateSuspension(suspensions, vehicles, report)
+	validateHandling(handlings, vehicles, report)
+	validateDriving(driving, report)
 
 	table.sort(problems)
 	return problems

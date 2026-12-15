@@ -26,7 +26,7 @@ local function setOwnModel(model: Model?)
 	end
 end
 
-local function isOwn(instance: Instance): boolean
+function VehicleController.isOwn(instance: Instance): boolean
 	return instance:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId
 end
 
@@ -59,7 +59,7 @@ function VehicleController.setOthersHidden(hidden: boolean)
 		hideConnection = nil
 	end
 	for _, vehicle in vehiclesFolder:GetChildren() do
-		if not isOwn(vehicle) then
+		if not VehicleController.isOwn(vehicle) then
 			setLocallyHidden(vehicle, hidden)
 		end
 	end
@@ -67,7 +67,7 @@ function VehicleController.setOthersHidden(hidden: boolean)
 		-- Covers new vehicles, and parts another player fits in the meantime.
 		hideConnection = vehiclesFolder.DescendantAdded:Connect(function(descendant)
 			local vehicle = descendant:FindFirstAncestorWhichIsA("Model")
-			if descendant:IsA("BasePart") and vehicle and not isOwn(vehicle) then
+			if descendant:IsA("BasePart") and vehicle and not VehicleController.isOwn(vehicle) then
 				descendant.LocalTransparencyModifier = 1
 			end
 		end)
@@ -76,7 +76,7 @@ end
 
 function VehicleController.start()
 	local function onAdded(child: Instance)
-		if child:IsA("Model") and isOwn(child) then
+		if child:IsA("Model") and VehicleController.isOwn(child) then
 			setOwnModel(child)
 		end
 	end

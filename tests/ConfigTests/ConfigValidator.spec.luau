@@ -1,5 +1,7 @@
 local ConfigValidator = require("../../src/shared/Config/ConfigValidator")
+local DrivingConfig = require("../../src/shared/Config/DrivingConfig")
 local GameConfig = require("../../src/shared/Config/GameConfig")
+local HandlingConfig = require("../../src/shared/Config/HandlingConfig")
 local PartConfig = require("../../src/shared/Config/PartConfig")
 local SlotConfig = require("../../src/shared/Config/SlotConfig")
 local SuspensionConfig = require("../../src/shared/Config/SuspensionConfig")
@@ -13,7 +15,9 @@ type Mutate = (
 	themes: any,
 	parts: any,
 	slots: any,
-	suspensions: any
+	suspensions: any,
+	handlings: any,
+	driving: any
 ) -> ()
 
 -- Validates copies of the real configuration after `mutate` has damaged them.
@@ -24,8 +28,19 @@ local function problemsAfter(mutate: Mutate): { string }
 	local parts = TestKit.deepCopy(PartConfig)
 	local slots = TestKit.deepCopy(SlotConfig)
 	local suspensions = TestKit.deepCopy(SuspensionConfig)
-	mutate(game, vehicles, themes, parts, slots, suspensions)
-	return ConfigValidator.validate(game, vehicles, themes, parts, slots, suspensions)
+	local handlings = TestKit.deepCopy(HandlingConfig)
+	local driving = TestKit.deepCopy(DrivingConfig)
+	mutate(game, vehicles, themes, parts, slots, suspensions, handlings, driving)
+	return ConfigValidator.validate(
+		game,
+		vehicles,
+		themes,
+		parts,
+		slots,
+		suspensions,
+		handlings,
+		driving
+	)
 end
 
 return {
@@ -38,9 +53,33 @@ return {
 				ThemeConfig,
 				PartConfig,
 				SlotConfig,
-				SuspensionConfig
+				SuspensionConfig,
+				HandlingConfig,
+				DrivingConfig
 			)
 			TestKit.equal(table.concat(problems, "; "), "")
+		end,
+	},
+	{
+		name = "reports unsafe driving movement limits",
+		run = function()
+			local problems = problemsAfter(function(_, _, _, _, _, _, _, driving)
+				driving.movementSpeedFactor = 2
+				driving.maxVerticalSpeed = 0 / 0
+			end)
+			TestKit.hasMessage(problems, "driving.movementSpeedFactor")
+			TestKit.hasMessage(problems, "driving.maxVerticalSpeed")
+		end,
+	},
+	{
+		name = "reports an unsafe exit step limit",
+		run = function()
+			local problems = problemsAfter(function(_, _, _, _, _, _, _, driving)
+				driving.maxExitStepUp = math.huge
+				driving.resetHoldMaxSeconds = 0
+			end)
+			TestKit.hasMessage(problems, "driving.maxExitStepUp")
+			TestKit.hasMessage(problems, "driving.resetHoldMaxSeconds")
 		end,
 	},
 	{
@@ -142,6 +181,43 @@ return {
 			end)
 			expect("suspension Stock is listed twice", function(_, vehicles)
 				table.insert(vehicles.tuner_coupe_01.suspensionPresets, "Stock")
+			end)
+		end,
+	},
+	{
+		name = "reports handling that would break the physics",
+		run = function()
+			local function expect(fragment: string, mutate: (car: any, handlings: any) -> ())
+				TestKit.hasMessage(
+					problemsAfter(function(_, _, _, _, _, _, handlings)
+						mutate(handlings.tuner_coupe_01, handlings)
+					end),
+					fragment
+				)
+			end
+			expect("suspension.stiffness must be from", function(car)
+				car.suspension.stiffness = 30
+			end)
+			expect("tires.rearGrip must be from", function(car)
+				car.tires.rearGrip = nil
+			end)
+			expect("brakes.force must be from", function(car)
+				car.brakes = nil
+			end)
+			expect("mass must be from", function(car)
+				car.mass = 0 / 0
+			end)
+			expect("must be positive and get smaller", function(car)
+				car.engine.gearRatios = { 2, 3 }
+			end)
+			expect("rpm must rise", function(car)
+				car.engine.peakRpm = 9000
+			end)
+			expect("no vehicle has this id", function(car, handlings)
+				handlings.spaceship = car
+			end)
+			expect("needs an entry in HandlingConfig", function(_, handlings)
+				handlings.tuner_coupe_01 = nil
 			end)
 		end,
 	},

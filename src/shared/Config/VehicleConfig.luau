@@ -10,7 +10,7 @@
 	`stockParts` names the factory part for each slot players can customize. A slot without one
 	is not offered yet, because that area is still modelled as part of the body.
 
-	Prices, levels and performance numbers are provisional until playtested.
+	How a vehicle drives is in HandlingConfig. Prices and levels are provisional until playtested.
 ]]
 
 local Types = require("../Types")
@@ -50,7 +50,6 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			wheelbase = 9,
 			wheelDiameter = 2.2,
 		},
-		performance = { maxSpeed = 110, acceleration = 32, steerAngle = 38 },
 		unlock = { kind = "Starter" },
 	},
 
@@ -81,7 +80,6 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			wheelbase = 9.6,
 			wheelDiameter = 2.4,
 		},
-		performance = { maxSpeed = 135, acceleration = 40, steerAngle = 34 },
 		unlock = { kind = "Purchase", price = 4000, minLevel = 3 },
 	},
 
@@ -112,7 +110,6 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			wheelbase = 11.2,
 			wheelDiameter = 3.1,
 		},
-		performance = { maxSpeed = 90, acceleration = 26, steerAngle = 36 },
 		unlock = { kind = "Purchase", price = 3000, minLevel = 2 },
 	},
 }

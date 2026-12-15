@@ -18,12 +18,20 @@ local RemoteDefinitions: { [string]: RemoteDefinition } = {
 	-- () -> SessionInfo. Lets the client confirm it runs the same protocol as the server.
 	GetSessionInfo = { burst = 3, perSecond = 0.5 },
 
-	-- (vehicleId: string) -> true. Replaces any vehicle the player already has out.
+	-- (vehicleId: string) -> true. Replaces any other vehicle the player has out. If it is already
+	-- out, it goes back to its bay and keeps its build.
 	SpawnVehicle = { burst = 2, perSecond = 0.5 },
 
 	-- (build: { paint: Paint, parts: { [PartSlot]: part id } }) -> VehicleBuild.
 	-- Applies the whole build to the caller's own vehicle and returns what was applied.
 	SetBuild = { burst = 4, perSecond = 1 },
+
+	-- () -> ExitSpot. Gets the caller out of their car. The server checks the caller's seat and
+	-- returns a clear, server-selected place to stand. Getting in is a server-checked prompt.
+	LeaveVehicle = { burst = 3, perSecond = 1 },
+
+	-- () -> true. Puts the car the caller is driving upright and at rest.
+	ResetVehicle = { burst = 2, perSecond = 0.5 },
 }
 
 return RemoteDefinitions

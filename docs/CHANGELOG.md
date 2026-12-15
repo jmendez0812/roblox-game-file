@@ -18,6 +18,8 @@ Development foundation. Nothing in the game changed.
 ### Changed
 
 - Driving is now planned before matches.
+- Server-side driving checks now reject implausible network-owned movement, and vehicle reset/exit hold
+  ownership through clearance and character handoff.
 
 ## 0.5.0 - 2026-12-14
 

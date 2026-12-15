@@ -67,6 +67,33 @@ return {
 		end,
 	},
 	{
+		name = "the test track has ground at the garage's level and a place to reset cars to",
+		run = function()
+			local track = find("Workspace.TestTrack")
+			local ground = track.Ground:FindFirstChild("Ground")
+			local garageFloor = find("Workspace.Garage.Structure.Floor")
+			local function top(part: any): number
+				return part.CFrame.Position.Y + part.Size.Y / 2
+			end
+			TestKit.equal(top(ground), top(garageFloor), "ground level")
+			local points = track.ResetPoints:GetChildren()
+			TestKit.isTrue(#points >= 6, `{#points} reset points`)
+			for index, point in points do
+				TestKit.equal(point.CFrame.Position.Y, top(ground), "reset height")
+				for other = index + 1, #points do
+					local gap = (points[other].CFrame.Position - point.CFrame.Position).Magnitude
+					TestKit.isTrue(gap >= 12, "reset points leave room for a car each")
+				end
+			end
+			for _, part in track:GetDescendants() do
+				if part:IsA("BasePart") then
+					local isLoose = part:FindFirstAncestor("Cones") ~= nil
+					TestKit.equal(part.Anchored, not isLoose, `{part:GetFullName()} anchored`)
+				end
+			end
+		end,
+	},
+	{
 		name = "every starter vehicle has a model, so new players can get a car",
 		run = function()
 			local models = find("ServerStorage.Assets.Vehicles")

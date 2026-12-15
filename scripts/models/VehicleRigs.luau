@@ -22,7 +22,8 @@ export type Rig = {
 local rigs: { [string]: Rig } = {
 	tuner_coupe_01 = {
 		x = { -3, 3 },
-		y = { 0.5, 4.4 },
+		-- Starts well above the ground so the bumpers clear ramps. The wheels hold the car up.
+		y = { 0.95, 4.4 },
 		z = { -7.5, 7.5 },
 		attachments = {
 			FrontBumper = { 0, 1.45, -6.6 },

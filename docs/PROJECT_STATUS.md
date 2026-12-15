@@ -17,8 +17,8 @@ Updated 2026-12-15. Version 0.5.0, plus the asset pipeline.
 | Wheel positions | Done |
 | Spawning, paint, parts, data, manifest | Done |
 | Collision | A single box for a parked car. Not tested while driving |
-| Physics, driving, driving camera | Not started |
-| Multiplayer test | Two clients, parked, before body kits and stance |
+| Physics, driving, driving camera | Implemented on `feature/asset-pipeline`; Studio high-latency checks are in progress |
+| Multiplayer test | Current driving security pass still needs a two-client Studio run; the 3G single-client run covers reset/exit handoff |
 | Performance targets | Over both; never measured on a phone |
 
 ## Waiting for the owner
