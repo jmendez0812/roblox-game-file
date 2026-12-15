@@ -1,8 +1,8 @@
 --[[
 	Owns every vehicle in the world: spawning, ownership, appearance and cleanup.
 
-	Each player may have one vehicle out, with a garage bay reserved for it. Until player profiles
-	exist (Phase 5), only Starter vehicles count as owned. DrivingService handles driving it.
+	Each player may have one vehicle out, with a garage bay reserved for it. VehicleAccess
+	decides which vehicles they may use. DrivingService handles driving it.
 ]]
 
 local Players = game:GetService("Players")
@@ -16,6 +16,7 @@ local Constants = require(Shared.Constants)
 local ModelContract = require(Shared.Vehicles.ModelContract)
 local PartConfig = require(Shared.Config.PartConfig)
 local Types = require(Shared.Types)
+local VehicleAccess = require(Shared.Vehicles.VehicleAccess)
 local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local DrivingService = require("./DrivingService")
@@ -74,7 +75,15 @@ local function loadBays()
 			table.insert(bays, bay)
 		end
 	end
+	-- Nearest to where players arrive first, so their car is easy to find.
+	local arrival = Workspace.Garage.Spawn.Position
+	local function distance(bay: BasePart): number
+		return math.round((bay.Position - arrival).Magnitude)
+	end
 	table.sort(bays, function(a, b)
+		if distance(a) ~= distance(b) then
+			return distance(a) < distance(b)
+		end
 		return a.Name < b.Name
 	end)
 end
@@ -90,10 +99,6 @@ local function findFreeBay(): BasePart?
 		end
 	end
 	return nil
-end
-
-local function ownsVehicle(definition: Types.VehicleDefinition): boolean
-	return definition.unlock.kind == "Starter"
 end
 
 -- Where a vehicle's pivot goes to stand in a bay.
@@ -118,7 +123,7 @@ function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteR
 	if not definition then
 		return { ok = false, error = "InvalidVehicle" }
 	end
-	if not ownsVehicle(definition) then
+	if not VehicleAccess.canUse(definition) then
 		return { ok = false, error = "NotOwned" }
 	end
 	local baseModel = baseModels[vehicleId]
@@ -136,6 +141,7 @@ function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteR
 	local current = active[player]
 	if current and current.definition == definition then
 		DrivingService.park(player, bayPivot(current.bay))
+		current.model:SetAttribute(Constants.IN_BAY_ATTRIBUTE, true)
 		return { ok = true, value = true }
 	end
 
@@ -149,6 +155,7 @@ function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteR
 	model.Name = `{vehicleId}_{player.UserId}`
 	model:SetAttribute("OwnerUserId", player.UserId)
 	model:SetAttribute("VehicleId", vehicleId)
+	model:SetAttribute(Constants.IN_BAY_ATTRIBUTE, true)
 	model:PivotTo(bayPivot(bay))
 	VehicleAppearance.apply(model, BuildRules.default(definition))
 	DrivingService.register(player, model, definition)

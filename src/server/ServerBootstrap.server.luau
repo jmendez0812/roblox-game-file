@@ -12,12 +12,14 @@ local GameConfig = require(Shared.Config.GameConfig)
 local DrivingConfig = require(Shared.Config.DrivingConfig)
 local HandlingConfig = require(Shared.Config.HandlingConfig)
 local PartConfig = require(Shared.Config.PartConfig)
+local PlaytestConfig = require(Shared.Config.PlaytestConfig)
 local SlotConfig = require(Shared.Config.SlotConfig)
 local SuspensionConfig = require(Shared.Config.SuspensionConfig)
 local ThemeConfig = require(Shared.Config.ThemeConfig)
 local Types = require(Shared.Types)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local DrivingService = require("./Services/DrivingService")
+local PlaytestGuard = require("./Services/PlaytestGuard")
 local RemoteRegistry = require("./Network/RemoteRegistry")
 local TestTrackService = require("./Services/TestTrackService")
 local VehicleService = require("./Services/VehicleService")
@@ -30,11 +32,15 @@ local problems = ConfigValidator.validate(
 	SlotConfig,
 	SuspensionConfig,
 	HandlingConfig,
-	DrivingConfig
+	DrivingConfig,
+	PlaytestConfig
 )
 if #problems > 0 then
 	error(`[Server] Invalid configuration:\n- {table.concat(problems, "\n- ")}`)
 end
+
+-- Before anything slow, so nobody uninvited gets to play first.
+PlaytestGuard.start()
 
 RemoteRegistry.bind("GetSessionInfo", function(): Types.RemoteResult<Types.SessionInfo>
 	return {

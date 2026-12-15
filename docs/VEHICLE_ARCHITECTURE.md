@@ -163,8 +163,9 @@ Materials are set in `scripts/models/MaterialStyles.luau` and attachments in
 
 ## The Solvane GT and Boulderjack 4x4
 
-Both have models, parts, rigs and handling, but have not been checked in Studio. They are still
-`Purchase` vehicles, so the server refuses to spawn them with `NotOwned`, and the client has no car picker.
+Both have models, parts, rigs and handling, but have not been checked in Studio. They are
+`Purchase` vehicles, which `PlaytestConfig.unlockAllVehicles` opens to everyone. `VehicleAccess` applies
+that rule for both the server and the car picker. With it off, the server answers `NotOwned`.
 Wheels are scaled to each car's `wheelDiameter` when fitted.
 
 | Slot | Solvane GT | Boulderjack 4x4 |

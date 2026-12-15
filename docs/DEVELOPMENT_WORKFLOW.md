@@ -6,7 +6,7 @@
 | --- | --- |
 | Install tools | `rokit install` |
 | Sync to Studio | `rojo serve`, or double-click `start-sync.cmd` |
-| Build the place | `rojo build -o build/AutomotiveShowdown.rbxl` |
+| Build and check the place | `lune run scripts/build-place`, then open `build/place.rbxl` |
 | All checks: format, lint, build, types, tests | `lune run scripts/check` |
 | Tests only | `lune run tests/run` |
 | Fix formatting | `stylua src tests scripts` |

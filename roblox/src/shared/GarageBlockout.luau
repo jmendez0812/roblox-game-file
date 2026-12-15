@@ -250,7 +250,7 @@ function GarageBlockout.build(options: Options?): Model
 				for _, p in partsFrom(proxy.parts, "COL_", col) do
 					p.Transparency = 1
 					p.CanCollide = true
-					p.CanQuery = false
+					p.CanQuery = true -- cars find the ground with raycasts
 					p.CastShadow = false
 					p.Material = Enum.Material.SmoothPlastic
 				end

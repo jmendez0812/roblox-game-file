@@ -109,6 +109,9 @@ for _, a in pf:GetChildren() do
 	local pp = a:FindFirstChild("GaragePrompt")
 	check(pp and pp.ClassName == "ProximityPrompt" and #pp.ActionText > 0, "prompt object")
 	actions[pp.ActionText] = true
+	if pp.ActionText == "Customize Car" then
+		check(pp.KeyboardKeyCode ~= "Enum.KeyCode.E", "Customize Car leaves E to the car's own prompt")
+	end
 	local y = a.CFrame.Position.Y
 	check(y >= 1 and y <= 5, "prompt anchor at reachable height " .. a.Name)
 end
@@ -206,6 +209,7 @@ for _, d in imp:GetDescendants() do
 		end
 		if d:GetAttribute("CollisionProxy") then
 			check(d.Transparency == 1 and d.CanCollide, "proxy invisible + collides " .. d.Name)
+			check(d.CanQuery, "wheels can find the proxy " .. d.Name)
 		end
 	end
 end

@@ -182,6 +182,11 @@ M.UDim = {
 		return { Scale = s, Offset = o }
 	end,
 }
+M.Vector2 = {
+	new = function(x, y)
+		return { X = x or 0, Y = y or 0 }
+	end,
+}
 M.UDim2 = {
 	new = function(xs, xo, ys, yo)
 		return { X = { Scale = xs, Offset = xo }, Y = { Scale = ys, Offset = yo } }

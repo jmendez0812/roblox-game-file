@@ -108,6 +108,11 @@ Not tested yet:
 - [ ] Slammed with the Street front, rear and skirts, the Track rear, or the Aero Disc and Bronze
       Eight wheels.
 
+## Studio checklist: unified place
+
+Not run yet. Use the [bug-hunt checklist](PLAYTEST_GUIDE.md#5-bug-hunt-checklist). `scripts/build-place`
+measures boxes, so it cannot show how cars feel, how the lobby looks, or how fast it runs.
+
 ## Device coverage
 
 Before finishing any interface work, check it in Studio's device emulator as a small phone, a

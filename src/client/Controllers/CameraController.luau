@@ -10,6 +10,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local CameraObstacles = require("./CameraObstacles")
+
 local RENDER_STEP_NAME = "VehicleOrbitCamera"
 local FIELD_OF_VIEW = 50
 -- Tall screens widen the view until it covers at least this angle from side to side.
@@ -24,7 +26,7 @@ local MAX_DISTANCE = 36
 local FRAMING = 0.8
 local FOCUS_HEIGHT = 2
 local MIN_CAMERA_HEIGHT = 1
-local WALL_MARGIN = 0.75
+local WALL_RADIUS = 0.5
 local SMOOTHING = 12
 
 local DRAG_RADIANS_PER_PIXEL = 0.008
@@ -39,6 +41,7 @@ local target: Model? = nil
 local goal: Orbit = { yaw = 0, pitch = 0, distance = 0 }
 local current: Orbit = { yaw = 0, pitch = 0, distance = 0 }
 local connections: { RBXScriptConnection } = {}
+local obstacles = CameraObstacles.parameters()
 local previousFieldOfView = 70
 local previousView = CFrame.identity
 
@@ -110,13 +113,10 @@ local function update(deltaTime: number)
 	)).LookVector
 	-- Stay inside the room.
 	local position = focus + direction * current.distance
-	local parameters = RaycastParams.new()
-	parameters.FilterType = Enum.RaycastFilterType.Include
-	parameters.FilterDescendantsInstances = { Workspace:FindFirstChild("Garage") :: Instance }
 	local offset = position - focus
-	local hit = Workspace:Raycast(focus, offset, parameters)
-	if hit then
-		position = focus + offset.Unit * math.max(hit.Distance - WALL_MARGIN, 1)
+	local free = CameraObstacles.distance(focus, offset, WALL_RADIUS, obstacles)
+	if free then
+		position = focus + offset.Unit * math.max(free, 1)
 	end
 	position = Vector3.new(
 		position.X,
@@ -227,6 +227,7 @@ function CameraController.focus(model: Model)
 	end
 
 	target = model
+	obstacles = CameraObstacles.parameters()
 	previousFieldOfView = camera.FieldOfView
 	previousView = camera.CFrame
 	goal = {

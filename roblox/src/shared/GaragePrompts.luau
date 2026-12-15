@@ -104,6 +104,13 @@ function GaragePrompts.attach(garage: Model, options: Options?): Folder
 		prompt.ObjectText = pr.prompt_object or ""
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+		if pr.prompt == "Customize Car" then
+			-- A player's own car stands here and offers "Drive" on E: use other keys, and show
+			-- this prompt above that one.
+			prompt.KeyboardKeyCode = Enum.KeyCode.F
+			prompt.GamepadKeyCode = Enum.KeyCode.DPadUp
+			prompt.UIOffset = Vector2.new(0, -90)
+		end
 		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 		prompt.RequiresLineOfSight = opts.requiresLineOfSight == true
 		prompt.MaxActivationDistance = opts.maxDistance or (if LONG[pr.kind] then 14 else 10)
