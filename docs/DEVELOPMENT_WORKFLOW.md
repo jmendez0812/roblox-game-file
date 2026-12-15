@@ -17,13 +17,25 @@
 
 ## Git
 
-- `main` is the stable branch. The local `master` is from before GitHub and is no longer used. Work on `feature/<topic>`, one topic per branch.
+- `main` is the stable branch. The local `master` is from before GitHub and is no longer used.
+- Small, checked changes can go straight to `main`, so the PC and phone stay in step. Use
+  `feature/<topic>` for anything risky, unfinished or done alongside another agent.
 - Run the checks before each commit. Run the pipeline self test too when `tools` or `art` changed.
 - Merge when the acceptance criteria are met and the Studio results are written down.
-- Every session commits and pushes its branch, as the sync protocol in `CLAUDE.md` says. Merging to `main` and
-  anything destructive need the owner's approval.
+- Every session commits and pushes its branch, as the sync protocol in `CLAUDE.md` says. Merging a
+  topic branch to `main` and anything destructive need the owner's approval.
 - Generated vehicle sources go through Git LFS. Run `git lfs install` once on a new computer.
 - Never commit keys. `.env` files are ignored.
+
+## Automatic sync
+
+When Claude Code finishes a response, a hook runs `scripts/auto_commit_push.sh`, which commits and pushes
+anything left over on the current branch. It stops without committing if it finds a likely secret, a file
+over 50 MB, an unfinished merge or no branch. It never force-pushes.
+
+- Update the PC before starting, after working on the phone: `git pull`.
+- To turn it off for a session, set `CLAUDE_AUTO_SYNC=0` before starting Claude Code.
+- It commits every change in the folder, so never run Claude Code and Codex in the same checkout at once.
 
 ## GitHub
 
