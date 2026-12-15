@@ -66,6 +66,116 @@ local handling: { [string]: Types.HandlingDefinition } = {
 			airLevelling = 5, -- how firmly the car stays level in the air
 		},
 	},
+
+	-- Heavier and faster than the Hoshi, with more grip.
+	sports_coupe_01 = {
+		mass = 1500,
+		centerOfMassHeight = 1.25,
+		frontWeight = 0.5,
+
+		engine = {
+			maxSpeed = 250,
+			maxReverseSpeed = 40,
+			acceleration = 48,
+			frontDrive = 0,
+			gearRatios = { 3.4, 2.15, 1.55, 1.18, 0.94, 0.76 },
+			shiftSeconds = 0.16,
+			idleRpm = 900,
+			peakRpm = 5800,
+			redlineRpm = 8000,
+			throttleResponse = 3.5,
+			engineBraking = 7,
+		},
+
+		brakes = {
+			force = 70,
+			frontBias = 0.6,
+			handbrakeForce = 26,
+			response = 6,
+		},
+
+		steering = {
+			maxAngle = 34,
+			sensitivity = 1,
+			response = 4.2,
+			returnResponse = 6.5,
+		},
+
+		suspension = {
+			stiffness = 3.5,
+			damping = 0.6,
+			bumpTravel = 0.45,
+			antiRoll = 0.4,
+		},
+
+		tires = {
+			frontGrip = 0.39,
+			rearGrip = 0.43,
+			peakSlip = 7,
+			slidingGrip = 0.8,
+			handbrakeGrip = 0.6,
+		},
+
+		stability = {
+			yawDamping = 2.2,
+			airLevelling = 5,
+		},
+	},
+
+	-- Four-wheel drive, with soft, long suspension and less grip.
+	offroad_pickup_01 = {
+		mass = 2300,
+		centerOfMassHeight = 1.7,
+		frontWeight = 0.54,
+
+		engine = {
+			maxSpeed = 175,
+			maxReverseSpeed = 35,
+			acceleration = 36,
+			frontDrive = 0.5,
+			gearRatios = { 3.4, 2.15, 1.55, 1.18, 0.94, 0.76 },
+			shiftSeconds = 0.16,
+			idleRpm = 900,
+			peakRpm = 4200,
+			redlineRpm = 6000,
+			throttleResponse = 3.5,
+			engineBraking = 7,
+		},
+
+		brakes = {
+			force = 54,
+			frontBias = 0.6,
+			handbrakeForce = 22,
+			response = 6,
+		},
+
+		steering = {
+			maxAngle = 35,
+			sensitivity = 1,
+			response = 4.2,
+			returnResponse = 6.5,
+		},
+
+		suspension = {
+			stiffness = 2.6,
+			damping = 0.65,
+			bumpTravel = 0.8,
+			antiRoll = 0.6,
+		},
+
+		tires = {
+			frontGrip = 0.32,
+			rearGrip = 0.36,
+			peakSlip = 7,
+			slidingGrip = 0.8,
+			handbrakeGrip = 0.6,
+		},
+
+		stability = {
+			yawDamping = 2.2,
+			airLevelling = 5,
+		},
+	},
 }
 
 return handling

@@ -7,6 +7,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -117,6 +118,7 @@ local function stopSession()
 	DrivingCamera.stop()
 	WheelAnimator.setOwn(active.model, nil)
 	hud.setVisible(false)
+	ProximityPromptService.Enabled = true
 	CharacterControls.setEnabled(true)
 	CustomizationController.setBlocked(false)
 end
@@ -133,6 +135,8 @@ local function startSession(model: Model)
 	local character = Players.LocalPlayer.Character
 	local simulator = VehicleSimulator.new(model, definition, handling, { character })
 	CustomizationController.setBlocked(true)
+	-- Otherwise the garage offers its own prompts to a driver passing by.
+	ProximityPromptService.Enabled = false
 	CharacterControls.setEnabled(false)
 	DrivingInput.start(onCommand)
 	DrivingCamera.start(root)

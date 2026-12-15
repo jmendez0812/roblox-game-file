@@ -17,6 +17,8 @@
 	  Lighting (bool)       default true
 	  LightingPreset (string) "showroom" | "night" (default "showroom")
 	  HeroCars (bool)       default true; false parks every hero show car in ServerStorage
+	  HideHeroCars (string) names of hero cars to park, separated by commas, so players can
+	                        use what they stand on. GarageRuntime.meta.json frees the dyno.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -84,6 +86,9 @@ if attr("Lighting", true) then
 end
 if attr("HeroCars", true) == false then
 	GarageVehicles.setAllHeroCars(garage, false)
+end
+for name in string.gmatch(attr("HideHeroCars", ""), "[%w_]+") do
+	GarageVehicles.setHeroCar(garage, name, false)
 end
 print(
 	string.format(

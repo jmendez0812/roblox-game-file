@@ -1,13 +1,16 @@
 # Project status
 
-Updated 2026-12-15. Version 0.5.0, plus the asset pipeline.
+Updated 2026-12-15. Version 0.6.0, plus the unified place.
 
 ## Now
 
-- **Done:** foundation, garage, one customizable car, parts, body kits, stance, asset pipeline.
+- **Done:** foundation, three customizable cars, parts, body kits, stance, asset pipeline, and one place
+  with the garage lobby, the test track and driving.
+- **Now:** the first Studio run of that place, then a [private playtest](PLAYTEST_GUIDE.md). The place
+  passes every automatic check, but nobody has driven in it yet.
 - **Next:** [drive the Hoshi RS](DEVELOPMENT_ROADMAP.md#next-milestone-drive-the-hoshi-rs), the last
   piece of the first complete vehicle.
-- **After that:** phone profiling, then a larger garage, then Showdown matches.
+- **After that:** phone profiling, then Showdown matches.
 
 ## First vehicle
 
@@ -25,8 +28,7 @@ Updated 2026-12-15. Version 0.5.0, plus the asset pipeline.
 
 | Decision | Why it matters |
 | --- | --- |
-| When to add the Solvane GT and Boulderjack 4x4 to the game | Their meshes are uploaded. [Adding them](VEHICLE_ARCHITECTURE.md#cars-waiting-to-be-added) changes files the driving work also changes. Each is about 41,000 triangles, twice the target |
-| Publish a private test place | The only way to measure on a real phone |
+| Publish a private test place, following the [playtest guide](PLAYTEST_GUIDE.md) | The only way to measure on a real phone. The new cars are about 41,000 triangles each, twice the target, and the lobby has about 8,500 parts |
 | [ADR-007](TECHNICAL_ARCHITECTURE.md#adr-007-world-layout-needs-approval-before-phase-3) and [ADR-008](TECHNICAL_ARCHITECTURE.md#adr-008-loaner-vehicles-in-showdown-needs-approval-before-phase-3) | Needed before Showdown, not before driving |
 
 ## Documents
@@ -43,6 +45,7 @@ Topics with nothing decided yet have no document.
 | Model requirements and manifest | [VEHICLE_ASSET_SPEC.md](VEHICLE_ASSET_SPEC.md) |
 | Blender and Roblox import | [ASSET_PIPELINE.md](ASSET_PIPELINE.md) |
 | Daily work, Git, GitHub, Figma | [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) |
+| Building the place, private playtests, bug hunt | [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md) |
 | Tests and Studio results | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) |
 | Plan and risks | [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) |
 | Starting point of this plan | [PROJECT_AUDIT.md](PROJECT_AUDIT.md) |

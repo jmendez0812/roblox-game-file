@@ -60,7 +60,11 @@ return {
 	{
 		name = "the garage has a floor, a spawn point and a bay for every player",
 		run = function()
-			TestKit.equal(find("Workspace.Garage.Structure.Floor").Anchored, true, "floor anchored")
+			TestKit.equal(
+				find("Workspace.Garage.S1_Floors.FLR_Lobby").Anchored,
+				true,
+				"floor anchored"
+			)
 			TestKit.equal(find("Workspace.Garage.Spawn").ClassName, "SpawnLocation")
 			local bayCount = #find("Workspace.Garage.Bays"):GetChildren()
 			TestKit.isTrue(bayCount >= GameConfig.match.maxPlayers, `{bayCount} bays is enough`)
@@ -71,7 +75,7 @@ return {
 		run = function()
 			local track = find("Workspace.TestTrack")
 			local ground = track.Ground:FindFirstChild("Ground")
-			local garageFloor = find("Workspace.Garage.Structure.Floor")
+			local garageFloor = find("Workspace.Garage.S1_Floors.FLR_Lobby")
 			local function top(part: any): number
 				return part.CFrame.Position.Y + part.Size.Y / 2
 			end

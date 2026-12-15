@@ -4,22 +4,33 @@ Notable changes to Automotive Showdown. Versions match `Constants.GAME_VERSION`.
 
 ## Unreleased
 
-Development foundation. Nothing in the game changed.
+The garage lobby, the test track and all three cars in one place, ready for private playtests.
 
 ### Added
 
+- The Stage 4 garage lobby as the game's garage, with its gate joined to the test track. Cars come out
+  on its spawn pads, and there is ground around it.
+- A car picker. Playtests unlock every car, through `PlaytestConfig`.
+- `lune run scripts/build-place`, or `build-place.cmd`, which builds one place and checks that every car
+  fits on every pad and can drive out to the track.
+- A [playtest guide](PLAYTEST_GUIDE.md), and an optional allowlist that removes anyone not invited.
+- `GarageInstall`, which swaps the lobby's Parts for an imported `.glb` in one command.
 - An [asset pipeline](ASSET_PIPELINE.md) that prepares, checks, renders and exports vehicles made by
   hand or by a generator, with a self test.
 - A manifest for each vehicle, with its source, license and production state.
-- Models of the Solvane GT and the Boulderjack 4x4, with 41 swappable parts and 9 new wheels. They are
-  approved and uploaded, but [not in the game yet](VEHICLE_ARCHITECTURE.md#cars-waiting-to-be-added).
-- The motorsport garage lobby project, merged from GitHub. Rojo puts its modules in the place, but the
-  lobby's model is not in it yet.
+- Models of the Solvane GT and the Boulderjack 4x4, with 41 swappable parts and 9 new wheels. See
+  [their parts](VEHICLE_ARCHITECTURE.md#the-solvane-gt-and-boulderjack-4x4).
+- The motorsport garage lobby project, merged from GitHub.
 - A sync protocol in `CLAUDE.md`, and a hook that commits and pushes when Claude Code finishes.
 - A project audit, status page, art direction, vehicle asset specification and workflow guide.
 
 ### Changed
 
+- The game is lit as daytime instead of night, to suit the lobby.
+- Lifts, the dyno and other furniture can be driven on: their collision shapes now answer raycasts,
+  which is how car wheels find the ground.
+- Cameras look past cars and garage furniture, and only come closer for walls and ground.
+- The garage's "Customize Car" prompt uses F, because E is for driving.
 - Driving is now planned before matches.
 - Server-side driving checks now reject implausible network-owned movement, and vehicle reset/exit hold
   ownership through clearance and character handoff.

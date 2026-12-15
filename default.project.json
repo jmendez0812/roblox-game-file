@@ -42,7 +42,7 @@
         "SignalBehavior": "Deferred"
       },
       "Garage": {
-        "$path": "world/Garage.rbxm"
+        "$path": "world/GarageLobby.rbxm"
       },
       "TestTrack": {
         "$path": "world/TestTrack.rbxm"
@@ -58,35 +58,26 @@
         "PrioritizeLightingQuality": false,
         "GlobalShadows": true,
         "Ambient": [
-          0.35,
-          0.36,
-          0.39
+          0.3765,
+          0.3882,
+          0.4157
         ],
         "OutdoorAmbient": [
-          0.35,
-          0.36,
-          0.39
+          0.549,
+          0.5569,
+          0.5882
         ],
-        "Brightness": 0,
-        "ClockTime": 0,
-        "EnvironmentDiffuseScale": 0.3,
-        "EnvironmentSpecularScale": 1
-      },
-      "Bloom": {
-        "$className": "BloomEffect",
-        "$properties": {
-          "Intensity": 0.25,
-          "Size": 18,
-          "Threshold": 1
-        }
-      },
-      "ColorCorrection": {
-        "$className": "ColorCorrectionEffect",
-        "$properties": {
-          "Contrast": 0.08,
-          "Saturation": 0.05
-        }
+        "Brightness": 2.4,
+        "ClockTime": 14.2,
+        "EnvironmentDiffuseScale": 0.7,
+        "EnvironmentSpecularScale": 0.9,
+        "GeographicLatitude": 34,
+        "ExposureCompensation": 0.2,
+        "ShadowSoftness": 0.35
       }
+    },
+    "StarterGui": {
+      "$className": "StarterGui"
     }
   }
 }

@@ -161,11 +161,12 @@ the meshes in the current manifest, so after importing some of the models, merge
 Materials are set in `scripts/models/MaterialStyles.luau` and attachments in
 `scripts/models/VehicleRigs.luau`, so changing those needs only the last command.
 
-## Cars waiting to be added
+## The Solvane GT and Boulderjack 4x4
 
-The Solvane GT (`art/models/solvane.py`) and the Boulderjack 4x4 (`art/models/boulderjack.py`) are
-modelled and uploaded, but not in the game. Both use `art/bodywork.py`. It and `more_wheels.py` are
-separate files because changing `kit.py` or `wheels.py` would send the approved Hoshi RS back to REVIEW.
+Both have models, parts, rigs and handling, but have not been checked in Studio. They are
+`Purchase` vehicles, which `PlaytestConfig.unlockAllVehicles` opens to everyone. `VehicleAccess` applies
+that rule for both the server and the car picker. With it off, the server answers `NotOwned`.
+Wheels are scaled to each car's `wheelDiameter` when fitted.
 
 | Slot | Solvane GT | Boulderjack 4x4 |
 | --- | --- | --- |
@@ -177,23 +178,7 @@ separate files because changing `kit.py` or `wheels.py` would send the approved 
 | Spoiler or accessory | stock, arc, twin | stock, sport, cage, expedition |
 | Wheels | stock and four more road wheels | stock and three more off-road wheels |
 
-The GT wing of the Hoshi RS also fits the Solvane in renders. The road wheels are sized to fit the Hoshi,
-but have not been tried on it.
-
-The owner approved both designs on 2026-12-15 and their meshes were uploaded that day. The ids are in
-`art/mesh-ids.json`. Some meshes share an id because their shapes are identical. Do not import them
-again. To finish adding the cars:
-
-1. Merge `art/export/new-cars.json`, the manifest those ids belong to, into `art/export/manifest.json`
-   and delete it. `build-models` refuses the new entries until steps 2 and 3 are done.
-2. Add `Window`, which is see-through, and `Leather` to `MaterialStyles`.
-3. Add both cars to `VehicleRigs`, using `PIVOTS` in each module. The Solvane's axles are not centred:
-   5.0 ahead and 4.6 behind.
-4. Scale wheels when fitting them. Road wheels are modelled 2.2 studs high and the Solvane needs 2.4.
-5. Add the parts to `PartConfig` and to each car's `stockParts`.
-
-To look at one car's builds, add `--only` to the preview command in [Making models](#making-models).
-Use a full path for the preview folder.
+Their meshes were uploaded on 2026-12-15 and the ids are in `art/mesh-ids.json`. Do not import them again.
 
 ## Adding a vehicle
 

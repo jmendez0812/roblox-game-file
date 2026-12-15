@@ -3,9 +3,9 @@
 A multiplayer Roblox game: *Dress to Impress, but with cars.* Players get a theme, build a
 car against the clock and a budget, show it off, and vote on each other's builds.
 
-**Status:** Phase 2 is built. You can join the garage, bring out the Hoshi RS, orbit it, and
-change its paint, wheels, spoiler, bumpers, skirts, hood and stance. There are no matches and no driving yet. See the
-[project status](docs/PROJECT_STATUS.md).
+**Status:** You can join the garage lobby, bring out one of three cars, customize it, and drive it out
+to the test track. There are no matches yet. See the [project status](docs/PROJECT_STATUS.md), and the
+[playtest guide](docs/PLAYTEST_GUIDE.md) to test with friends.
 
 ## Set up
 
@@ -25,10 +25,11 @@ Restart Studio after installing the plugin.
 
 ## Run the game
 
-1. Build the place file, then open `build/AutomotiveShowdown.rbxl` in Studio:
+1. Build and check the place by double-clicking `build-place.cmd`, or with the command below. Then open
+   `build/place.rbxl` in Studio:
 
    ```powershell
-   rojo build -o build/AutomotiveShowdown.rbxl
+   lune run scripts/build-place
    ```
 
 2. Start live sync by double-clicking `start-sync.cmd`, or by running `rojo serve`. Keep that
@@ -38,7 +39,7 @@ Restart Studio after installing the plugin.
    appear in Studio as you save.
 4. Choose **Test** in the menu at the top left and press the blue play button. For several
    players, choose **Server & Clients** and set the player count above 0.
-5. Press **Bring out Hoshi RS**, then **Customize**.
+5. Choose a car, press **Bring out**, then **Customize**, or walk to the car and drive it.
 
 ## Check your changes
 

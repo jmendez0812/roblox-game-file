@@ -17,4 +17,7 @@ return table.freeze({
 
 	-- Attribute on a vehicle holding the UserId of whoever is driving it, or nil.
 	DRIVER_ATTRIBUTE = "DriverUserId",
+
+	-- True on a vehicle standing in its bay, from when it is brought out until it is driven.
+	IN_BAY_ATTRIBUTE = "IsInBay",
 })

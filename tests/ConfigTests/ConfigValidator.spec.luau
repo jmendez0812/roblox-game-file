@@ -3,6 +3,7 @@ local DrivingConfig = require("../../src/shared/Config/DrivingConfig")
 local GameConfig = require("../../src/shared/Config/GameConfig")
 local HandlingConfig = require("../../src/shared/Config/HandlingConfig")
 local PartConfig = require("../../src/shared/Config/PartConfig")
+local PlaytestConfig = require("../../src/shared/Config/PlaytestConfig")
 local SlotConfig = require("../../src/shared/Config/SlotConfig")
 local SuspensionConfig = require("../../src/shared/Config/SuspensionConfig")
 local ThemeConfig = require("../../src/shared/Config/ThemeConfig")
@@ -17,7 +18,8 @@ type Mutate = (
 	slots: any,
 	suspensions: any,
 	handlings: any,
-	driving: any
+	driving: any,
+	playtest: any
 ) -> ()
 
 -- Validates copies of the real configuration after `mutate` has damaged them.
@@ -30,7 +32,8 @@ local function problemsAfter(mutate: Mutate): { string }
 	local suspensions = TestKit.deepCopy(SuspensionConfig)
 	local handlings = TestKit.deepCopy(HandlingConfig)
 	local driving = TestKit.deepCopy(DrivingConfig)
-	mutate(game, vehicles, themes, parts, slots, suspensions, handlings, driving)
+	local playtest = TestKit.deepCopy(PlaytestConfig)
+	mutate(game, vehicles, themes, parts, slots, suspensions, handlings, driving, playtest)
 	return ConfigValidator.validate(
 		game,
 		vehicles,
@@ -39,7 +42,8 @@ local function problemsAfter(mutate: Mutate): { string }
 		slots,
 		suspensions,
 		handlings,
-		driving
+		driving,
+		playtest
 	)
 end
 
@@ -55,7 +59,8 @@ return {
 				SlotConfig,
 				SuspensionConfig,
 				HandlingConfig,
-				DrivingConfig
+				DrivingConfig,
+				PlaytestConfig
 			)
 			TestKit.equal(table.concat(problems, "; "), "")
 		end,
@@ -219,6 +224,20 @@ return {
 			expect("needs an entry in HandlingConfig", function(_, handlings)
 				handlings.tuner_coupe_01 = nil
 			end)
+		end,
+	},
+	{
+		name = "a vehicle only needs handling while players can use it",
+		run = function()
+			local function without(unlockAll: any): { string }
+				return problemsAfter(function(_, _, _, _, _, _, handlings, _, playtest)
+					handlings.sports_coupe_01 = nil
+					playtest.unlockAllVehicles = unlockAll
+				end)
+			end
+			TestKit.hasMessage(without(true), "needs an entry in HandlingConfig")
+			TestKit.equal(table.concat(without(false), "; "), "")
+			TestKit.hasMessage(without("yes"), "unlockAllVehicles must be true or false")
 		end,
 	},
 	{

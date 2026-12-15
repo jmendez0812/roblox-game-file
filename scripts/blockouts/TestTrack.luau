@@ -528,6 +528,12 @@ local function build(): any
 	addTightTurns(markings, signs)
 	addRecovery(track, markings, signs)
 
+	-- Where the lobby's gate joins the track: see GarageLobby. Its front is the way out of the garage.
+	local link = Kit.block("GarageLink", { 0, 4 }, { 0, 1 }, { 0, 1 }, ACCENT)
+	link.Transparency = 1
+	link.CFrame = CFrame.new(GARAGE_EDGE, 0.5, 0) * CFrame.Angles(0, -math.pi / 2, 0)
+	decor(track, link)
+
 	return track
 end
 

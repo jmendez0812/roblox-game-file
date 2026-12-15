@@ -38,6 +38,40 @@ local rigs: { [string]: Rig } = {
 			RearRightWheel = { 2.62, 1.1, 4.5 },
 		},
 	},
+	sports_coupe_01 = {
+		x = { -3.2, 3.2 },
+		y = { 1, 4.2 },
+		z = { -7.5, 7.6 },
+		attachments = {
+			FrontBumper = { 0, 1.5, -7 },
+			RearBumper = { 0, 1.5, 7 },
+			SideSkirts = { 0, 0.7, -0.2 },
+			Spoiler = { 0, 3.1, 7.05 },
+			Hood = { 0, 2.9, -4.9 },
+			Exhaust = { 0, 1.36, 7.3 },
+			FrontLeftWheel = { -2.77, 1.2, -5 },
+			FrontRightWheel = { 2.77, 1.2, -5 },
+			RearLeftWheel = { -2.77, 1.2, 4.6 },
+			RearRightWheel = { 2.77, 1.2, 4.6 },
+		},
+	},
+	offroad_pickup_01 = {
+		x = { -3.4, 3.4 },
+		y = { 1.8, 6.4 },
+		z = { -8.6, 8.8 },
+		attachments = {
+			FrontBumper = { 0, 2.2, -8.6 },
+			RearBumper = { 0, 2.2, 8.9 },
+			SideSkirts = { 0, 1.6, 0 },
+			Hood = { 0, 4.3, -6 },
+			Exhaust = { 0, 1.7, 7.6 },
+			Accessories = { 0, 4.4, 3.5 },
+			FrontLeftWheel = { -2.98, 1.55, -5.6 },
+			FrontRightWheel = { 2.98, 1.55, -5.6 },
+			RearLeftWheel = { -2.98, 1.55, 5.6 },
+			RearRightWheel = { 2.98, 1.55, 5.6 },
+		},
+	},
 }
 
 local VehicleRigs = { rigs = rigs }

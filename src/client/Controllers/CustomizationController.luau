@@ -12,20 +12,28 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
+local Constants = require(ReplicatedStorage.Shared.Constants)
 local BuildRules = require(ReplicatedStorage.Shared.Vehicles.BuildRules)
 local DrivingConfig = require(ReplicatedStorage.Shared.Config.DrivingConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
+local VehicleAccess = require(ReplicatedStorage.Shared.Vehicles.VehicleAccess)
 local VehicleAppearance = require(ReplicatedStorage.Shared.Vehicles.VehicleAppearance)
-local VehicleConfig = require(ReplicatedStorage.Shared.Config.VehicleConfig)
 local CameraController = require("./CameraController")
 local CharacterControls = require("./CharacterControls")
+local CarMarker = require("../UI/CarMarker")
 local CustomizationPanel = require("../UI/CustomizationPanel")
 local Elements = require("../UI/Elements")
 local Hud = require("../UI/Hud")
 local RemoteClient = require("../Network/RemoteClient")
 local VehicleController = require("./VehicleController")
 
-local STARTER_VEHICLE_ID = "tuner_coupe_01"
+-- The garage's prompts, which its server script passes on to the player who used one.
+local GARAGE_REMOTE = "GarageAction"
+local GARAGE_REMOTE_TIMEOUT = 30
+local CUSTOMIZE_PROMPT = "Customize Car"
+local NOTICE_SECONDS = 3
+-- The player can see their car without help from closer than this.
+local MARKER_DISTANCE = 30
 local ACTION_REFRESH_SECONDS = 1
 
 -- Where the camera looks from on each tab, in degrees from the nose.
@@ -65,6 +73,9 @@ local isSpawning = false
 local isConfirming = false
 -- True while driving, when the car cannot be customized.
 local isBlocked = false
+local choices = VehicleAccess.list()
+local selected = choices[1]
+local marker: CarMarker.CarMarker
 local hud: Hud.Hud
 local panel: CustomizationPanel.CustomizationPanel
 
@@ -207,37 +218,98 @@ local function reset()
 	end
 end
 
--- Whether the car was left somewhere the player is not, such as out on the test track.
-local function isFarAway(model: Model): boolean
+local function distanceTo(model: Model): number
 	local character = Players.LocalPlayer.Character
 	if not character then
-		return false
+		return 0
 	end
-	local distance = (character:GetPivot().Position - model:GetPivot().Position).Magnitude
-	return distance > DrivingConfig.returnDistance
+	return (character:GetPivot().Position - model:GetPivot().Position).Magnitude
 end
 
--- Brings the car out, or back to its bay if it is already out.
-local function spawnStarter()
+-- Whether the car was left somewhere the player is not, such as out on the test track. The lobby is
+-- large, so a car in its bay never counts.
+local function isFarAway(model: Model): boolean
+	return model:GetAttribute(Constants.IN_BAY_ATTRIBUTE) ~= true
+		and distanceTo(model) > DrivingConfig.returnDistance
+end
+
+-- The player's car, if it is the one they have picked.
+local function getSelected(): Model?
+	local model = VehicleController.getOwn()
+	return if model and VehicleAppearance.getDefinition(model) == selected then model else nil
+end
+
+-- Brings the picked car out, or back to its bay if it is already out.
+local function spawnSelected()
 	if isSpawning then
 		return
 	end
 	isSpawning = true
 	hud.setMessage("Bringing your car out...")
-	local result = VehicleController.requestSpawn(STARTER_VEHICLE_ID)
+	local result = VehicleController.requestSpawn(selected.id)
 	isSpawning = false
 	hud.setMessage(if result.ok then "" else ERROR_MESSAGES[result.error] or FALLBACK_ERROR)
 end
 
 local function onMainAction()
-	local model = VehicleController.getOwn()
-	if isBlocked then
+	local model = getSelected()
+	if isBlocked or session then
 		return
 	end
 	if model and not isFarAway(model) then
 		openSession(model)
 	else
-		spawnStarter()
+		spawnSelected()
+	end
+end
+
+local function refreshAction()
+	local own = VehicleController.getOwn()
+	local model = getSelected()
+	local name = selected.displayName
+	if not model then
+		hud.setAction(`Bring out {name}`)
+	elseif isFarAway(model) then
+		hud.setAction(`Return {name}`)
+	else
+		hud.setAction("Customize")
+	end
+	hud.setCar(if #choices > 1 then name else nil)
+
+	local needsMarker = own and not session and not isBlocked and distanceTo(own) > MARKER_DISTANCE
+	marker.show(if needsMarker then own else nil)
+end
+
+-- Picks the next car. Nothing changes in the garage until the player brings it out.
+local function nextCar()
+	if session or isBlocked or isSpawning then
+		return
+	end
+	local index = table.find(choices, selected) or 0
+	selected = choices[index % #choices + 1]
+	hud.setMessage("")
+	refreshAction()
+end
+
+local function onGarageAction(action: unknown)
+	if type(action) ~= "string" or session or isBlocked then
+		return
+	end
+	if action == CUSTOMIZE_PROMPT then
+		onMainAction()
+		return
+	end
+	local notice = `{action}: not open yet`
+	hud.setMessage(notice)
+	task.delay(NOTICE_SECONDS, function()
+		hud.clearMessage(notice)
+	end)
+end
+
+local function listenToGarage()
+	local remote = ReplicatedStorage:WaitForChild(GARAGE_REMOTE, GARAGE_REMOTE_TIMEOUT)
+	if remote and remote:IsA("RemoteEvent") then
+		remote.OnClientEvent:Connect(onGarageAction)
 	end
 end
 
@@ -255,6 +327,17 @@ local function bindInput()
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.C, Enum.KeyCode.ButtonY)
 
+	ContextActionService:BindAction("NextCar", function(_, state)
+		-- In the panel and while driving, these keys belong to something else.
+		if session or isBlocked then
+			return Enum.ContextActionResult.Pass
+		end
+		if state == Enum.UserInputState.Begin then
+			nextCar()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.G, Enum.KeyCode.DPadRight)
+
 	ContextActionService:BindAction("CustomizeClose", function(_, state)
 		if not session then
 			return Enum.ContextActionResult.Pass
@@ -264,18 +347,6 @@ local function bindInput()
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.ButtonB)
-end
-
-local function refreshAction()
-	local model = VehicleController.getOwn()
-	local name = VehicleConfig[STARTER_VEHICLE_ID].displayName
-	if not model then
-		hud.setAction(`Bring out {name}`)
-	elseif isFarAway(model) then
-		hud.setAction(`Return {name}`)
-	else
-		hud.setAction("Customize")
-	end
 end
 
 -- Closes the session and hides its button, until called again with false.
@@ -297,7 +368,8 @@ function CustomizationController.start()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = player:WaitForChild("PlayerGui"),
 	})
-	hud = Hud.new(screen, onMainAction)
+	hud = Hud.new(screen, onMainAction, nextCar)
+	marker = CarMarker.new(player:WaitForChild("PlayerGui"))
 	panel = CustomizationPanel.new(screen, {
 		onColor = function(colorHex)
 			editDraft(function(build)
@@ -333,6 +405,7 @@ function CustomizationController.start()
 		if active and active.model ~= model then
 			closeSession()
 		end
+		selected = (model and VehicleAppearance.getDefinition(model)) or selected
 		refreshAction()
 	end)
 	task.spawn(function()
@@ -342,6 +415,7 @@ function CustomizationController.start()
 	end)
 	player.CharacterRemoving:Connect(closeSession)
 	bindInput()
+	task.spawn(listenToGarage)
 	hud.setVisible(true)
 end
 

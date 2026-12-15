@@ -14,6 +14,7 @@ type Slots = { Types.SlotDefinition }
 type Suspensions = { [string]: Types.SuspensionDefinition }
 type Handlings = { [string]: Types.HandlingDefinition }
 type Themes = { [string]: Types.ThemeDefinition }
+type Playtest = { unlockAllVehicles: boolean }
 type Driving = {
 	maxExitStepUp: number,
 	resetHoldBaseSeconds: number,
@@ -292,7 +293,15 @@ local function validateSuspension(
 	end
 end
 
-local function validateHandling(handlings: Handlings, vehicles: Vehicles, report: (string) -> ())
+local function validateHandling(
+	handlings: Handlings,
+	vehicles: Vehicles,
+	playtest: Playtest,
+	report: (string) -> ()
+)
+	if type(playtest.unlockAllVehicles) ~= "boolean" then
+		report("playtest.unlockAllVehicles must be true or false")
+	end
 	for key, handling in handlings do
 		local function reportHandling(problem: string)
 			report(`handling {key}: {problem}`)
@@ -335,10 +344,9 @@ local function validateHandling(handlings: Handlings, vehicles: Vehicles, report
 	end
 
 	for key, vehicle in vehicles do
-		if vehicle.unlock.kind == "Starter" and not handlings[key] then
-			report(
-				`vehicle {key}: a Starter needs an entry in HandlingConfig, or it cannot be driven`
-			)
+		local isUsable = vehicle.unlock.kind == "Starter" or playtest.unlockAllVehicles
+		if isUsable and not handlings[key] then
+			report(`vehicle {key}: players can use it, so it needs an entry in HandlingConfig`)
 		end
 	end
 end
@@ -415,7 +423,8 @@ function ConfigValidator.validate(
 	slots: Slots,
 	suspensions: Suspensions,
 	handlings: Handlings,
-	driving: Driving
+	driving: Driving,
+	playtest: Playtest
 ): { string }
 	local problems: { string } = {}
 	local function report(problem: string)
@@ -428,7 +437,7 @@ function ConfigValidator.validate(
 	validateParts(parts, vehicles, report)
 	validateSlots(slots, parts, vehicles, report)
 	validateSuspension(suspensions, vehicles, report)
-	validateHandling(handlings, vehicles, report)
+	validateHandling(handlings, vehicles, playtest, report)
 	validateDriving(driving, report)
 
 	table.sort(problems)

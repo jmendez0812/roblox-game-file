@@ -53,8 +53,12 @@ local function measureWorld()
 	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
 	for _, area in { Workspace.Garage, Workspace.TestTrack } do
 		local frame, size = area:GetBoundingBox()
-		low = low:Min(frame.Position - size / 2)
-		high = high:Max(frame.Position + size / 2)
+		-- The box is turned with the model's pivot, so find how far it reaches along the world's axes.
+		local reach = (frame.RightVector * size.X):Abs()
+			+ (frame.UpVector * size.Y):Abs()
+			+ (frame.LookVector * size.Z):Abs()
+		low = low:Min(frame.Position - reach / 2)
+		high = high:Max(frame.Position + reach / 2)
 	end
 	local margin = DrivingConfig.worldMargin
 	bounds = {
@@ -326,6 +330,7 @@ local function enter(player: Player, car: Car)
 	car.chassis.headlight.Enabled = true
 	hideDriver(car, character)
 	giveControl(player, car)
+	car.model:SetAttribute(Constants.IN_BAY_ATTRIBUTE, nil)
 	car.model:SetAttribute(Constants.DRIVER_ATTRIBUTE, player.UserId)
 end
 

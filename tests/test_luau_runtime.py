@@ -76,7 +76,7 @@ function envFor(name)
 	local env = {
 		script = { Parent = G, Name = name },
 		require = req, typeof = typeof_, game = mock.game, workspace = mock.workspace,
-		Vector3 = mock.Vector3, CFrame = mock.CFrame, Color3 = mock.Color3, UDim = mock.UDim,
+		Vector3 = mock.Vector3, Vector2 = mock.Vector2, CFrame = mock.CFrame, Color3 = mock.Color3, UDim = mock.UDim,
 		UDim2 = mock.UDim2, Font = mock.Font, Enum = mock.Enum, Instance = mock.Instance,
 		TweenInfo = mock.TweenInfo, OverlapParams = mock.OverlapParams, mock = mock, G = G,
 		task = { spawn = function(f, ...) f(...) end },

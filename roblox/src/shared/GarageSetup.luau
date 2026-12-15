@@ -34,7 +34,7 @@
 		material slot -> Material + Color (+ slot transparency); Roblox "Glass" slots ->
 		glassTransparency; "Neon" slots -> CanCollide off, no shadow; collision
 		"None" -> CanCollide/CanTouch off; COL_ proxies -> invisible, collide, no shadow,
-		not queryable; ROOT_Pivot -> hidden.
+		queryable (car wheels are raycasts); ROOT_Pivot -> hidden.
 ]]
 
 local MaterialService = game:GetService("MaterialService")
@@ -225,7 +225,7 @@ function GarageSetup.apply(garage: Instance, options: Options?): Report
 			report.proxies += 1
 			part.Transparency = 1
 			part.CastShadow = false
-			part.CanQuery = false
+			part.CanQuery = true -- cars find the ground with raycasts
 			part.CanTouch = true
 			part.CanCollide = useProxies
 			part:SetAttribute("CollisionProxy", inst)

@@ -11,6 +11,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local CameraObstacles = require("./CameraObstacles")
+
 local RENDER_STEP_NAME = "DrivingCamera"
 -- V steps through these. The mouse wheel goes anywhere between the limits.
 local DISTANCES = { 17, 23, 31 }
@@ -71,7 +73,7 @@ local idleTime = 0
 local stick = Vector2.zero
 local touches: { [InputObject]: Vector3 } = {}
 local previousFieldOfView = 70
-local rayParameters = RaycastParams.new()
+local obstacles = CameraObstacles.parameters()
 
 local DrivingCamera = {}
 
@@ -141,9 +143,9 @@ local function update(deltaTime: number)
 	local distance = wantedDistance + SPEED_DISTANCE * pace + state.surge
 
 	-- Come closer at once when something is in the way, and back off again smoothly.
-	local hit =
-		Workspace:Spherecast(focus, WALL_RADIUS, -facing.LookVector * distance, rayParameters)
-	local free = if hit then math.max(hit.Distance, 2) else distance
+	local blocked =
+		CameraObstacles.distance(focus, -facing.LookVector * distance, WALL_RADIUS, obstacles)
+	local free = if blocked then math.max(blocked, 2) else distance
 	state.distance = if free < state.distance
 		then free
 		else state.distance + (free - state.distance) * ease(DISTANCE_FOLLOW, deltaTime)
@@ -222,12 +224,7 @@ function DrivingCamera.start(root: BasePart)
 		surge = 0,
 		lastSpeed = 0,
 	}
-	-- Only the world blocks the view. Cars and players passing behind must not make it jump.
-	rayParameters.FilterType = Enum.RaycastFilterType.Include
-	rayParameters.FilterDescendantsInstances = {
-		Workspace:FindFirstChild("Garage") :: Instance,
-		Workspace:FindFirstChild("TestTrack") :: Instance,
-	}
+	obstacles = CameraObstacles.parameters()
 	connections = {
 		UserInputService.InputBegan:Connect(onInputBegan),
 		UserInputService.InputChanged:Connect(onInputChanged),

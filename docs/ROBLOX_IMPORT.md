@@ -182,6 +182,10 @@ require(G.GarageLighting).apply(model)       -- lighting preset + fixture lights
 
 ## 7. Stage 4 — step by step (import + playtest)
 
+> In the game's own place, use the shorter steps in
+> [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md#optional-use-the-blender-meshes-for-the-lobby). They keep the
+> car bays, spawn point and outside ground. The steps below are for a garage on its own.
+
 **A. Get the files**
 1. Sync the modules (section 1; Rojo also adds the `GarageRuntime` server Script and sets
    Lighting → Technology = Future).

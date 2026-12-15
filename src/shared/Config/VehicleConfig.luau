@@ -70,7 +70,15 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			"Wheels",
 			"Exhaust",
 		},
-		stockParts = {},
+		stockParts = {
+			Wheels = "wheels_solvane_stock",
+			FrontBumper = "front_solvane_stock",
+			RearBumper = "rear_solvane_stock",
+			SideSkirts = "skirts_solvane_stock",
+			Hood = "hood_solvane_stock",
+			Spoiler = "spoiler_solvane_stock",
+			Exhaust = "exhaust_solvane_quad",
+		},
 		suspensionPresets = { "Stock", "Lowered", "Slammed" },
 		fitmentTags = { "sports_coupe_01", "coupe", "road_wheels" },
 		dimensions = {
@@ -100,7 +108,15 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 			"Exhaust",
 			"Accessories",
 		},
-		stockParts = {},
+		stockParts = {
+			Wheels = "wheels_boulder_stock",
+			FrontBumper = "front_boulder_stock",
+			RearBumper = "rear_boulder_stock",
+			SideSkirts = "skirts_boulder_stock",
+			Hood = "hood_boulder_stock",
+			Exhaust = "exhaust_boulder_stock",
+			Accessories = "bed_boulder_stock",
+		},
 		suspensionPresets = { "Stock", "Lowered", "Lifted" },
 		fitmentTags = { "offroad_pickup_01", "truck", "offroad_wheels" },
 		dimensions = {

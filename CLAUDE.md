@@ -49,7 +49,10 @@ with 10-12 players per match.
 
 - `lune run scripts/check`: format, lint, build, type check and tests. Run before every commit.
 - `stylua src tests scripts`: fix formatting.
-- `lune run scripts/build-blockouts`: regenerate the garage.
+- `lune run scripts/build-place`: build the whole game into `build/place.rbxl` and check that the lobby
+  meets the track and every car fits. How to playtest it: `docs/PLAYTEST_GUIDE.md`.
+- `lune run scripts/build-blockouts`: regenerate `world/`. Run it after changing `scripts/blockouts`,
+  the garage manifests or `GarageBlockout`: the game's lobby is baked from them.
 - `lune run scripts/build-models`: rebuild car and part models from `art/`. Changing a mesh also needs
   Blender and an upload to the user's Roblox account, so ask first. See "Making models" in
   `docs/VEHICLE_ARCHITECTURE.md`.
@@ -221,6 +224,7 @@ roblox/src/shared/
                               prop attributes
   GarageSigns.luau            Stage 4: SurfaceGui sign text from Layout.signs
   GaragePrompts.luau          Stage 4: ProximityPrompts + server dispatch / GarageAction remote
+  GarageInstall.luau          swaps the game place's Part lobby for an imported .glb (one command)
   GarageLighting.luau         Stage 4: Lighting preset + SurfaceLights on Layout.lights
   GarageVehicles.luau         Stage 4: spawn pads, placeCar, hero car show/hide, exit route
 roblox/src/server/

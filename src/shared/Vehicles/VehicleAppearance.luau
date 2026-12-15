@@ -80,11 +80,24 @@ local function setLocallyHidden(folder: Instance?, hidden: boolean)
 	end
 end
 
+-- Wheels are modelled at one size and shared between cars, so they are scaled to the car they go on.
+local function wheelScale(model: Model, partModel: Model): number
+	local definition = VehicleAppearance.getDefinition(model)
+	local height = 0
+	for _, part in partModel:GetDescendants() do
+		if part:IsA("BasePart") then
+			height = math.max(height, part.Size.Y)
+		end
+	end
+	return if definition and height > 0 then definition.dimensions.wheelDiameter / height else 1
+end
+
 -- Copies a part onto each mounting point of its slot and welds it there.
 local function fitPart(model: Model, container: Instance, slot: string, partId: string)
 	local root = model.PrimaryPart :: BasePart
 	local partModel = getPartModel(partId)
 	local pivot = partModel:GetPivot()
+	local scale = if slot == "Wheels" then wheelScale(model, partModel) else 1
 
 	local folder = Instance.new("Folder")
 	folder.Name = slot
@@ -95,7 +108,9 @@ local function fitPart(model: Model, container: Instance, slot: string, partId: 
 		for _, source in partModel:GetDescendants() do
 			if source:IsA("BasePart") then
 				local part = source:Clone()
-				local offset = mount * pivot:ToObjectSpace(source.CFrame)
+				local place = pivot:ToObjectSpace(source.CFrame)
+				local offset = mount * (place.Rotation + place.Position * scale)
+				part.Size = source.Size * scale
 				part.CFrame = root.CFrame * offset
 
 				local weld = Instance.new("Weld")
