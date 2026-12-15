@@ -7,6 +7,7 @@ local roblox = require("@lune/roblox")
 
 local ModelAssembler = require("../../scripts/models/ModelAssembler")
 local TestKit = require("../TestKit")
+local VehicleRigs = require("../../scripts/models/VehicleRigs")
 
 local function entry(assetId: string, material: string, center: { number }): any
 	return {
@@ -126,12 +127,13 @@ return {
 				end),
 				"tuner_coupe_01: no part has the Paintable tag"
 			)
-			TestKit.hasMessage(
-				problemsAfter(function(export)
-					export.sports_coupe_01 = export.tuner_coupe_01
-				end),
-				"sports_coupe_01: has no entry"
-			)
+			local rig = VehicleRigs.rigs.sports_coupe_01
+			VehicleRigs.rigs.sports_coupe_01 = nil :: any
+			local problems = problemsAfter(function(export)
+				export.sports_coupe_01 = export.tuner_coupe_01
+			end)
+			VehicleRigs.rigs.sports_coupe_01 = rig
+			TestKit.hasMessage(problems, "sports_coupe_01: has no entry")
 		end,
 	},
 }

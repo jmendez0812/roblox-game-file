@@ -8,6 +8,7 @@ local roblox = require("@lune/roblox")
 
 local PartConfig = require("../../src/shared/Config/PartConfig")
 local ModelContract = require("../../src/shared/Vehicles/ModelContract")
+local PartRules = require("../../src/shared/Vehicles/PartRules")
 local TestKit = require("../TestKit")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 
@@ -41,7 +42,6 @@ return {
 	{
 		name = "body kits are saved with their pivot at the car's attachment",
 		run = function()
-			local root = loadModel(definition.baseModelName).Root
 			for id, part in PartConfig do
 				if
 					not table.find({ "FrontBumper", "RearBumper", "SideSkirts", "Hood" }, part.slot)
@@ -51,8 +51,14 @@ return {
 				local kit: any = roblox.deserializeModel(fs.readFile(`assets/Parts/{id}.rbxm`))[1]
 				local pivot = kit.WorldPivotData
 				assert(pivot, `{id} was saved without a pivot`)
-				local mount = root.CFrame.Position + root[part.slot].CFrame.Position
-				TestKit.isTrue((pivot.Position - mount).Magnitude < 0.001, `{id} is in place`)
+				for _, vehicle in VehicleConfig do
+					if PartRules.fits(part, vehicle) then
+						local root = loadModel(vehicle.baseModelName).Root
+						local mount = root.CFrame.Position + root[part.slot].CFrame.Position
+						local distance = (pivot.Position - mount).Magnitude
+						TestKit.isTrue(distance < 0.001, `{id} is in place on {vehicle.id}`)
+					end
+				end
 			end
 		end,
 	},

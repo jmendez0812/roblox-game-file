@@ -8,6 +8,8 @@ local Kit = require("../blockouts/ModelKit")
 local styles: { [string]: Kit.Style } = {
 	Paint = { color = "#D8DCE0", reflectance = 0.12 },
 	Glass = { color = "#0B0F14", reflectance = 0.25, transparency = 0.15 },
+	Window = { color = "#10161C", reflectance = 0.2, transparency = 0.45 },
+	Leather = { color = "#8E2A1E" },
 	Trim = { color = "#131517" },
 	Carbon = { color = "#1A1C20", reflectance = 0.1 },
 	Chrome = { color = "#C9CED3", reflectance = 0.5 },

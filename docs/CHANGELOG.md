@@ -11,8 +11,8 @@ Development foundation. Nothing in the game changed.
 - An [asset pipeline](ASSET_PIPELINE.md) that prepares, checks, renders and exports vehicles made by
   hand or by a generator, with a self test.
 - A manifest for each vehicle, with its source, license and production state.
-- Models of the Solvane GT and the Boulderjack 4x4, with 41 swappable parts and 9 new wheels. They are
-  approved and uploaded, but [not in the game yet](VEHICLE_ARCHITECTURE.md#cars-waiting-to-be-added).
+- Models of the Solvane GT and the Boulderjack 4x4, with 41 swappable parts and 9 new wheels. Both
+  have models, parts and handling, but [cannot be spawned yet](VEHICLE_ARCHITECTURE.md#the-solvane-gt-and-boulderjack-4x4).
 - The motorsport garage lobby project, merged from GitHub. Rojo puts its modules in the place, but the
   lobby's model is not in it yet.
 - A sync protocol in `CLAUDE.md`, and a hook that commits and pushes when Claude Code finishes.

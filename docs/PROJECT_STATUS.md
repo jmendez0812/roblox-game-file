@@ -25,7 +25,7 @@ Updated 2026-12-15. Version 0.5.0, plus the asset pipeline.
 
 | Decision | Why it matters |
 | --- | --- |
-| When to add the Solvane GT and Boulderjack 4x4 to the game | Their meshes are uploaded. [Adding them](VEHICLE_ARCHITECTURE.md#cars-waiting-to-be-added) changes files the driving work also changes. Each is about 41,000 triangles, twice the target |
+| When to add the Solvane GT and Boulderjack 4x4 to the game | [Models, parts and handling are in](VEHICLE_ARCHITECTURE.md#the-solvane-gt-and-boulderjack-4x4). Unlocking them, a car picker and a Studio check are left. Each is about 41,000 triangles, twice the target |
 | Publish a private test place | The only way to measure on a real phone |
 | [ADR-007](TECHNICAL_ARCHITECTURE.md#adr-007-world-layout-needs-approval-before-phase-3) and [ADR-008](TECHNICAL_ARCHITECTURE.md#adr-008-loaner-vehicles-in-showdown-needs-approval-before-phase-3) | Needed before Showdown, not before driving |
 
