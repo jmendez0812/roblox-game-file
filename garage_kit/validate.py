@@ -7,14 +7,16 @@ from __future__ import annotations
 
 from itertools import combinations
 
-from .config import FINE_GRID, GRID, MATERIALS, ROBLOX_MAX_PART_SIZE, ROBLOX_MAX_TRIS_PER_MESH, STAGE_TRI_BUDGET
+from .config import (CLEARANCE, FINE_GRID, GRID, MATERIALS, ROBLOX_MAX_PART_SIZE, ROBLOX_MAX_TRIS_PER_MESH,
+                     STAGE_TRI_BUDGET)
 from .geom import OVERLAP_TOL, aabb_overlap, penetration
-from .plan import Box, Plan
+from .plan import Box, Plan, placed_aabb, placed_parts
 from .walls import EPS
 
 # Allowed to sit inside other solids. (Floor paint / marker strips ARE checked:
 # two coplanar strips overlapping each other is exactly what z-fights.)
 NON_SOLID_KINDS = {"pivot"}
+COLLISIONS = {"Box", "Hull", "Precise", "None"}
 SKIP_BOTTOM_KINDS = {"floor", "column", "gate_post", "marker_strip"}  # bottom face never visible -> not built
 
 
@@ -40,7 +42,64 @@ def estimate_tris(plan: Plan) -> dict[str, int]:
         tris[w.name] = 2 * len(w.quads())
     for a in plan.assemblies:
         tris[a.name] = a.tri_count()
+    for inst in plan.props:                    # rendered tris: every instance counts
+        d = plan.prop_defs[inst.prop]
+        for pc in d.pieces:
+            tris[f"{inst.name}_{pc.suffix}"] = pc.tri_count()
     return tris
+
+
+def prop_mesh_tris(plan: Plan) -> dict[str, int]:
+    """Unique (shared) prop meshes: PM_<Def>_<Piece> -> tris. Instances reuse these."""
+    return {f"PM_{d.name}_{pc.suffix}": pc.tri_count() for d in plan.prop_defs.values() for pc in d.pieces}
+
+
+def _rect_gap(a, b) -> float:
+    """Signed 2D gap between two (x0, y0, x1, y1) rects (< 0: they overlap)."""
+    return max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3])
+
+
+def find_clearance_violations(plan: Plan) -> list[str]:
+    """Prop parts below head height that stand in a CLR_* zone or within
+    CLEARANCE['lane'] of an LNE_* floor lane (2D; floor paint is never blocked)."""
+    head = CLEARANCE["head"]
+    zones = []
+    for m in plan.markers:
+        if m.kind == "clearance":
+            x, y, _ = m.position
+            zones.append((m.name, (x - m.size[0] / 2, y - m.size[1] / 2, x + m.size[0] / 2, y + m.size[1] / 2),
+                          m.size[2]))
+    lanes = []
+    for a in plan.assemblies:
+        if a.name.startswith("LNE_"):
+            for p in a.parts:
+                mn, mx = p.aabb()
+                lanes.append((a.name, (mn[0], mn[1], mx[0], mx[1])))
+    out = []
+    for inst in plan.props:
+        d = plan.prop_defs[inst.prop]
+        (bx0, by0, bz0), (bx1, by1, _) = placed_aabb(d, inst)
+        if bz0 >= head:
+            continue
+        box2 = (bx0, by0, bx1, by1)
+        near_z = [z for z in zones if _rect_gap(box2, z[1]) < -OVERLAP_TOL]
+        near_l = [ln for ln in lanes if _rect_gap(box2, ln[1]) < CLEARANCE["lane"] - OVERLAP_TOL]
+        if not near_z and not near_l:
+            continue
+        hit_z, hit_l = set(), set()
+        for _, p in placed_parts(d, inst):
+            (x0, y0, z0), (x1, y1, _) = p.aabb()
+            r = (x0, y0, x1, y1)
+            for name, zr, zh in near_z:
+                if z0 < zh and _rect_gap(r, zr) < -OVERLAP_TOL:
+                    hit_z.add(name)
+            if z0 < head:
+                for name, lr in near_l:
+                    if _rect_gap(r, lr) < CLEARANCE["lane"] - OVERLAP_TOL:
+                        hit_l.add(name)
+        out += [f"{inst.name} stands in clearance zone {z}" for z in sorted(hit_z)]
+        out += [f"{inst.name} is within {CLEARANCE['lane']:g} studs of floor lane {ln}" for ln in sorted(hit_l)]
+    return out
 
 
 def find_overlaps(plan: Plan) -> list[tuple[str, str, float]]:
@@ -130,9 +189,52 @@ def validate(plan: Plan) -> tuple[list[str], list[str]]:
     for a, b, depth in find_overlaps(plan):
         errors.append(f"Overlap {depth:.3g} st deep: {a} x {b}")
 
+    # ---- props keep doors, walkways, drive paths, spawn and lanes clear ------
+    errors += find_clearance_violations(plan)
+
+    # ---- props: definitions, metadata, placement ----------------------------
+    rooms = {r.id: r for r in plan.rooms}
+    for d in plan.prop_defs.values():
+        if not d.pieces:
+            errors.append(f"Prop {d.name}: no pieces")
+        sfx = [pc.suffix for pc in d.pieces]
+        if len(set(sfx)) != len(sfx):
+            errors.append(f"Prop {d.name}: duplicate piece suffixes {sfx}")
+        for pc in d.pieces:
+            if pc.material not in MATERIALS:
+                errors.append(f"Prop {d.name}/{pc.suffix}: unknown material {pc.material}")
+            if pc.collision not in COLLISIONS:
+                errors.append(f"Prop {d.name}/{pc.suffix}: collision {pc.collision!r} not in {sorted(COLLISIONS)}")
+            if not pc.parts:
+                errors.append(f"Prop {d.name}/{pc.suffix}: piece has no parts")
+        mn, mx = d.aabb()
+        if mn[2] < -OVERLAP_TOL:
+            errors.append(f"Prop {d.name}: reaches below its floor origin (z {mn[2]:g})")
+        if not any(pc.collide for pc in d.pieces):
+            warns.append(f"Prop {d.name}: no colliding piece (players walk through it)")
+    used = {i.prop for i in plan.props}
+    for name in sorted(set(plan.prop_defs) - used):
+        warns.append(f"Prop {name}: defined but never placed")
+    for inst in plan.props:
+        if inst.prop not in plan.prop_defs:
+            errors.append(f"{inst.name}: unknown prop {inst.prop}")
+            continue
+        if not inst.name.startswith("PRP_"):
+            errors.append(f"{inst.name}: prop instance names must start with PRP_")
+        if abs(inst.yaw / 90.0 - round(inst.yaw / 90.0)) > 1e-9:
+            warns.append(f"{inst.name}: yaw {inst.yaw:g} is not a multiple of 90 (Roblox proxy box is approximate)")
+        r = rooms.get(inst.room)
+        if r is None:
+            errors.append(f"{inst.name}: unknown room {inst.room}")
+            continue
+        (x0, y0, _), (x1, y1, _) = placed_aabb(plan.prop_defs[inst.prop], inst)
+        rx0, ry0, rx1, ry1 = r.rect
+        if x0 < rx0 - EPS or y0 < ry0 - EPS or x1 > rx1 + EPS or y1 > ry1 + EPS:
+            errors.append(f"{inst.name}: footprint leaves room {inst.room}")
+
     # ---- names, materials, sizes --------------------------------------------
     names = [b.name for b in plan.boxes] + [w.name for w in plan.walls] + [m.name for m in plan.markers] \
-        + [a.name for a in plan.assemblies]
+        + [a.name for a in plan.assemblies] + [i.name for i in plan.props]
     dup = sorted({n for n in names if names.count(n) > 1})
     if dup:
         errors.append(f"Duplicate object names: {dup}")
@@ -157,6 +259,9 @@ def validate(plan: Plan) -> tuple[list[str], list[str]]:
 
     # ---- triangle budgets ------------------------------------------------------
     tris = estimate_tris(plan)
+    for name, t in prop_mesh_tris(plan).items():
+        if t > ROBLOX_MAX_TRIS_PER_MESH:
+            errors.append(f"{name}: ~{t} tris exceeds Roblox per-mesh cap {ROBLOX_MAX_TRIS_PER_MESH}")
     for name, t in tris.items():
         if t > ROBLOX_MAX_TRIS_PER_MESH:
             errors.append(f"{name}: ~{t} tris exceeds Roblox per-mesh cap {ROBLOX_MAX_TRIS_PER_MESH}")
