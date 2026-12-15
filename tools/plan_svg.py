@@ -142,12 +142,13 @@ def generate(stage: int = LATEST) -> str:
     for inst in plan.props:
         for pc, p in placed_parts(plan.prop_defs[inst.prop], inst):
             mn, mx = p.aabb()
-            if (mx[0] - mn[0]) * (mx[1] - mn[1]) < 0.05:
+            if (mx[0] - mn[0]) * (mx[1] - mn[1]) < 0.1:
                 continue                                      # sub-pixel detail
             parts.append((mx[2], MATERIALS[pc.material]["plan"], p))
     for _, col, p in sorted(parts, key=lambda t: t[0]):
         hull = convex_hull([(v[0], v[1]) for v in p.vertices()])
-        a(_poly([(round(x, 2), round(y, 2)) for x, y in hull], Y, f'fill="{col}" stroke="#0b0c0e" stroke-width="0.08"'))
+        d = " ".join(f"{x:.1f},{Y(y):.1f}" for x, y in hull)
+        a(f'<polygon points="{d}" fill="{col}"/>')
 
     # solids (floors excluded)
     for b in solids:

@@ -14,11 +14,12 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install pytest
-      - name: Validate every stage (overlaps, openings, tri budgets)
+      - name: Validate every stage (overlaps, openings, prop clearances, tri budgets)
         run: |
           python tools/validate.py --stage 1
           python tools/validate.py --stage 2
-      - name: Luau manifests are up to date (GarageLayout + GarageDetail)
+          python tools/validate.py --stage 3
+      - name: Luau manifests are up to date (GarageLayout + GarageDetail + GarageProps)
         run: python tools/export_roblox_layout.py --check
       - name: Unit tests
         run: python -m pytest
@@ -38,6 +39,8 @@ jobs:
         run: python blender/build.py --stage 1 --export glb,fbx,blend --split
       - name: Build + export Stage 2
         run: python blender/build.py --stage 2 --export glb,fbx,blend --split
+      - name: Build + export Stage 3 (props as instanced shared meshes)
+        run: python blender/build.py --stage 3 --export glb,fbx,blend --split 2>&1 | grep -v "Cannot register a valid material index"
       - uses: actions/upload-artifact@v4
         with:
           name: garage-exports

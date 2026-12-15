@@ -70,30 +70,73 @@ Stage 1 coordinate. Code: `stages/stage2_structure.py` → `s2_roof`, `s2_lights
 (`tests/test_stage2.py`), headless build + `--render iso,top,cutaway,interior`, plan
 `docs/plans/stage2_plan.svg` shows lanes, mezzanine, stair, glazing and doors.
 
-## Stage 3 — Bay architecture & props
+## Stage 3 — Bay architecture & props ✅
 
-**Reads:** `ZONE_*` (room volumes), `SLOT_*`, `OPN_*`.
+**Reads:** rooms' inner faces, `OPN_*` (doors + windows), `SLOT_*`, `RES_PaintBooth`,
+`ANC_LobbyCenter`, `ANC_PlayerSpawn`, `LNE_*` lanes, `STR_Mezz_Stringers` and every Stage 1/2
+solid. Nothing in `garage_kit/stages/s3_*.py` types a world coordinate.
 
-- [ ] Wheels/Tires/Brakes: wall rim racks, tire stacks, tire machine + balancer blocks,
-      alignment/service bay pit near the West_Outer bay door.
-- [ ] Paint/Wraps/Lights/Tint: paint booth (glass + extraction ceiling), swatch wall,
-      wrap roll racks, light display wall, tint station.
-- [ ] Suspension/Engine/Interiors: engine stands, coilover/suspension wall, seat/wheel
-      displays, roll-cage frames, workbenches.
-- [ ] Aero/Bumpers/Spoilers/Body kits: heavy shelving with bumpers/hoods/wings,
-      widebody fender wall, fabrication table (ref 04).
-- [ ] Exhaust/Induction/Dyno: pegboard exhaust wall, turbo/intake display, dyno rollers
-      pit + control desk + safety fence (near East_Outer bay door).
-- [ ] Lobby: 2-post lifts / turntables on `SLOT_*`, lounge island, kiosks, vending.
-- [ ] Parts shop counter + shelving; lounge seating.
-- [ ] Props are modular, grid-snapped, instanced where repeated (Blender collection
-      instances → one mesh asset in Roblox + many copies).
+**How it places things** (`s3_site.Site3`):
+- Builds `CLR_*` clearance zones (Markers, kind `clearance`, group `S3_Markers`): in front of
+  every door on both sides (depth per kind, `config.CLEARANCE["door_depth"]`), straight
+  walk-throughs between facing doors in wings/concourse rooms, each slot's drive-out path to
+  the aisle, the side walkways behind the slots, the spawn pad, the paint booth door + car bay
+  and the stair foot. Zones block props up to head height (8 studs).
+- Lanes are blocked 1.5 studs either side (`CLEARANCE["lane"]`); window fronts are kept clear
+  above their sill for 3 studs.
+- `fill_wall` lines a wall face with modules (back to the wall), skipping anything blocked;
+  `place_near` finds the closest free spot to a target; `place_in_line` puts a drive-on prop
+  centred on an exterior bay door, just past its clearance zone, front toward the door.
+
+- [x] Lobby: two-post lifts (posts outside the car track, drive-over plate) and scissor
+      lifts alternating on all 14 `SLOT_*`; tool chests / air compressor carts / diagnostic
+      carts in the gaps between slots (wall side); concierge + tuning island with screen
+      totem and hex halo on `ANC_LobbyCenter` (prompt "Open Tuning Menu").
+- [x] Paint: booth fit-out sized from `RES_PaintBooth` (downdraft grates beside the car bay,
+      filter ceiling, angled light-bank housings, plenum, duct + fan to the roof), spray-gun /
+      hose rack inside; vinyl wrap roll racks, colour-swatch walls, head/tail-light display
+      stands, wrap plotter table.
+- [x] Wheels: 3-tier wheel racks (chrome / black / bronze rims), 2-tier tyre racks, tyre
+      stacks, brake rotor + caliper boards, tyre changer + wheel balancer, 4-post alignment
+      rack in line with the West_Outer bay door.
+- [x] Engine: V8 blocks on pallets + an engine stand, coilover pegboards, bucket-seat
+      displays, steering-wheel boards, heavy-duty workbenches, tool chests.
+- [x] Aero: 10 × 4 × 12 pallet shelving in two stock mixes (front bumpers, rear diffusers,
+      side skirts, carbon hood stacks, widebody flares, GT wing), fender-flare wall boards,
+      front-bumper inspection stand (prompt "Inspect Front Bumper"), fab bench.
+- [x] Exhaust/Dyno: chassis dyno bay in line with the East_Outer bay door (diamond-plate
+      platform + ramp, recessed well, twin chrome rollers on bearing blocks), dyno console
+      (prompt "Run Dyno Pull"), cooling fan, ceiling extraction reel; header/exhaust/muffler
+      and turbo/intake pegboards; tool chests + bench.
+- [x] South: parts shop (behind-counter shelving, checkout desk "Open Parts Catalog", glass
+      display counters), welcome desk ("Garage Info") + info kiosk ("Garage Map") beside the
+      spawn, lounge & cafe (back counter with espresso machines, bar counter "Order Coffee"
+      + stools, vending machines, cafe table sets, sofa).
+- [x] Instancing: 173 props from 49 `PropDef`s → 263 shared meshes (~15k unique tris,
+      ~73k rendered prop tris). Blender: one Empty per instance parenting linked
+      duplicates; the .glb stores each mesh once.
+- [x] Checker: prop parts are in the SAT overlap test (vs walls, Stage 2 detail and each
+      other); new clearance check (`find_clearance_violations`); prop metadata (materials,
+      collision, names, yaw) validated.
+- [x] Luau: `GarageLayout.props` (pivot, yaw, AABB proxy, prompt/slot/door) +
+      `GarageLayout.clearances`; `GarageProps.luau` (defs as Part lists);
+      `GarageBlockout.build{ props = "proxy" | "detail" | "none", clearances = true }`.
+- [ ] Deferred to Stage 4: window-tint station, roll-cage frames, dyno safety fence.
+
+**Acceptance:** `python tools/validate.py --stage 3` OK (zero overlaps, zero clearance
+violations), `pytest` green (`tests/test_stage3.py`), headless build +
+`--render iso,top,cutaway,interior`, plan `docs/plans/stage3_plan.svg` shows the props
+and the dashed-green clearance zones.
 
 ## Stage 4 — Signage, detail, LOD, collision & Studio polish
 
 - [ ] Sign boards per wing (frames as meshes; text via Roblox SurfaceGui/Decal so it's
       editable — names from `Room.name`) + directional hanging signs (ref 03).
-- [ ] Detail pass: bollards, toolboxes, cable trays, wall panel seams, floor drains.
+- [ ] Detail pass: bollards, cable trays, wall panel seams, floor drains; Stage 3 leftovers
+      (window-tint station, roll-cage frames, dyno safety fence).
+- [ ] Hero display cars on the lifts / in the paint booth and on the dyno (`Layout.props`
+      entries with `slot` / `door` give the spots).
+- [ ] ProximityPrompts + handlers for every prop with a `prompt` attribute.
 - [ ] LODs for heavy props; simplified collision meshes (`*_COL`) with `CollisionFidelity`.
 - [ ] Texture/material pass: MaterialVariants named after `M_*` slots; trim sheets.
 - [ ] Studio lighting guide: Future lighting, Atmosphere, emissive housings → SurfaceLights,
