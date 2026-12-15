@@ -8,7 +8,9 @@ import vehicle_pipeline as pipeline
 from common import LOG, PipelineError, run_blender
 from vehicle import Vehicle
 
-VEHICLE_ID = "sports_coupe_01"
+# Not a real car, whose state and mesh ids would change what the pipeline allows.
+VEHICLE_ID = "self_test_car"
+SIZED_LIKE = "sports_coupe_01"
 
 
 def options(**changes):
@@ -33,6 +35,7 @@ def expect_refusal(text, command, vehicle, **changes):
 
 
 def run(definitions):
+    definitions = definitions | {VEHICLE_ID: definitions[SIZED_LIKE]}
     with tempfile.TemporaryDirectory() as temporary:
         folder = pathlib.Path(temporary)
         sample, blend = folder / "sample.glb", folder / "sample.blend"

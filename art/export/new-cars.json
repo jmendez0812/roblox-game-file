@@ -1,0 +1,3215 @@
+{
+	"bed_boulder_cage": {
+		"pivot": [
+			0,
+			4.4,
+			3.5
+		],
+		"meshes": [
+			{
+				"mesh": "bed_boulder_cage__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0,
+					3.80049,
+					6.06312
+				],
+				"size": [
+					1.84985,
+					1.0879,
+					1.77727
+				],
+				"triangles": 432
+			},
+			{
+				"mesh": "bed_boulder_cage__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					3.95819,
+					6.09175
+				],
+				"size": [
+					1.9323,
+					0.73078,
+					1.87265
+				],
+				"triangles": 660
+			},
+			{
+				"mesh": "bed_boulder_cage__Brake",
+				"material": "Brake",
+				"center": [
+					0.0,
+					4.79177,
+					5.93072
+				],
+				"size": [
+					5.0,
+					3.70667,
+					4.46145
+				],
+				"triangles": 924
+			},
+			{
+				"mesh": "bed_boulder_cage__Bronze",
+				"material": "Bronze",
+				"center": [
+					0.0,
+					3.85386,
+					6.10266
+				],
+				"size": [
+					1.8768,
+					0.84981,
+					1.83676
+				],
+				"triangles": 1110
+			},
+			{
+				"mesh": "bed_boulder_cage__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					6.82,
+					3.59
+				],
+				"size": [
+					3.3608,
+					0.35532,
+					0.04
+				],
+				"triangles": 340
+			},
+			{
+				"mesh": "bed_boulder_cage__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.0,
+					3.62081,
+					6.19734
+				],
+				"size": [
+					3.09772,
+					1.83129,
+					3.14574
+				],
+				"triangles": 1860
+			},
+			{
+				"mesh": "bed_boulder_cage__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					6.82,
+					3.7
+				],
+				"size": [
+					3.44,
+					0.44,
+					0.3
+				],
+				"triangles": 400
+			}
+		]
+	},
+	"bed_boulder_expedition": {
+		"pivot": [
+			0,
+			4.4,
+			3.5
+		],
+		"meshes": [
+			{
+				"mesh": "bed_boulder_expedition__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0,
+					6.38,
+					4.75
+				],
+				"size": [
+					4.2,
+					0.62,
+					1.5
+				],
+				"triangles": 88
+			},
+			{
+				"mesh": "bed_boulder_expedition__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					5.915,
+					5.925
+				],
+				"size": [
+					5.52,
+					1.15,
+					4.19
+				],
+				"triangles": 164
+			},
+			{
+				"mesh": "bed_boulder_expedition__Brake",
+				"material": "Brake",
+				"center": [
+					0.0,
+					4.975,
+					4.76
+				],
+				"size": [
+					5.68,
+					0.75,
+					0.98
+				],
+				"triangles": 176
+			},
+			{
+				"mesh": "bed_boulder_expedition__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					6.19,
+					3.5725
+				],
+				"size": [
+					2.48,
+					0.12,
+					0.055
+				],
+				"triangles": 60
+			},
+			{
+				"mesh": "bed_boulder_expedition__Trim",
+				"material": "Trim",
+				"center": [
+					-0.155,
+					4.78905,
+					5.93
+				],
+				"size": [
+					5.47,
+					3.4795,
+					4.74
+				],
+				"triangles": 300
+			}
+		]
+	},
+	"bed_boulder_sport": {
+		"pivot": [
+			0,
+			4.4,
+			3.5
+		],
+		"meshes": [
+			{
+				"mesh": "bed_boulder_sport__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					6.5,
+					3.8225
+				],
+				"size": [
+					3.28,
+					0.14,
+					0.055
+				],
+				"triangles": 72
+			},
+			{
+				"mesh": "bed_boulder_sport__Taillight",
+				"material": "Taillight",
+				"center": [
+					0.0,
+					6.22,
+					4.435
+				],
+				"size": [
+					1.2,
+					0.08,
+					0.07
+				],
+				"triangles": 12
+			},
+			{
+				"mesh": "bed_boulder_sport__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					5.4747,
+					4.79603
+				],
+				"size": [
+					5.8,
+					2.25059,
+					2.38994
+				],
+				"triangles": 640
+			}
+		]
+	},
+	"bed_boulder_stock": {
+		"pivot": [
+			0,
+			4.4,
+			3.5
+		],
+		"meshes": [
+			{
+				"mesh": "bed_boulder_stock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					4.48962,
+					5.89934
+				],
+				"size": [
+					5.82,
+					0.33698,
+					4.58131
+				],
+				"triangles": 376
+			}
+		]
+	},
+	"exhaust_boulder_dual": {
+		"pivot": [
+			0,
+			1.7,
+			7.6
+		],
+		"meshes": [
+			{
+				"mesh": "exhaust_boulder_dual__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.68452,
+					7.3736
+				],
+				"size": [
+					5.0538,
+					0.42821,
+					1.02318
+				],
+				"triangles": 272
+			},
+			{
+				"mesh": "exhaust_boulder_dual__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					1.62,
+					7.81357
+				],
+				"size": [
+					6.24985,
+					0.42,
+					0.80868
+				],
+				"triangles": 560
+			}
+		]
+	},
+	"exhaust_boulder_stacks": {
+		"pivot": [
+			0,
+			1.7,
+			7.6
+		],
+		"meshes": [
+			{
+				"mesh": "exhaust_boulder_stacks__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					4.45,
+					3.875
+				],
+				"size": [
+					5.12,
+					2.9,
+					0.47
+				],
+				"triangles": 192
+			},
+			{
+				"mesh": "exhaust_boulder_stacks__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					5.04467,
+					3.99693
+				],
+				"size": [
+					4.94,
+					4.08934,
+					0.62533
+				],
+				"triangles": 384
+			},
+			{
+				"mesh": "exhaust_boulder_stacks__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.0,
+					7.008,
+					4.175
+				],
+				"size": [
+					4.88,
+					0.16392,
+					0.24075
+				],
+				"triangles": 104
+			}
+		]
+	},
+	"exhaust_boulder_stock": {
+		"pivot": [
+			0,
+			1.7,
+			7.6
+		],
+		"meshes": [
+			{
+				"mesh": "exhaust_boulder_stock__Alloy",
+				"material": "Alloy",
+				"center": [
+					2.63859,
+					1.62,
+					7.81188
+				],
+				"size": [
+					0.91968,
+					0.32,
+					0.72727
+				],
+				"triangles": 280
+			},
+			{
+				"mesh": "exhaust_boulder_stock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					2.00158,
+					1.68463,
+					7.35965
+				],
+				"size": [
+					1.03783,
+					0.35721,
+					0.97718
+				],
+				"triangles": 136
+			}
+		]
+	},
+	"exhaust_solvane_box": {
+		"pivot": [
+			0,
+			1.36,
+			7.3
+		],
+		"meshes": [
+			{
+				"mesh": "exhaust_solvane_box__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					1.36078,
+					7.31
+				],
+				"size": [
+					4.16277,
+					0.31618,
+					0.62
+				],
+				"triangles": 140
+			},
+			{
+				"mesh": "exhaust_solvane_box__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					1.35816,
+					7.41
+				],
+				"size": [
+					4.04471,
+					0.25666,
+					0.42
+				],
+				"triangles": 68
+			}
+		]
+	},
+	"exhaust_solvane_oval": {
+		"pivot": [
+			0,
+			1.36,
+			7.3
+		],
+		"meshes": [
+			{
+				"mesh": "exhaust_solvane_oval__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					1.36,
+					7.14435
+				],
+				"size": [
+					4.15,
+					0.3888,
+					0.7
+				],
+				"triangles": 560
+			}
+		]
+	},
+	"exhaust_solvane_quad": {
+		"pivot": [
+			0,
+			1.36,
+			7.3
+		],
+		"meshes": [
+			{
+				"mesh": "exhaust_solvane_quad__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					1.36,
+					7.13933
+				],
+				"size": [
+					4.17,
+					0.37,
+					0.81884
+				],
+				"triangles": 1120
+			}
+		]
+	},
+	"exhaust_solvane_titan": {
+		"pivot": [
+			0,
+			1.36,
+			7.3
+		],
+		"meshes": [
+			{
+				"mesh": "exhaust_solvane_titan__Bronze",
+				"material": "Bronze",
+				"center": [
+					0.0,
+					1.36,
+					7.24274
+				],
+				"size": [
+					4.24,
+					0.42,
+					0.83216
+				],
+				"triangles": 1120
+			}
+		]
+	},
+	"front_boulder_prerunner": {
+		"pivot": [
+			0,
+			2.2,
+			-8.6
+		],
+		"meshes": [
+			{
+				"mesh": "front_boulder_prerunner__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0,
+					1.815,
+					-8.24
+				],
+				"size": [
+					2.2,
+					1.13,
+					1.76
+				],
+				"triangles": 28
+			},
+			{
+				"mesh": "front_boulder_prerunner__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.78,
+					-8.735
+				],
+				"size": [
+					1.72,
+					1.08,
+					0.83
+				],
+				"triangles": 60
+			},
+			{
+				"mesh": "front_boulder_prerunner__Brake",
+				"material": "Brake",
+				"center": [
+					0.0,
+					1.76,
+					-8.60541
+				],
+				"size": [
+					3.05839,
+					0.09526,
+					0.77081
+				],
+				"triangles": 112
+			},
+			{
+				"mesh": "front_boulder_prerunner__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					2.76,
+					-9.03
+				],
+				"size": [
+					1.4444,
+					0.33917,
+					0.04
+				],
+				"triangles": 204
+			},
+			{
+				"mesh": "front_boulder_prerunner__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.37725,
+					-7.83207
+				],
+				"size": [
+					6.1,
+					1.4352,
+					2.72573
+				],
+				"triangles": 1572
+			}
+		]
+	},
+	"front_boulder_stock": {
+		"pivot": [
+			0,
+			2.2,
+			-8.6
+		],
+		"meshes": [
+			{
+				"mesh": "front_boulder_stock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.44,
+					-7.915
+				],
+				"size": [
+					2.7,
+					0.4,
+					1.79
+				],
+				"triangles": 88
+			},
+			{
+				"mesh": "front_boulder_stock__Brake",
+				"material": "Brake",
+				"center": [
+					0.0,
+					1.72,
+					-8.54541
+				],
+				"size": [
+					3.51839,
+					0.09526,
+					0.77081
+				],
+				"triangles": 112
+			},
+			{
+				"mesh": "front_boulder_stock__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					1.93,
+					-8.36811
+				],
+				"size": [
+					5.53231,
+					0.16,
+					0.40713
+				],
+				"triangles": 88
+			},
+			{
+				"mesh": "front_boulder_stock__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					2.4,
+					-7.9346
+				],
+				"size": [
+					6.4,
+					0.4,
+					1.83079
+				],
+				"triangles": 180
+			},
+			{
+				"mesh": "front_boulder_stock__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					1.90045,
+					-7.91223
+				],
+				"size": [
+					6.4,
+					0.59909,
+					1.78606
+				],
+				"triangles": 736
+			}
+		]
+	},
+	"front_boulder_winch": {
+		"pivot": [
+			0,
+			2.2,
+			-8.6
+		],
+		"meshes": [
+			{
+				"mesh": "front_boulder_winch__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0,
+					1.8,
+					-8.09
+				],
+				"size": [
+					2.6,
+					1.14,
+					1.9
+				],
+				"triangles": 132
+			},
+			{
+				"mesh": "front_boulder_winch__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.81,
+					-8.65
+				],
+				"size": [
+					2.5,
+					1.18,
+					1.1
+				],
+				"triangles": 236
+			},
+			{
+				"mesh": "front_boulder_winch__Brake",
+				"material": "Brake",
+				"center": [
+					0.0,
+					1.87572,
+					-9.15217
+				],
+				"size": [
+					2.71642,
+					0.3738,
+					0.24765
+				],
+				"triangles": 284
+			},
+			{
+				"mesh": "front_boulder_winch__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					2.64,
+					-8.8775
+				],
+				"size": [
+					4.58,
+					0.92,
+					0.315
+				],
+				"triangles": 84
+			},
+			{
+				"mesh": "front_boulder_winch__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.55034,
+					-8.01823
+				],
+				"size": [
+					6.6,
+					1.66067,
+					2.09352
+				],
+				"triangles": 636
+			}
+		]
+	},
+	"front_solvane_heritage": {
+		"pivot": [
+			0,
+			1.5,
+			-7.0
+		],
+		"meshes": [
+			{
+				"mesh": "front_solvane_heritage__Chrome",
+				"material": "Chrome",
+				"center": [
+					1e-05,
+					1.43432,
+					-7.09431
+				],
+				"size": [
+					5.16623,
+					1.52864,
+					1.58862
+				],
+				"triangles": 702
+			},
+			{
+				"mesh": "front_solvane_heritage__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					1.31244,
+					-6.53321
+				],
+				"size": [
+					5.18473,
+					0.20122,
+					1.26642
+				],
+				"triangles": 280
+			},
+			{
+				"mesh": "front_solvane_heritage__Paint",
+				"material": "Paint",
+				"center": [
+					-7e-05,
+					1.3802,
+					-6.64221
+				],
+				"size": [
+					6.02687,
+					1.76037,
+					2.48441
+				],
+				"triangles": 1527
+			},
+			{
+				"mesh": "front_solvane_heritage__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					1.38003,
+					-6.6421
+				],
+				"size": [
+					6.02611,
+					1.75994,
+					2.48419
+				],
+				"triangles": 567
+			}
+		]
+	},
+	"front_solvane_sport": {
+		"pivot": [
+			0,
+			1.5,
+			-7.0
+		],
+		"meshes": [
+			{
+				"mesh": "front_solvane_sport__Carbon",
+				"material": "Carbon",
+				"center": [
+					1e-05,
+					1.18,
+					-7.13701
+				],
+				"size": [
+					5.28887,
+					1.16,
+					1.67403
+				],
+				"triangles": 308
+			},
+			{
+				"mesh": "front_solvane_sport__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					2.10232,
+					-7.84537
+				],
+				"size": [
+					0.28,
+					0.19264,
+					0.05
+				],
+				"triangles": 40
+			},
+			{
+				"mesh": "front_solvane_sport__Paint",
+				"material": "Paint",
+				"center": [
+					-7e-05,
+					1.3802,
+					-6.64221
+				],
+				"size": [
+					6.02687,
+					1.76037,
+					2.48441
+				],
+				"triangles": 1323
+			},
+			{
+				"mesh": "front_solvane_sport__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					1.38003,
+					-6.6421
+				],
+				"size": [
+					6.02611,
+					1.75994,
+					2.48419
+				],
+				"triangles": 2493
+			}
+		]
+	},
+	"front_solvane_stock": {
+		"pivot": [
+			0,
+			1.5,
+			-7.0
+		],
+		"meshes": [
+			{
+				"mesh": "front_solvane_stock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.44007,
+					-7.59782
+				],
+				"size": [
+					3.42477,
+					0.9786,
+					0.31745
+				],
+				"triangles": 216
+			},
+			{
+				"mesh": "front_solvane_stock__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					2.10232,
+					-7.84537
+				],
+				"size": [
+					0.28,
+					0.19264,
+					0.05
+				],
+				"triangles": 40
+			},
+			{
+				"mesh": "front_solvane_stock__Paint",
+				"material": "Paint",
+				"center": [
+					-7e-05,
+					1.3802,
+					-6.64332
+				],
+				"size": [
+					6.02687,
+					1.76037,
+					2.48664
+				],
+				"triangles": 1503
+			},
+			{
+				"mesh": "front_solvane_stock__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					1.38003,
+					-6.64332
+				],
+				"size": [
+					6.02611,
+					1.75994,
+					2.48664
+				],
+				"triangles": 2217
+			}
+		]
+	},
+	"front_solvane_track": {
+		"pivot": [
+			0,
+			1.5,
+			-7.0
+		],
+		"meshes": [
+			{
+				"mesh": "front_solvane_track__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0,
+					1.3,
+					-7.44641
+				],
+				"size": [
+					2.9,
+					0.64,
+					0.1
+				],
+				"triangles": 12
+			},
+			{
+				"mesh": "front_solvane_track__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.31,
+					-7.51141
+				],
+				"size": [
+					2.88,
+					0.58,
+					0.03
+				],
+				"triangles": 84
+			},
+			{
+				"mesh": "front_solvane_track__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					1.155,
+					-7.04701
+				],
+				"size": [
+					6.44,
+					1.17,
+					2.19403
+				],
+				"triangles": 332
+			},
+			{
+				"mesh": "front_solvane_track__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					0.81,
+					-7.78946
+				],
+				"size": [
+					2.044,
+					0.39909,
+					0.25303
+				],
+				"triangles": 40
+			},
+			{
+				"mesh": "front_solvane_track__Paint",
+				"material": "Paint",
+				"center": [
+					-7e-05,
+					1.3802,
+					-6.64454
+				],
+				"size": [
+					6.02687,
+					1.76037,
+					2.48908
+				],
+				"triangles": 1277
+			},
+			{
+				"mesh": "front_solvane_track__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					1.38003,
+					-6.64454
+				],
+				"size": [
+					6.02611,
+					1.75994,
+					2.48908
+				],
+				"triangles": 1354
+			}
+		]
+	},
+	"hood_boulder_extractor": {
+		"pivot": [
+			0,
+			4.3,
+			-6.0
+		],
+		"meshes": [
+			{
+				"mesh": "hood_boulder_extractor__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					4.21668,
+					-5.95
+				],
+				"size": [
+					3.8,
+					0.41225,
+					2.08
+				],
+				"triangles": 176
+			},
+			{
+				"mesh": "hood_boulder_extractor__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					4.2438,
+					-6.07501
+				],
+				"size": [
+					4.76,
+					0.46814,
+					4.25001
+				],
+				"triangles": 536
+			},
+			{
+				"mesh": "hood_boulder_extractor__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					4.09448,
+					-7.6
+				],
+				"size": [
+					4.08,
+					0.05,
+					0.17549
+				],
+				"triangles": 104
+			},
+			{
+				"mesh": "hood_boulder_extractor__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					4.13893,
+					-6.075
+				],
+				"size": [
+					4.76,
+					0.67787,
+					4.25
+				],
+				"triangles": 197
+			}
+		]
+	},
+	"hood_boulder_scoop": {
+		"pivot": [
+			0,
+			4.3,
+			-6.0
+		],
+		"meshes": [
+			{
+				"mesh": "hood_boulder_scoop__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					4.36457,
+					-6.07501
+				],
+				"size": [
+					4.76,
+					0.70969,
+					4.25001
+				],
+				"triangles": 633
+			},
+			{
+				"mesh": "hood_boulder_scoop__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					4.18465,
+					-6.075
+				],
+				"size": [
+					4.76,
+					0.76929,
+					4.25
+				],
+				"triangles": 679
+			}
+		]
+	},
+	"hood_boulder_stock": {
+		"pivot": [
+			0,
+			4.3,
+			-6.0
+		],
+		"meshes": [
+			{
+				"mesh": "hood_boulder_stock__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					4.2438,
+					-6.07501
+				],
+				"size": [
+					4.76,
+					0.46814,
+					4.25001
+				],
+				"triangles": 611
+			},
+			{
+				"mesh": "hood_boulder_stock__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					4.13893,
+					-6.075
+				],
+				"size": [
+					4.76,
+					0.67787,
+					4.25
+				],
+				"triangles": 229
+			}
+		]
+	},
+	"hood_solvane_carbon": {
+		"pivot": [
+			0,
+			2.9,
+			-4.9
+		],
+		"meshes": [
+			{
+				"mesh": "hood_solvane_carbon__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					2.69268,
+					-4.95
+				],
+				"size": [
+					4.4,
+					0.70944,
+					4.66
+				],
+				"triangles": 800
+			},
+			{
+				"mesh": "hood_solvane_carbon__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					2.73401,
+					-4.85
+				],
+				"size": [
+					3.85,
+					0.43385,
+					3.64624
+				],
+				"triangles": 208
+			},
+			{
+				"mesh": "hood_solvane_carbon__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.66886,
+					-4.95
+				],
+				"size": [
+					4.4,
+					0.73772,
+					4.66
+				],
+				"triangles": 355
+			}
+		]
+	},
+	"hood_solvane_dome": {
+		"pivot": [
+			0,
+			2.9,
+			-4.9
+		],
+		"meshes": [
+			{
+				"mesh": "hood_solvane_dome__Paint",
+				"material": "Paint",
+				"center": [
+					-0.0,
+					2.75017,
+					-4.95
+				],
+				"size": [
+					4.4,
+					0.82442,
+					4.66
+				],
+				"triangles": 834
+			},
+			{
+				"mesh": "hood_solvane_dome__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.67734,
+					-4.95
+				],
+				"size": [
+					4.4,
+					0.75469,
+					4.66
+				],
+				"triangles": 366
+			}
+		]
+	},
+	"hood_solvane_stock": {
+		"pivot": [
+			0,
+			2.9,
+			-4.9
+		],
+		"meshes": [
+			{
+				"mesh": "hood_solvane_stock__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					2.69268,
+					-4.95
+				],
+				"size": [
+					4.4,
+					0.70944,
+					4.66
+				],
+				"triangles": 846
+			},
+			{
+				"mesh": "hood_solvane_stock__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.67223,
+					-4.95
+				],
+				"size": [
+					4.4,
+					0.74446,
+					4.66
+				],
+				"triangles": 309
+			}
+		]
+	},
+	"hood_solvane_vented": {
+		"pivot": [
+			0,
+			2.9,
+			-4.9
+		],
+		"meshes": [
+			{
+				"mesh": "hood_solvane_vented__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					2.77427,
+					-4.7
+				],
+				"size": [
+					3.0,
+					0.34642,
+					1.57333
+				],
+				"triangles": 160
+			},
+			{
+				"mesh": "hood_solvane_vented__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					2.69268,
+					-4.95
+				],
+				"size": [
+					4.4,
+					0.70944,
+					4.66
+				],
+				"triangles": 806
+			},
+			{
+				"mesh": "hood_solvane_vented__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.66886,
+					-4.95
+				],
+				"size": [
+					4.4,
+					0.73772,
+					4.66
+				],
+				"triangles": 249
+			}
+		]
+	},
+	"offroad_pickup_01": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "offroad_pickup_01__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0,
+					2.15,
+					-0.3
+				],
+				"size": [
+					4.2964,
+					1.33777,
+					11.4
+				],
+				"triangles": 112
+			},
+			{
+				"mesh": "offroad_pickup_01__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					2.325,
+					0.08493
+				],
+				"size": [
+					5.0,
+					2.39,
+					17.53074
+				],
+				"triangles": 228
+			},
+			{
+				"mesh": "offroad_pickup_01__Brake",
+				"material": "Brake",
+				"center": [
+					0.0,
+					2.15,
+					0.275
+				],
+				"size": [
+					4.23388,
+					1.37198,
+					11.68784
+				],
+				"triangles": 112
+			},
+			{
+				"mesh": "offroad_pickup_01__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					3.966,
+					0.08493
+				],
+				"size": [
+					7.62003,
+					1.848,
+					17.59074
+				],
+				"triangles": 56
+			},
+			{
+				"mesh": "offroad_pickup_01__Glass",
+				"material": "Glass",
+				"center": [
+					0.0,
+					3.655,
+					0.17359
+				],
+				"size": [
+					6.22088,
+					1.59,
+					17.06414
+				],
+				"triangles": 1140
+			},
+			{
+				"mesh": "offroad_pickup_01__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					3.31,
+					0.0117
+				],
+				"size": [
+					6.24732,
+					0.74,
+					17.39944
+				],
+				"triangles": 632
+			},
+			{
+				"mesh": "offroad_pickup_01__Indicator",
+				"material": "Indicator",
+				"center": [
+					0.0,
+					3.74,
+					-5.26039
+				],
+				"size": [
+					7.73427,
+					1.64,
+					5.98141
+				],
+				"triangles": 280
+			},
+			{
+				"mesh": "offroad_pickup_01__Leather",
+				"material": "Leather",
+				"center": [
+					0.0,
+					4.1567,
+					1.0263
+				],
+				"size": [
+					3.688,
+					2.0884,
+					3.4286
+				],
+				"triangles": 608
+			},
+			{
+				"mesh": "offroad_pickup_01__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					4.05828,
+					0.04366
+				],
+				"size": [
+					7.73627,
+					4.91656,
+					17.55721
+				],
+				"triangles": 7842
+			},
+			{
+				"mesh": "offroad_pickup_01__Taillight",
+				"material": "Taillight",
+				"center": [
+					0.0,
+					3.59,
+					8.48241
+				],
+				"size": [
+					6.23033,
+					0.9,
+					0.46481
+				],
+				"triangles": 496
+			},
+			{
+				"mesh": "offroad_pickup_01__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					3.90328,
+					0.04259
+				],
+				"size": [
+					7.73837,
+					4.96656,
+					17.55505
+				],
+				"triangles": 7270
+			},
+			{
+				"mesh": "offroad_pickup_01__Window",
+				"material": "Window",
+				"center": [
+					0.0,
+					5.20994,
+					-0.04761
+				],
+				"size": [
+					5.77076,
+					1.98011,
+					6.52888
+				],
+				"triangles": 1460
+			}
+		]
+	},
+	"rear_boulder_steel": {
+		"pivot": [
+			0,
+			2.2,
+			8.9
+		],
+		"meshes": [
+			{
+				"mesh": "rear_boulder_steel__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.97,
+					8.34572
+				],
+				"size": [
+					6.4,
+					0.94,
+					1.94855
+				],
+				"triangles": 336
+			},
+			{
+				"mesh": "rear_boulder_steel__Brake",
+				"material": "Brake",
+				"center": [
+					0.0,
+					1.85,
+					9.32
+				],
+				"size": [
+					2.61642,
+					0.36235,
+					0.152
+				],
+				"triangles": 240
+			},
+			{
+				"mesh": "rear_boulder_steel__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					2.135,
+					9.1475
+				],
+				"size": [
+					4.58,
+					0.09,
+					0.055
+				],
+				"triangles": 48
+			},
+			{
+				"mesh": "rear_boulder_steel__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.14,
+					9.02414
+				],
+				"size": [
+					4.7,
+					0.32,
+					0.28829
+				],
+				"triangles": 100
+			}
+		]
+	},
+	"rear_boulder_stock": {
+		"pivot": [
+			0,
+			2.2,
+			8.9
+		],
+		"meshes": [
+			{
+				"mesh": "rear_boulder_stock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.975,
+					8.61
+				],
+				"size": [
+					4.9,
+					0.95,
+					0.82
+				],
+				"triangles": 132
+			},
+			{
+				"mesh": "rear_boulder_stock__Taillight",
+				"material": "Taillight",
+				"center": [
+					0.0,
+					2.1,
+					8.9425
+				],
+				"size": [
+					4.5,
+					0.08,
+					0.085
+				],
+				"triangles": 24
+			},
+			{
+				"mesh": "rear_boulder_stock__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.14,
+					8.19572
+				],
+				"size": [
+					6.4,
+					0.56,
+					1.54856
+				],
+				"triangles": 220
+			}
+		]
+	},
+	"rear_boulder_tube": {
+		"pivot": [
+			0,
+			2.2,
+			8.9
+		],
+		"meshes": [
+			{
+				"mesh": "rear_boulder_tube__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					2.07,
+					9.1475
+				],
+				"size": [
+					0.98,
+					0.08,
+					0.055
+				],
+				"triangles": 24
+			},
+			{
+				"mesh": "rear_boulder_tube__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.07482,
+					8.41399
+				],
+				"size": [
+					5.98694,
+					0.73035,
+					1.66198
+				],
+				"triangles": 1072
+			}
+		]
+	},
+	"rear_solvane_sport": {
+		"pivot": [
+			0,
+			1.5,
+			7.0
+		],
+		"meshes": [
+			{
+				"mesh": "rear_solvane_sport__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					0.98,
+					7.05563
+				],
+				"size": [
+					4.56,
+					0.96,
+					2.11127
+				],
+				"triangles": 244
+			},
+			{
+				"mesh": "rear_solvane_sport__Paint",
+				"material": "Paint",
+				"center": [
+					-0.0001,
+					1.34178,
+					6.61099
+				],
+				"size": [
+					6.54703,
+					1.63651,
+					2.74927
+				],
+				"triangles": 1249
+			},
+			{
+				"mesh": "rear_solvane_sport__Trim",
+				"material": "Trim",
+				"center": [
+					-0.00032,
+					1.34175,
+					6.61098
+				],
+				"size": [
+					6.54746,
+					1.63649,
+					2.74924
+				],
+				"triangles": 852
+			}
+		]
+	},
+	"rear_solvane_stock": {
+		"pivot": [
+			0,
+			1.5,
+			7.0
+		],
+		"meshes": [
+			{
+				"mesh": "rear_solvane_stock__Paint",
+				"material": "Paint",
+				"center": [
+					-0.0001,
+					1.34178,
+					6.61099
+				],
+				"size": [
+					6.54703,
+					1.63651,
+					2.74927
+				],
+				"triangles": 1266
+			},
+			{
+				"mesh": "rear_solvane_stock__Trim",
+				"material": "Trim",
+				"center": [
+					-0.00032,
+					1.33,
+					6.61381
+				],
+				"size": [
+					6.54746,
+					1.66,
+					2.75491
+				],
+				"triangles": 647
+			}
+		]
+	},
+	"rear_solvane_track": {
+		"pivot": [
+			0,
+			1.5,
+			7.0
+		],
+		"meshes": [
+			{
+				"mesh": "rear_solvane_track__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					1.02,
+					7.15563
+				],
+				"size": [
+					4.56,
+					1.04,
+					2.31127
+				],
+				"triangles": 276
+			},
+			{
+				"mesh": "rear_solvane_track__Paint",
+				"material": "Paint",
+				"center": [
+					-0.0001,
+					1.34178,
+					6.61099
+				],
+				"size": [
+					6.54703,
+					1.63651,
+					2.74927
+				],
+				"triangles": 1188
+			},
+			{
+				"mesh": "rear_solvane_track__Taillight",
+				"material": "Taillight",
+				"center": [
+					0.0,
+					1.29,
+					7.84127
+				],
+				"size": [
+					0.26,
+					0.26,
+					0.34
+				],
+				"triangles": 12
+			},
+			{
+				"mesh": "rear_solvane_track__Trim",
+				"material": "Trim",
+				"center": [
+					-0.00032,
+					1.34175,
+					6.61098
+				],
+				"size": [
+					6.54746,
+					1.63649,
+					2.74924
+				],
+				"triangles": 870
+			}
+		]
+	},
+	"skirts_boulder_rock": {
+		"pivot": [
+			0,
+			1.6,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "skirts_boulder_rock__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0,
+					2.74966,
+					-0.0
+				],
+				"size": [
+					7.18165,
+					1.78729,
+					15.39044
+				],
+				"triangles": 560
+			},
+			{
+				"mesh": "skirts_boulder_rock__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.54745,
+					-0.0
+				],
+				"size": [
+					7.16565,
+					2.2851,
+					15.47971
+				],
+				"triangles": 1864
+			}
+		]
+	},
+	"skirts_boulder_stock": {
+		"pivot": [
+			0,
+			1.6,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "skirts_boulder_stock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					1.6275,
+					0.01
+				],
+				"size": [
+					6.72,
+					0.035,
+					5.5
+				],
+				"triangles": 168
+			},
+			{
+				"mesh": "skirts_boulder_stock__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.565,
+					-0.0
+				],
+				"size": [
+					6.88221,
+					2.13,
+					15.35972
+				],
+				"triangles": 1152
+			}
+		]
+	},
+	"skirts_boulder_street": {
+		"pivot": [
+			0,
+			1.6,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "skirts_boulder_street__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					1.38,
+					-0.0
+				],
+				"size": [
+					6.86,
+					0.04,
+					6.2
+				],
+				"triangles": 24
+			},
+			{
+				"mesh": "skirts_boulder_street__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					2.445,
+					-0.0
+				],
+				"size": [
+					6.95992,
+					2.29,
+					15.27973
+				],
+				"triangles": 1176
+			}
+		]
+	},
+	"skirts_solvane_sport": {
+		"pivot": [
+			0,
+			0.7,
+			-0.2
+		],
+		"meshes": [
+			{
+				"mesh": "skirts_solvane_sport__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					0.775,
+					-0.18
+				],
+				"size": [
+					6.15176,
+					0.65,
+					6.48
+				],
+				"triangles": 128
+			},
+			{
+				"mesh": "skirts_solvane_sport__Paint",
+				"material": "Paint",
+				"center": [
+					-9e-05,
+					0.73455,
+					-0.1982
+				],
+				"size": [
+					5.9662,
+					0.37089,
+					6.53487
+				],
+				"triangles": 502
+			},
+			{
+				"mesh": "skirts_solvane_sport__Trim",
+				"material": "Trim",
+				"center": [
+					-9e-05,
+					0.73455,
+					-0.1982
+				],
+				"size": [
+					5.9662,
+					0.37089,
+					6.53487
+				],
+				"triangles": 134
+			}
+		]
+	},
+	"skirts_solvane_stock": {
+		"pivot": [
+			0,
+			0.7,
+			-0.2
+		],
+		"meshes": [
+			{
+				"mesh": "skirts_solvane_stock__Paint",
+				"material": "Paint",
+				"center": [
+					-9e-05,
+					0.73455,
+					-0.1982
+				],
+				"size": [
+					5.9662,
+					0.37089,
+					6.53487
+				],
+				"triangles": 502
+			},
+			{
+				"mesh": "skirts_solvane_stock__Trim",
+				"material": "Trim",
+				"center": [
+					-9e-05,
+					0.71,
+					-0.1982
+				],
+				"size": [
+					5.9662,
+					0.42,
+					6.53487
+				],
+				"triangles": 238
+			}
+		]
+	},
+	"skirts_solvane_track": {
+		"pivot": [
+			0,
+			0.7,
+			-0.2
+		],
+		"meshes": [
+			{
+				"mesh": "skirts_solvane_track__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					0.65,
+					-0.21
+				],
+				"size": [
+					6.47176,
+					0.5,
+					6.42
+				],
+				"triangles": 176
+			},
+			{
+				"mesh": "skirts_solvane_track__Paint",
+				"material": "Paint",
+				"center": [
+					-9e-05,
+					0.73455,
+					-0.1982
+				],
+				"size": [
+					5.9662,
+					0.37089,
+					6.53487
+				],
+				"triangles": 502
+			},
+			{
+				"mesh": "skirts_solvane_track__Trim",
+				"material": "Trim",
+				"center": [
+					-9e-05,
+					0.73455,
+					-0.1982
+				],
+				"size": [
+					5.9662,
+					0.37089,
+					6.53487
+				],
+				"triangles": 134
+			}
+		]
+	},
+	"skirts_solvane_wide": {
+		"pivot": [
+			0,
+			0.7,
+			-0.2
+		],
+		"meshes": [
+			{
+				"mesh": "skirts_solvane_wide__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					0.52963,
+					-0.21
+				],
+				"size": [
+					6.39176,
+					0.21925,
+					6.42
+				],
+				"triangles": 104
+			},
+			{
+				"mesh": "skirts_solvane_wide__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					2.01418,
+					-0.2
+				],
+				"size": [
+					6.86889,
+					1.43226,
+					12.659
+				],
+				"triangles": 560
+			},
+			{
+				"mesh": "skirts_solvane_wide__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					1.67455,
+					-0.2
+				],
+				"size": [
+					7.2507,
+					2.25089,
+					12.78994
+				],
+				"triangles": 1590
+			},
+			{
+				"mesh": "skirts_solvane_wide__Trim",
+				"material": "Trim",
+				"center": [
+					-9e-05,
+					0.73455,
+					-0.1982
+				],
+				"size": [
+					5.9662,
+					0.37089,
+					6.53487
+				],
+				"triangles": 134
+			}
+		]
+	},
+	"spoiler_solvane_arc": {
+		"pivot": [
+			0,
+			3.1,
+			7.05
+		],
+		"meshes": [
+			{
+				"mesh": "spoiler_solvane_arc__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					3.09971,
+					7.1506
+				],
+				"size": [
+					4.8,
+					0.54509,
+					1.57253
+				],
+				"triangles": 410
+			}
+		]
+	},
+	"spoiler_solvane_stock": {
+		"pivot": [
+			0,
+			3.1,
+			7.05
+		],
+		"meshes": [
+			{
+				"mesh": "spoiler_solvane_stock__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					2.97335,
+					7.37956
+				],
+				"size": [
+					4.6,
+					0.24681,
+					1.11461
+				],
+				"triangles": 410
+			}
+		]
+	},
+	"spoiler_solvane_twin": {
+		"pivot": [
+			0,
+			3.1,
+			7.05
+		],
+		"meshes": [
+			{
+				"mesh": "spoiler_solvane_twin__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					3.73389,
+					6.925
+				],
+				"size": [
+					2.96,
+					1.49682,
+					1.15
+				],
+				"triangles": 296
+			},
+			{
+				"mesh": "spoiler_solvane_twin__Carbon",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					4.47364,
+					7.52867
+				],
+				"size": [
+					5.9,
+					0.51082,
+					1.15735
+				],
+				"triangles": 532
+			},
+			{
+				"mesh": "spoiler_solvane_twin__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					4.39373,
+					7.50868
+				],
+				"size": [
+					5.98,
+					1.05254,
+					1.58264
+				],
+				"triangles": 216
+			}
+		]
+	},
+	"sports_coupe_01": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "sports_coupe_01__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					3.00882,
+					2.33468
+				],
+				"size": [
+					6.65715,
+					2.08763,
+					11.34936
+				],
+				"triangles": 660
+			},
+			{
+				"mesh": "sports_coupe_01__Glass",
+				"material": "Glass",
+				"center": [
+					0.0,
+					3.16041,
+					0.21268
+				],
+				"size": [
+					6.2,
+					2.27573,
+					15.41964
+				],
+				"triangles": 3550
+			},
+			{
+				"mesh": "sports_coupe_01__Headlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					2.23542,
+					-6.61197
+				],
+				"size": [
+					5.81984,
+					0.34084,
+					1.62394
+				],
+				"triangles": 644
+			},
+			{
+				"mesh": "sports_coupe_01__Indicator",
+				"material": "Indicator",
+				"center": [
+					0.0,
+					3.285,
+					-1.5068
+				],
+				"size": [
+					6.74432,
+					0.03,
+					0.15924
+				],
+				"triangles": 24
+			},
+			{
+				"mesh": "sports_coupe_01__Leather",
+				"material": "Leather",
+				"center": [
+					0.0,
+					2.278,
+					0.976
+				],
+				"size": [
+					3.08,
+					1.816,
+					1.492
+				],
+				"triangles": 304
+			},
+			{
+				"mesh": "sports_coupe_01__Paint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					2.36881,
+					0.20554
+				],
+				"size": [
+					6.76247,
+					3.73751,
+					15.55594
+				],
+				"triangles": 6054
+			},
+			{
+				"mesh": "sports_coupe_01__Taillight",
+				"material": "Taillight",
+				"center": [
+					0.0,
+					2.5825,
+					6.86014
+				],
+				"size": [
+					6.1,
+					0.245,
+					2.12028
+				],
+				"triangles": 722
+			},
+			{
+				"mesh": "sports_coupe_01__Trim",
+				"material": "Trim",
+				"center": [
+					0.0,
+					2.29818,
+					0.20561
+				],
+				"size": [
+					6.72543,
+					3.63635,
+					15.55581
+				],
+				"triangles": 4251
+			},
+			{
+				"mesh": "sports_coupe_01__Window",
+				"material": "Window",
+				"center": [
+					-0.0,
+					3.57,
+					2.04522
+				],
+				"size": [
+					4.81859,
+					1.13999,
+					8.53071
+				],
+				"triangles": 1344
+			}
+		]
+	},
+	"wheels_beadlock_eight": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_beadlock_eight__Alloy",
+				"material": "Alloy",
+				"center": [
+					-0.0791,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.1582,
+					1.3786,
+					1.3786
+				],
+				"triangles": 192
+			},
+			{
+				"mesh": "wheels_beadlock_eight__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.19662,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.39324,
+					1.8768,
+					1.88484
+				],
+				"triangles": 1348
+			},
+			{
+				"mesh": "wheels_beadlock_eight__Brake",
+				"material": "Brake",
+				"center": [
+					0.16102,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.54805,
+					1.9323,
+					1.9323
+				],
+				"triangles": 500
+			},
+			{
+				"mesh": "wheels_beadlock_eight__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.2808,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.35821,
+					1.84985,
+					1.85772
+				],
+				"triangles": 468
+			},
+			{
+				"mesh": "wheels_beadlock_eight__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.0025,
+					0.0,
+					-0.0
+				],
+				"size": [
+					1.005,
+					3.09772,
+					3.09772
+				],
+				"triangles": 1860
+			}
+		]
+	},
+	"wheels_boulder_stock": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_boulder_stock__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0226,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.3616,
+					1.3786,
+					1.3786
+				],
+				"triangles": 420
+			},
+			{
+				"mesh": "wheels_boulder_stock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.20792,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.37064,
+					1.8768,
+					1.88484
+				],
+				"triangles": 1792
+			},
+			{
+				"mesh": "wheels_boulder_stock__Brake",
+				"material": "Brake",
+				"center": [
+					-0.02994,
+					0.5902,
+					-0.0
+				],
+				"size": [
+					0.16611,
+					0.29966,
+					0.63515
+				],
+				"triangles": 68
+			},
+			{
+				"mesh": "wheels_boulder_stock__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.0025,
+					0.0,
+					-0.0
+				],
+				"size": [
+					1.005,
+					3.09772,
+					3.09772
+				],
+				"triangles": 1860
+			}
+		]
+	},
+	"wheels_canyon_five": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_canyon_five__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.15085,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.61811,
+					1.84985,
+					1.85772
+				],
+				"triangles": 432
+			},
+			{
+				"mesh": "wheels_canyon_five__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.23447,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.40115,
+					1.9323,
+					1.9323
+				],
+				"triangles": 660
+			},
+			{
+				"mesh": "wheels_canyon_five__Brake",
+				"material": "Brake",
+				"center": [
+					-0.02994,
+					0.5902,
+					-0.0
+				],
+				"size": [
+					0.16611,
+					0.29966,
+					0.63515
+				],
+				"triangles": 68
+			},
+			{
+				"mesh": "wheels_canyon_five__Bronze",
+				"material": "Bronze",
+				"center": [
+					0.16272,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.46104,
+					1.8768,
+					1.88484
+				],
+				"triangles": 1110
+			},
+			{
+				"mesh": "wheels_canyon_five__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.0025,
+					0.0,
+					-0.0
+				],
+				"size": [
+					1.005,
+					3.09772,
+					3.09772
+				],
+				"triangles": 1860
+			}
+		]
+	},
+	"wheels_deep_dish": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_deep_dish__Alloy",
+				"material": "Alloy",
+				"center": [
+					-0.07,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.14,
+					1.22,
+					1.22
+				],
+				"triangles": 192
+			},
+			{
+				"mesh": "wheels_deep_dish__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0634,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.07681,
+					1.57227,
+					1.58
+				],
+				"triangles": 924
+			},
+			{
+				"mesh": "wheels_deep_dish__Brake",
+				"material": "Brake",
+				"center": [
+					-0.0265,
+					0.5223,
+					-0.0
+				],
+				"size": [
+					0.147,
+					0.26518,
+					0.56208
+				],
+				"triangles": 68
+			},
+			{
+				"mesh": "wheels_deep_dish__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.1965,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.303,
+					1.668,
+					1.668
+				],
+				"triangles": 684
+			},
+			{
+				"mesh": "wheels_deep_dish__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.004,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.768,
+					2.2,
+					2.2
+				],
+				"triangles": 1440
+			}
+		]
+	},
+	"wheels_mesh_fourteen": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_mesh_fourteen__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.105,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.19,
+					1.56662,
+					1.58
+				],
+				"triangles": 1624
+			},
+			{
+				"mesh": "wheels_mesh_fourteen__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					-0.07,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.14,
+					1.22,
+					1.22
+				],
+				"triangles": 192
+			},
+			{
+				"mesh": "wheels_mesh_fourteen__Brake",
+				"material": "Brake",
+				"center": [
+					-0.0265,
+					0.5223,
+					-0.0
+				],
+				"size": [
+					0.147,
+					0.26518,
+					0.56208
+				],
+				"triangles": 68
+			},
+			{
+				"mesh": "wheels_mesh_fourteen__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.199,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.298,
+					1.668,
+					1.668
+				],
+				"triangles": 564
+			},
+			{
+				"mesh": "wheels_mesh_fourteen__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.004,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.768,
+					2.2,
+					2.2
+				],
+				"triangles": 1296
+			}
+		]
+	},
+	"wheels_monoblock": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_monoblock__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.219,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.258,
+					1.668,
+					1.668
+				],
+				"triangles": 1984
+			},
+			{
+				"mesh": "wheels_monoblock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.0725,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.425,
+					1.22,
+					1.22
+				],
+				"triangles": 288
+			},
+			{
+				"mesh": "wheels_monoblock__Brake",
+				"material": "Brake",
+				"center": [
+					-0.0265,
+					0.5223,
+					-0.0
+				],
+				"size": [
+					0.147,
+					0.26518,
+					0.56208
+				],
+				"triangles": 68
+			},
+			{
+				"mesh": "wheels_monoblock__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.004,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.768,
+					2.2,
+					2.2
+				],
+				"triangles": 1440
+			}
+		]
+	},
+	"wheels_rally_steel": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_rally_steel__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.22487,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.33674,
+					1.8768,
+					1.88484
+				],
+				"triangles": 1620
+			},
+			{
+				"mesh": "wheels_rally_steel__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					-0.0791,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.1582,
+					1.3786,
+					1.3786
+				],
+				"triangles": 192
+			},
+			{
+				"mesh": "wheels_rally_steel__Brake",
+				"material": "Brake",
+				"center": [
+					-0.02994,
+					0.5902,
+					-0.0
+				],
+				"size": [
+					0.16611,
+					0.29966,
+					0.63515
+				],
+				"triangles": 68
+			},
+			{
+				"mesh": "wheels_rally_steel__Chrome",
+				"material": "Chrome",
+				"center": [
+					0.14125,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.0791,
+					0.3934,
+					0.45426
+				],
+				"triangles": 228
+			},
+			{
+				"mesh": "wheels_rally_steel__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.0025,
+					0.0,
+					-0.0
+				],
+				"size": [
+					1.005,
+					3.09772,
+					3.09772
+				],
+				"triangles": 1860
+			}
+		]
+	},
+	"wheels_solvane_stock": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_solvane_stock__Alloy",
+				"material": "Alloy",
+				"center": [
+					0.0,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.28,
+					1.22,
+					1.22
+				],
+				"triangles": 396
+			},
+			{
+				"mesh": "wheels_solvane_stock__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.179,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.338,
+					1.6623,
+					1.668
+				],
+				"triangles": 1690
+			},
+			{
+				"mesh": "wheels_solvane_stock__Brake",
+				"material": "Brake",
+				"center": [
+					-0.0265,
+					0.5223,
+					-0.0
+				],
+				"size": [
+					0.147,
+					0.26518,
+					0.56208
+				],
+				"triangles": 68
+			},
+			{
+				"mesh": "wheels_solvane_stock__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.004,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.768,
+					2.19249,
+					2.2
+				],
+				"triangles": 1368
+			}
+		]
+	},
+	"wheels_split_seven": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_split_seven__Alloy",
+				"material": "Alloy",
+				"center": [
+					-0.07,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.14,
+					1.22,
+					1.22
+				],
+				"triangles": 192
+			},
+			{
+				"mesh": "wheels_split_seven__AlloyDark",
+				"material": "AlloyDark",
+				"center": [
+					0.065,
+					-0.01623,
+					-0.0
+				],
+				"size": [
+					0.07,
+					0.36123,
+					0.38536
+				],
+				"triangles": 204
+			},
+			{
+				"mesh": "wheels_split_seven__Brake",
+				"material": "Brake",
+				"center": [
+					-0.0265,
+					0.5223,
+					-0.0
+				],
+				"size": [
+					0.147,
+					0.26518,
+					0.56208
+				],
+				"triangles": 68
+			},
+			{
+				"mesh": "wheels_split_seven__Bronze",
+				"material": "Bronze",
+				"center": [
+					0.164,
+					0.0,
+					-0.00168
+				],
+				"size": [
+					0.368,
+					1.66632,
+					1.66464
+				],
+				"triangles": 2044
+			},
+			{
+				"mesh": "wheels_split_seven__Rubber",
+				"material": "Rubber",
+				"center": [
+					0.004,
+					0.0,
+					-0.00221
+				],
+				"size": [
+					0.768,
+					2.19778,
+					2.19557
+				],
+				"triangles": 1260
+			}
+		]
+	}
+}

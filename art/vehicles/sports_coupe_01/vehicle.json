@@ -1,27 +1,51 @@
 {
 	"id": "sports_coupe_01",
-	"state": "CONCEPT",
+	"state": "PUBLISHED",
 	"assetVersion": 1,
-	"provider": "manual",
-	"license": "",
+	"provider": "blender-script",
+	"license": "Original design, modelled in code for this project.",
 	"references": [
 		"Gemini_Generated_Image_r3cw7sr3cw7sr3cw (3).jpeg"
 	],
 	"source": {
-		"kind": "mesh",
-		"file": null
+		"kind": "script",
+		"module": "solvane",
+		"files": [
+			"art/models/solvane.py",
+			"art/models/more_wheels.py",
+			"art/bodywork.py",
+			"art/models/hoshi.py",
+			"art/kit.py"
+		]
 	},
-	"import": {
-		"noseAxis": "+Y",
-		"targetTriangles": null,
-		"materials": {}
-	},
+	"import": {},
 	"components": {},
 	"history": [
 		{
 			"state": "CONCEPT",
 			"date": "2026-12-14",
 			"note": "created"
+		},
+		{
+			"state": "GENERATED",
+			"date": "2026-12-15",
+			"note": "Modelled as a Blender script, with its kits and wheels"
+		},
+		{
+			"state": "REVIEW",
+			"date": "2026-12-15",
+			"note": "ready to look at"
+		},
+		{
+			"state": "APPROVED",
+			"date": "2026-12-15",
+			"note": "Owner approved the design from the renders"
+		},
+		{
+			"state": "PUBLISHED",
+			"date": "2026-12-15",
+			"note": "Meshes imported in Studio and their ids recorded"
 		}
-	]
+	],
+	"approvedFingerprint": "9019c0c29b66e6fe"
 }

@@ -11,6 +11,8 @@ Development foundation. Nothing in the game changed.
 - An [asset pipeline](ASSET_PIPELINE.md) that prepares, checks, renders and exports vehicles made by
   hand or by a generator, with a self test.
 - A manifest for each vehicle, with its source, license and production state.
+- Models of the Solvane GT and the Boulderjack 4x4, with 41 swappable parts and 9 new wheels. They are
+  approved and uploaded, but [not in the game yet](VEHICLE_ARCHITECTURE.md#cars-waiting-to-be-added).
 - A project audit, status page, art direction, vehicle asset specification and workflow guide.
 
 ### Changed
