@@ -1,0 +1,40 @@
+# ---- Generated build output (rebuild with blender/build.py) ----------------
+/exports/
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.blend
+*.blend1
+*.blend2
+# Hand-authored source .blend files belong in assets/source/ — un-ignore them
+# deliberately (git add -f) or set up Git LFS first (see CLAUDE.md).
+
+# ---- Renders / scratch -------------------------------------------------------
+/renders/
+/tmp/
+*.exr
+*.hdr
+# Small committed previews live in docs/previews/*.jpg — keep them < 200 KB.
+
+# ---- Roblox binaries (place files are large + binary) -----------------------
+*.rbxl
+*.rbxm
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+
+# ---- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# ---- OS / editors ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

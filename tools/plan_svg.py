@@ -1,0 +1,165 @@
+"""Render a dimensioned floor plan SVG from the plan (no Blender needed).
+
+  python tools/plan_svg.py            -> docs/plans/stage<N>_plan.svg
+
+Viewable on GitHub (including mobile). North / track side is at the top.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from garage_kit.config import LANE_COLORS, MATERIALS  # noqa: E402
+from garage_kit.stages import LATEST, build_plan  # noqa: E402
+
+KIND_FILL = {"lobby": "#2b2e33", "wing": "#33373d", "concourse": "#3b3f45", "exterior": "#1f2023"}
+OPENING_COLOR = {
+    "track_exit": "#ffc400", "bay_door": "#ff8a3d", "showroom": "#56ccf2", "walk_door": "#ffffff",
+    "entry": "#6fcf97", "window": "#9ad0ff", "storefront": "#9ad0ff",
+}
+
+
+def esc(t: str) -> str:
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def generate(stage: int = LATEST) -> str:
+    plan = build_plan(stage)
+    solids = plan.solid_boxes()
+    xs = [b.min[0] for b in solids] + [b.max[0] for b in solids]
+    ys = [b.min[1] for b in solids] + [b.max[1] for b in solids]
+    pad = 26
+    x0, x1 = min(xs) - pad, max(xs) + pad
+    y0, y1 = min(ys) - pad, max(ys) + pad + 10
+    W, H = x1 - x0, y1 - y0
+    Y = lambda y: y1 - y + y0  # noqa: E731  flip: north up (svg y grows down)
+    o: list[str] = []
+    a = o.append
+    a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:g} {y0:g} {W:g} {H:g}" '
+      f'width="{W * 4:g}" height="{H * 4:g}" font-family="Helvetica,Arial,sans-serif">')
+    a(f'<rect x="{x0:g}" y="{y0:g}" width="{W:g}" height="{H:g}" fill="#15161a"/>')
+
+    # grid every 24 studs
+    g = 24
+    gx = int(x0 // g) * g
+    while gx <= x1:
+        a(f'<line x1="{gx}" y1="{y0:g}" x2="{gx}" y2="{y1:g}" stroke="#23252b" stroke-width="0.3"/>')
+        gx += g
+    gy = int(y0 // g) * g
+    while gy <= y1:
+        a(f'<line x1="{x0:g}" y1="{Y(gy):g}" x2="{x1:g}" y2="{Y(gy):g}" stroke="#23252b" stroke-width="0.3"/>')
+        gy += g
+
+    # rooms
+    for r in plan.rooms:
+        rx0, ry0, rx1, ry1 = r.rect
+        lane = LANE_COLORS.get(r.id, "#888")
+        a(f'<rect x="{rx0:g}" y="{Y(ry1):g}" width="{rx1 - rx0:g}" height="{ry1 - ry0:g}" '
+          f'fill="{KIND_FILL[r.kind]}" stroke="{lane}" stroke-width="0.6" stroke-dasharray="3 2"/>')
+        cx, cy = r.center
+        words = r.name.replace(", ", ",|").replace(" & ", " &|").split("|")
+        lines = []
+        for wd in words:
+            if lines and len(lines[-1]) + len(wd) < 16:
+                lines[-1] += " " + wd.strip()
+            else:
+                lines.append(wd.strip())
+        fs = 4.2
+        top = Y(cy) - (len(lines) - 1) * fs * 0.6
+        if any(m.kind == "anchor" and abs(m.position[0] - cx) < 1 and abs(m.position[1] - cy) < 1
+               for m in plan.markers):
+            top -= 12
+        for i, ln in enumerate(lines):
+            a(f'<text x="{cx:g}" y="{top + i * fs * 1.2:g}" font-size="{fs}" fill="{lane}" '
+              f'text-anchor="middle" font-weight="bold">{esc(ln)}</text>')
+        sx, sy = r.size
+        hh = f", h {r.height:g}" if r.height else ""
+        a(f'<text x="{cx:g}" y="{top + len(lines) * fs * 1.2 + 1:g}" font-size="3" fill="#9aa0a6" '
+          f'text-anchor="middle">{sx:g} x {sy:g}{hh}</text>')
+
+    # slots + reserves
+    for m in plan.markers:
+        if m.kind in ("slot", "reserve"):
+            mx, my, _ = m.position
+            sx, sy, _ = m.size
+            col = "#6b7280" if m.kind == "slot" else "#bb6bd9"
+            a(f'<rect x="{mx - sx / 2:g}" y="{Y(my + sy / 2):g}" width="{sx:g}" height="{sy:g}" fill="none" '
+              f'stroke="{col}" stroke-width="0.4" stroke-dasharray="1.5 1.5"/>')
+        if m.kind == "reserve":
+            a(f'<text x="{m.position[0]:g}" y="{Y(m.position[1]) + 1:g}" font-size="3" fill="#bb6bd9" '
+              f'text-anchor="middle">{esc(m.name)} (deck +{dict(m.props).get("deck_height", "")})</text>')
+
+    # solids (floors excluded)
+    for b in solids:
+        if b.kind in ("floor", "pivot"):
+            continue
+        fill = MATERIALS[b.material]["plan"]
+        if b.kind == "wall_piece":
+            fill = "#d7d9dd"
+        elif b.kind == "column":
+            fill = "#000"
+        elif b.kind == "truss_placeholder":
+            a(f'<line x1="{b.min[0]:g}" y1="{Y(b.center[1]):g}" x2="{b.max[0]:g}" y2="{Y(b.center[1]):g}" '
+              f'stroke="#555b66" stroke-width="0.4" stroke-dasharray="4 2"/>')
+            continue
+        a(f'<rect x="{b.min[0]:g}" y="{Y(b.max[1]):g}" width="{b.size[0]:g}" height="{b.size[1]:g}" fill="{fill}"/>')
+
+    # openings (over walls)
+    for wl in plan.walls:
+        for op in wl.spec.openings:
+            u0, u1 = op.at - op.width / 2, op.at + op.width / 2
+            col = OPENING_COLOR.get(op.kind, "#fff")
+            if wl.axis == "x":
+                a(f'<rect x="{u0:g}" y="{Y(wl.c + wl.t / 2):g}" width="{op.width:g}" height="{wl.t:g}" fill="{col}"/>')
+            else:
+                a(f'<rect x="{wl.c - wl.t / 2:g}" y="{Y(u1):g}" width="{wl.t:g}" height="{op.width:g}" fill="{col}"/>')
+
+    # anchors
+    for m in plan.markers:
+        if m.kind != "anchor":
+            continue
+        mx, my, _ = m.position
+        fx, fy, _ = m.forward
+        L = 10
+        a(f'<line x1="{mx:g}" y1="{Y(my):g}" x2="{mx + fx * L:g}" y2="{Y(my + fy * L):g}" stroke="#00ff8c" '
+          f'stroke-width="1"/>')
+        a(f'<circle cx="{mx:g}" cy="{Y(my):g}" r="1.6" fill="#00ff8c"/>')
+        a(f'<text x="{mx + 3:g}" y="{Y(my) + 5:g}" font-size="3" fill="#00ff8c">{esc(m.name)}</text>')
+
+    # axis ticks
+    for t in range(int(x0 // 48) * 48, int(x1) + 1, 48):
+        if x0 + 4 < t < x1 - 4:
+            a(f'<text x="{t}" y="{y1 - 3:g}" font-size="3" fill="#6b7280" text-anchor="middle">x {t}</text>')
+    for t in range(int(y0 // 48) * 48, int(y1) + 1, 48):
+        if y0 + 6 < Y(t) < y1 - 6:
+            a(f'<text x="{x0 + 2:g}" y="{Y(t) + 1:g}" font-size="3" fill="#6b7280">y {t}</text>')
+
+    # title + legend
+    a(f'<text x="{x0 + 4:g}" y="{y0 + 8:g}" font-size="6" fill="#e5e7eb" font-weight="bold">'
+      f'Motorsport Garage — Stage {plan.stage} plan (studs, north/track ↑)</text>')
+    lx, ly = x1 - 60, y0 + 5
+    for i, (k, c) in enumerate(OPENING_COLOR.items()):
+        a(f'<rect x="{lx:g}" y="{ly + i * 4:g}" width="5" height="2.4" fill="{c}"/>')
+        a(f'<text x="{lx + 7:g}" y="{ly + i * 4 + 2.2:g}" font-size="2.8" fill="#cbd5e1">{k}</text>')
+    a("</svg>")
+    return "\n".join(o) + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stage", type=int, default=LATEST)
+    args = ap.parse_args()
+    out = ROOT / "docs" / "plans" / f"stage{args.stage}_plan.svg"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(generate(args.stage))
+    print(f"wrote {out.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

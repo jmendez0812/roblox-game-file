@@ -1,0 +1,17 @@
+[project]
+name = "motorsport-garage"
+version = "0.1.0"
+description = "Staged Blender (bpy) generator + Roblox sync for a motorsport garage lobby"
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# Headless Blender as a Python module. The wheel is tied to one Python version
+# (bpy 5.3.x -> Python 3.13, bpy 4.2.x -> Python 3.11). Optional: you can use
+# a normal Blender install instead (see CLAUDE.md).
+blender = ["bpy==5.3.1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
