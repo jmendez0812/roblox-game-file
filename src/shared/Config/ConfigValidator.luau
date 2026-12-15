@@ -17,6 +17,8 @@ type Themes = { [string]: Types.ThemeDefinition }
 type Playtest = { unlockAllVehicles: boolean }
 type Driving = {
 	maxExitStepUp: number,
+	climbAssist: number,
+	climbAssistSpeed: number,
 	resetHoldBaseSeconds: number,
 	resetHoldPingMultiplier: number,
 	resetHoldMaxSeconds: number,
@@ -359,6 +361,8 @@ local function validateDriving(driving: Driving, report: (string) -> ())
 	end
 
 	check("maxExitStepUp", driving.maxExitStepUp, 0.5, 5)
+	check("climbAssist", driving.climbAssist, 0, 1)
+	check("climbAssistSpeed", driving.climbAssistSpeed, 5, 60)
 	check("resetHoldBaseSeconds", driving.resetHoldBaseSeconds, 0.1, 1)
 	check("resetHoldPingMultiplier", driving.resetHoldPingMultiplier, 1, 4)
 	check("resetHoldMaxSeconds", driving.resetHoldMaxSeconds, 1, 5)

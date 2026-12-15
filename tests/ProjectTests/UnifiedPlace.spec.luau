@@ -6,6 +6,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
+local DrivingConfig = require("../../src/shared/Config/DrivingConfig")
 local PlaceCheck = require("../../scripts/place/PlaceCheck")
 local TestKit = require("../TestKit")
 
@@ -51,6 +52,47 @@ return {
 				end),
 				"has nothing to stand on"
 			)
+		end,
+	},
+	{
+		name = "every prop that cars drive onto has a low deck",
+		run = function()
+			local place: any = roblox.deserializePlace(fs.readFile(PLACE_PATH))
+			local decks: { [string]: number } = {}
+			for _, item in place:FindFirstChild("Workspace").Garage:GetDescendants() do
+				local prop = item:GetAttribute("Prop")
+				if not item:IsA("Model") or not prop then
+					continue
+				end
+				local highest = item.WorldPivotData.Position.Y + DrivingConfig.driveOnHeight
+				for _, part in item:GetDescendants() do
+					if
+						part:IsA("BasePart")
+						and part.CanCollide
+						and part.CFrame.Position.Y + part.Size.Y / 2 <= highest
+					then
+						decks[prop] = (decks[prop] or 0) + 1
+					end
+				end
+			end
+			for _, prop in DrivingConfig.driveOnProps do
+				TestKit.isTrue((decks[prop] or 0) > 0, `{prop} has a deck to drive on`)
+			end
+		end,
+	},
+	{
+		name = "sign text is scaled to its board",
+		run = function()
+			local place: any = roblox.deserializePlace(fs.readFile(PLACE_PATH))
+			local count = 0
+			for _, item in place:FindFirstChild("Workspace").Garage:GetDescendants() do
+				if item:IsA("TextLabel") then
+					count += 1
+					-- Roblox ignores TextScaled when wrapping is off.
+					TestKit.isTrue(item.TextScaled and item.TextWrapped, `{item.Text} is scaled`)
+				end
+			end
+			TestKit.isTrue(count > 50, `found {count} sign texts`)
 		end,
 	},
 	{

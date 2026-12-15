@@ -10,6 +10,7 @@
 
 local Workspace = game:GetService("Workspace")
 
+local DrivingConfig = require("../Config/DrivingConfig")
 local ModelContract = require("../Vehicles/ModelContract")
 local Powertrain = require("./Powertrain")
 local SteeringModel = require("./SteeringModel")
@@ -183,6 +184,15 @@ function VehicleSimulator.new(
 
 		local isSpinning = isSliding and throttle > 0 and driveShare > 0 and brake == 0
 		turnWheel(wheel, forwardSpeed * (if isSpinning then WHEELSPIN else 1), isLocked, frame.dt)
+
+		local assist = Powertrain.climbAssist(
+			{ direction = direction, throttle = throttle, brake = brake },
+			-frame.gravity * forward.Y,
+			forwardSpeed,
+			DrivingConfig.climbAssist,
+			DrivingConfig.climbAssistSpeed
+		)
+		along += assist * share
 
 		local force = hit.Normal * load + forward * along + side * across
 		root:ApplyImpulseAtPosition(force * frame.dt, hit.Position)

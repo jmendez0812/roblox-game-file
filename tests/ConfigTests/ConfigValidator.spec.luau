@@ -70,10 +70,14 @@ return {
 		run = function()
 			local problems = problemsAfter(function(_, _, _, _, _, _, _, driving)
 				driving.movementSpeedFactor = 2
+				driving.climbAssist = 1.5
+				driving.climbAssistSpeed = 0
 				driving.maxVerticalSpeed = 0 / 0
 			end)
 			TestKit.hasMessage(problems, "driving.movementSpeedFactor")
 			TestKit.hasMessage(problems, "driving.maxVerticalSpeed")
+			TestKit.hasMessage(problems, "driving.climbAssist")
+			TestKit.hasMessage(problems, "driving.climbAssistSpeed")
 		end,
 	},
 	{

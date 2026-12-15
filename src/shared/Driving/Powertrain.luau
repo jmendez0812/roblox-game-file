@@ -159,6 +159,22 @@ function Powertrain.step(
 	return drive * direction - slowing
 end
 
+-- Extra acceleration along the nose that helps a slow car up a steep ramp. `slopePull` is gravity's
+-- acceleration along the nose, so it is negative when the car points uphill.
+function Powertrain.climbAssist(
+	pedals: Pedals,
+	slopePull: number,
+	speed: number,
+	share: number,
+	fadeSpeed: number
+): number
+	if slopePull * pedals.direction >= 0 then
+		return 0
+	end
+	local fade = math.clamp(1 - math.abs(speed) / fadeSpeed, 0, 1)
+	return -slopePull * share * pedals.throttle * fade
+end
+
 -- What the dashboard shows.
 function Powertrain.label(pedals: Pedals, speed: number, handbrake: boolean): string
 	if math.abs(speed) < HOLD_SPEED and pedals.throttle == 0 then
