@@ -90,6 +90,18 @@ def realize_plan(plan: Plan, factory_reset: bool = True) -> dict[str, list[bpy.t
         obj["gk_thickness"] = w.t
         add(w.spec.group, obj)
 
+    for a in plan.assemblies:
+        coll = scene.collection(a.group)
+        origin = a.origin_point()
+        faces = [f for part in a.parts for f in part.faces(skip_bottom=a.skip_bottom)]
+        me = mesh_from_quads(a.name, faces, origin)
+        props = _props(a.stage, a.kind, a.material, a.collide)
+        props["gk_collision"] = a.collision_hint()
+        obj = make_object(a.name, me, origin, coll, materials.get(a.material), props)
+        for k, v in a.props:
+            obj[f"gk_{k}"] = v
+        add(a.group, obj)
+
     for m in plan.markers:
         coll = scene.collection(m.group)
         add(m.group, _empty_for(m, coll))

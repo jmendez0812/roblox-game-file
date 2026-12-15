@@ -14,10 +14,36 @@ def _look_at(obj, target) -> None:
     obj.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
 
+VIEWS = ("iso", "top", "cutaway", "interior")
+# Groups hidden per view so the floor plan reads: cutaway drops the roof
+# cladding; top also drops the trusses/purlins.
+HIDDEN_GROUPS = {"top": ("S2_Roof", "S2_Structure"), "cutaway": ("S2_Roof",)}
+
+
+def _hide_groups(groups) -> list:
+    changed = []
+    for g in groups:
+        coll = bpy.data.collections.get(g)
+        if coll is None:
+            continue
+        for o in coll.all_objects:
+            if not o.hide_render:
+                o.hide_render = True
+                changed.append(o)
+    return changed
+
+
 def render_preview(path: Path, view: str = "iso", samples: int = 24) -> Path:
-    """Writes a JPEG (small enough to commit) of the current scene."""
+    """Writes a JPEG (small enough to commit) of the current scene.
+
+    Views: iso (exterior from the south-east), top (orthographic plan, roof
+    and trusses hidden), cutaway (iso with the roof hidden), interior (from the
+    mezzanine looking north toward the track exits)."""
+    if view not in VIEWS:
+        raise ValueError(f"unknown view {view!r}; choose from {VIEWS}")
     scn = bpy.context.scene
     tmp = []
+    unhide = _hide_groups(HIDDEN_GROUPS.get(view, ()))
 
     cam_data = bpy.data.cameras.new("PREVIEW_Cam")
     cam = bpy.data.objects.new("PREVIEW_Cam", cam_data)
@@ -29,7 +55,12 @@ def render_preview(path: Path, view: str = "iso", samples: int = 24) -> Path:
         cam.location = (0, 4, 400)
         cam.rotation_euler = (0, 0, 0)
         res = (1200, 1200)
-    else:  # iso-ish from the south-east, like the reference renders
+    elif view == "interior":
+        cam_data.lens = 18
+        cam.location = (-30, -88, 25)
+        _look_at(cam, (8, 40, 12))
+        res = (1600, 900)
+    else:  # iso / cutaway: iso-ish from the south-east, like the reference renders
         cam_data.lens = 32
         cam.location = (250, -330, 250)
         _look_at(cam, (0, 6, -10))
@@ -54,7 +85,7 @@ def render_preview(path: Path, view: str = "iso", samples: int = 24) -> Path:
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if bg is not None:
         bg.inputs["Color"].default_value = (0.03, 0.035, 0.04, 1.0)
-        bg.inputs["Strength"].default_value = 1.2
+        bg.inputs["Strength"].default_value = 3.0 if view == "interior" else 1.2
     scn.world = world
 
     scn.render.engine = "CYCLES"
@@ -76,4 +107,6 @@ def render_preview(path: Path, view: str = "iso", samples: int = 24) -> Path:
 
     for o in tmp:
         bpy.data.objects.remove(o, do_unlink=True)
+    for o in unhide:
+        o.hide_render = False
     return path

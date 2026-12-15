@@ -16,6 +16,13 @@
 		replace: boolean?     -- destroy an existing model with the same name (default true)
 		markers: boolean?     -- add ANC_* anchor parts (default true)
 		openings: boolean?    -- add OPN_* opening marker parts (default false)
+		detail: boolean?      -- Stage 2+ assemblies from GarageDetail (default true)
+		roof: boolean?        -- include the S2_Roof group (default true; false = see inside from above)
+		skipGroups: { string }? -- extra group (folder) names to leave out, e.g. { "S2_Lights" }
+
+	Stage 2+ assemblies become a Model per assembly (Parts + WedgeParts) inside
+	their group folder; parts flagged approx are best-fit boxes of mitred/curved
+	shapes (the imported .glb has the exact geometry).
 ]]
 
 local Layout = require(script.Parent.GarageLayout)
@@ -29,6 +36,9 @@ export type Options = {
 	replace: boolean?,
 	markers: boolean?,
 	openings: boolean?,
+	detail: boolean?,
+	roof: boolean?,
+	skipGroups: { string }?,
 }
 
 local function v3(t: { number }): Vector3
@@ -37,6 +47,13 @@ end
 
 local function rgb(t: { number }): Color3
 	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+local function applyMaterial(p: BasePart, slot: string)
+	local mat = Layout.materials[slot]
+	p.Material = (Enum.Material :: any)[mat.material]
+	p.Color = rgb(mat.color)
+	p.Transparency = mat.transparency or 0
 end
 
 local function markerPart(name: string, cf: CFrame, size: Vector3, color: Color3, parent: Instance): Part
@@ -106,6 +123,46 @@ function GarageBlockout.build(options: Options?): Model
 			p.CanTouch = false
 		end
 		p.Parent = folder(b.group)
+	end
+
+	if opts.detail ~= false then
+		local Detail = require(script.Parent.GarageDetail)
+		local skip: { [string]: boolean } = {}
+		if opts.roof == false then
+			skip.S2_Roof = true
+		end
+		for _, g in opts.skipGroups or {} do
+			skip[g] = true
+		end
+		for _, a in Detail.assemblies do
+			if skip[a.group] then
+				continue
+			end
+			local m = Instance.new("Model")
+			m.Name = a.name
+			m:SetAttribute("Kind", a.kind)
+			m:SetAttribute("MaterialSlot", a.material)
+			for i, q in a.parts do
+				local p: BasePart = if q[1] == "W" then Instance.new("WedgePart") else Instance.new("Part")
+				p.Name = a.name .. "_" .. tostring(i)
+				p.Anchored = true
+				p.Size = Vector3.new(q[5], q[6], q[7])
+				local pos = Vector3.new(q[2], q[3], q[4])
+				if q[8] ~= nil and typeof(q[8]) == "number" then
+					p.CFrame = origin * CFrame.fromMatrix(pos, Vector3.new(q[8], q[9], q[10]), Vector3.new(q[11], q[12], q[13]))
+				else
+					p.CFrame = origin * CFrame.new(pos)
+				end
+				applyMaterial(p, a.material)
+				p.CanCollide = a.collide
+				p.CanTouch = a.collide
+				p.CastShadow = a.kind ~= "floor_marking" and a.kind ~= "light_diffuser"
+				p.TopSurface = Enum.SurfaceType.Smooth
+				p.BottomSurface = Enum.SurfaceType.Smooth
+				p.Parent = m
+			end
+			m.Parent = folder(a.group)
+		end
 	end
 
 	if opts.markers ~= false then

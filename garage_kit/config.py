@@ -56,6 +56,22 @@ MATERIALS: dict[str, dict] = {
     "M_Steel_Dark":        dict(roblox="Metal", rgb=(38, 40, 44), roughness=0.4, metallic=0.9, plan="#0d0e10"),
     "M_Marker_Track":      dict(roblox="Neon", rgb=(255, 196, 0), roughness=0.5, metallic=0.0, plan="#ffc400"),
     "M_Marker_Pivot":      dict(roblox="Neon", rgb=(0, 255, 140), roughness=0.5, metallic=0.0, plan="#00ff8c"),
+    # ---- Stage 2 ---------------------------------------------------------
+    # transparency: Roblox Part.Transparency / Blender alpha. emission: Blender strength.
+    "M_Steel_Galvanized":  dict(roblox="Metal", rgb=(132, 137, 143), roughness=0.45, metallic=0.8, plan="#848990"),
+    "M_Steel_Plate":       dict(roblox="DiamondPlate", rgb=(74, 77, 82), roughness=0.5, metallic=0.7, plan="#4a4d52"),
+    "M_Roof_Metal":        dict(roblox="CorrugatedSteel", rgb=(50, 53, 58), roughness=0.55, metallic=0.6, plan="#32353a"),
+    "M_Glass":             dict(roblox="Glass", rgb=(165, 200, 222), roughness=0.05, metallic=0.0, plan="#9ad0ff",
+                                transparency=0.65),
+    "M_Light_Emissive":    dict(roblox="Neon", rgb=(236, 244, 255), roughness=0.3, metallic=0.0, plan="#eef4ff",
+                                emission=12.0),
+    "M_Paint_White":       dict(roblox="SmoothPlastic", rgb=(224, 224, 224), roughness=0.5, metallic=0.0, plan="#e0e0e0"),
+    "M_Paint_Yellow":      dict(roblox="SmoothPlastic", rgb=(242, 201, 76), roughness=0.5, metallic=0.0, plan="#f2c94c"),
+    "M_Paint_Black":       dict(roblox="SmoothPlastic", rgb=(20, 20, 22), roughness=0.5, metallic=0.0, plan="#141416"),
+    "M_Paint_Blue":        dict(roblox="SmoothPlastic", rgb=(47, 128, 237), roughness=0.5, metallic=0.0, plan="#2f80ed"),
+    "M_Paint_Purple":      dict(roblox="SmoothPlastic", rgb=(155, 81, 224), roughness=0.5, metallic=0.0, plan="#9b51e0"),
+    "M_Paint_Green":       dict(roblox="SmoothPlastic", rgb=(39, 174, 96), roughness=0.5, metallic=0.0, plan="#27ae60"),
+    "M_Paint_Red":         dict(roblox="SmoothPlastic", rgb=(235, 87, 87), roughness=0.5, metallic=0.0, plan="#eb5757"),
 }
 
 # Colour-coded guide lanes (used by Stage 2 floor markings; listed now so the
@@ -70,6 +86,17 @@ LANE_COLORS: dict[str, str] = {
     "TrackLink": "#ffc400",  # amber
 }
 
+# Floor-paint material per lane (Stage 2 LNE_* objects). Colours match LANE_COLORS.
+LANE_MATERIALS: dict[str, str] = {
+    "Wheels": "M_Paint_Blue",
+    "Paint": "M_Paint_Yellow",
+    "Engine": "M_Paint_Purple",
+    "Aero": "M_Paint_Green",
+    "Exhaust": "M_Paint_Red",
+    "Concourse": "M_Paint_White",
+    "TrackLink": "M_Marker_Track",
+}
+
 # --------------------------------------------------------------------------
 # Collections / groups. Every generated object belongs to exactly one.
 # Stage prefix keeps later stages from colliding (S2_Glass, S3_Props_...).
@@ -81,6 +108,17 @@ GROUPS = {
     "structure": "S1_Structure",
     "track":     "S1_TrackLink",
     "markers":   "S1_Markers",   # empties only — never exported as meshes
+}
+GROUPS_S2 = {
+    "roof":      "S2_Roof",          # lobby pitched roof + skylights + wing flat roofs (hide for top-down shots)
+    "structure": "S2_Structure",     # steel trusses + purlins (replace S1 TRS_BearingLine placeholders)
+    "lights":    "S2_Lights",        # hex + linear fixtures: *_Frame (steel) / *_Diffuser (Neon)
+    "glazing":   "S2_Glazing",       # window/storefront/entry frames + glass, paint booth shell
+    "doors":     "S2_Doors",         # roll-up door guides + coil housings
+    "curtains":  "S2_DoorCurtains",  # roll-up door curtains (separate so they can be scripted)
+    "mezz":      "S2_Mezzanine",     # deck, catwalk, stairs, railings
+    "floor":     "S2_FloorMarkings", # lanes, hazard stripes, slot outlines, arrows (decals, no collision)
+    "markers":   "S2_Markers",       # empties only (e.g. RES_PaintBooth for Stage 3)
 }
 EXPORT_GROUPS_STAGE1 = ["S1_Root", "S1_Floors", "S1_Walls", "S1_Structure", "S1_TrackLink"]
 

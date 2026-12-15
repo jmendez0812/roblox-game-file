@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from garage_kit.config import LANE_COLORS, MATERIALS  # noqa: E402
+from garage_kit.geom import convex_hull  # noqa: E402
 from garage_kit.stages import LATEST, build_plan  # noqa: E402
 
 KIND_FILL = {"lobby": "#2b2e33", "wing": "#33373d", "concourse": "#3b3f45", "exterior": "#1f2023"}
@@ -26,6 +27,35 @@ OPENING_COLOR = {
 
 def esc(t: str) -> str:
     return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+# Stage 2+ layers: (assembly kinds, style). Drawn as top-view footprints.
+FLOOR_KINDS = {"floor_marking"}
+UPPER_LAYERS = [
+    ({"deck", "stair"}, 'fill="#bb6bd9" fill-opacity="0.45" stroke="#d9a3ee" stroke-width="0.15"'),
+    ({"mezz_structure"}, 'fill="#7a4d8f"'),
+    ({"railing"}, 'fill="#f0d0ff"'),
+    ({"glazing_frame", "booth_frame"}, 'fill="#cfd8e3"'),
+    ({"glass"}, 'fill="#9ad0ff" fill-opacity="0.8"'),
+    ({"door_frame"}, 'fill="#ff8a3d"'),
+    ({"door_curtain"}, 'fill="#ffb27a"'),
+]
+CEILING_LAYERS = [
+    ({"truss"}, 'fill="none" stroke="#555b66" stroke-width="0.3" stroke-dasharray="4 2"'),
+    ({"light_frame"}, 'fill="#e8f4ff" fill-opacity="0.35"'),
+]
+
+
+def _footprints(plan, kinds):
+    for a in plan.assemblies:
+        if a.kind in kinds:
+            for p in a.parts:
+                yield a, convex_hull([(v[0], v[1]) for v in p.vertices()])
+
+
+def _poly(pts, Y, style) -> str:
+    d = " ".join(f"{x:.2f},{Y(y):.2f}" for x, y in pts)
+    return f'<polygon points="{d}" {style}/>'
 
 
 def generate(stage: int = LATEST) -> str:
@@ -82,6 +112,10 @@ def generate(stage: int = LATEST) -> str:
         a(f'<text x="{cx:g}" y="{top + len(lines) * fs * 1.2 + 1:g}" font-size="3" fill="#9aa0a6" '
           f'text-anchor="middle">{sx:g} x {sy:g}{hh}</text>')
 
+    # stage 2+: floor paint (lanes, hazards, slot lines, arrows)
+    for asmb, hull in _footprints(plan, FLOOR_KINDS):
+        a(_poly(hull, Y, f'fill="{MATERIALS[asmb.material]["plan"]}"'))
+
     # slots + reserves
     for m in plan.markers:
         if m.kind in ("slot", "reserve"):
@@ -91,8 +125,10 @@ def generate(stage: int = LATEST) -> str:
             a(f'<rect x="{mx - sx / 2:g}" y="{Y(my + sy / 2):g}" width="{sx:g}" height="{sy:g}" fill="none" '
               f'stroke="{col}" stroke-width="0.4" stroke-dasharray="1.5 1.5"/>')
         if m.kind == "reserve":
+            dh = dict(m.props).get("deck_height")
+            deck = f" (deck +{dh})" if dh else ""
             a(f'<text x="{m.position[0]:g}" y="{Y(m.position[1]) + 1:g}" font-size="3" fill="#bb6bd9" '
-              f'text-anchor="middle">{esc(m.name)} (deck +{dict(m.props).get("deck_height", "")})</text>')
+              f'text-anchor="middle">{esc(m.name)}{deck}</text>')
 
     # solids (floors excluded)
     for b in solids:
@@ -118,6 +154,11 @@ def generate(stage: int = LATEST) -> str:
                 a(f'<rect x="{u0:g}" y="{Y(wl.c + wl.t / 2):g}" width="{op.width:g}" height="{wl.t:g}" fill="{col}"/>')
             else:
                 a(f'<rect x="{wl.c - wl.t / 2:g}" y="{Y(u1):g}" width="{wl.t:g}" height="{op.width:g}" fill="{col}"/>')
+
+    # stage 2+: ceiling (trusses, lights) faint, then mezzanine/glass/doors on top
+    for kinds, style in CEILING_LAYERS + UPPER_LAYERS:
+        for asmb, hull in _footprints(plan, kinds):
+            a(_poly(hull, Y, style))
 
     # anchors
     for m in plan.markers:
@@ -146,18 +187,32 @@ def generate(stage: int = LATEST) -> str:
     for i, (k, c) in enumerate(OPENING_COLOR.items()):
         a(f'<rect x="{lx:g}" y="{ly + i * 4:g}" width="5" height="2.4" fill="{c}"/>')
         a(f'<text x="{lx + 7:g}" y="{ly + i * 4 + 2.2:g}" font-size="2.8" fill="#cbd5e1">{k}</text>')
+    lanes = [x for x in plan.assemblies if x.name.startswith("LNE_")]
+    if lanes:
+        lx, ly = x0 + 4, y0 + 22
+        a(f'<text x="{lx:g}" y="{ly - 2:g}" font-size="3" fill="#e5e7eb" font-weight="bold">Lanes</text>')
+        for i, ln in enumerate(lanes):
+            col = MATERIALS[ln.material]["plan"]
+            a(f'<rect x="{lx:g}" y="{ly + i * 4:g}" width="5" height="2.4" fill="{col}"/>')
+            a(f'<text x="{lx + 7:g}" y="{ly + i * 4 + 2.2:g}" font-size="2.8" fill="#cbd5e1">'
+              f'{esc(dict(ln.props)["name"])}</text>')
+        a(f'<text x="{x0 + 4:g}" y="{y0 + 13:g}" font-size="2.8" fill="#d9a3ee">purple = mezzanine +18 / '
+          f'catwalk / stair · orange = roll-up doors · light blue = glass · faint = trusses &amp; lights '
+          f'(roof not drawn)</text>')
     a("</svg>")
     return "\n".join(o) + "\n"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", type=int, default=LATEST)
+    ap.add_argument("--stage", type=int, default=None, help="one stage (default: every implemented stage)")
     args = ap.parse_args()
-    out = ROOT / "docs" / "plans" / f"stage{args.stage}_plan.svg"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(generate(args.stage))
-    print(f"wrote {out.relative_to(ROOT)}")
+    from garage_kit.stages import STAGES
+    for n in ([args.stage] if args.stage else sorted(STAGES)):
+        out = ROOT / "docs" / "plans" / f"stage{n}_plan.svg"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(generate(n))
+        print(f"wrote {out.relative_to(ROOT)}")
     return 0
 
 

@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .geom import Prism
+
 Vec2 = tuple[float, float]
 Vec3 = tuple[float, float, float]
 
@@ -106,6 +108,54 @@ class Marker:
     group: str = "S1_Markers"
 
 
+@dataclass(frozen=True)
+class Assembly:
+    """One exported mesh object (Stage 2+): several convex prisms sharing ONE
+    material slot (a Roblox MeshPart has one material, so emissive diffusers,
+    glass and frames are separate assemblies).
+
+    origin: where the Blender object origin goes, from the assembly's AABB:
+    base (bottom-centre), top (top-centre) or center.
+    skip_bottom: don't build downward faces (floor markings, things on the floor).
+    """
+    name: str
+    group: str
+    material: str
+    parts: tuple[Prism, ...]
+    kind: str = ""
+    collide: bool = True
+    origin: str = "base"
+    skip_bottom: bool = False
+    stage: int = 2
+    props: tuple[tuple[str, str], ...] = ()
+
+    def aabb(self) -> tuple[Vec3, Vec3]:
+        boxes = [p.aabb() for p in self.parts]
+        return (tuple(min(b[0][i] for b in boxes) for i in range(3)),  # type: ignore[return-value]
+                tuple(max(b[1][i] for b in boxes) for i in range(3)))
+
+    def origin_point(self) -> Vec3:
+        mn, mx = self.aabb()
+        c = tuple((a + b) / 2 for a, b in zip(mn, mx))
+        if self.origin == "base":
+            return (c[0], c[1], mn[2])
+        if self.origin == "top":
+            return (c[0], c[1], mx[2])
+        return c  # type: ignore[return-value]
+
+    def collision_hint(self) -> str:
+        """Roblox CollisionFidelity hint: Box only for a single box, Hull for a
+        single convex part, PreciseConvexDecomposition for multi-part meshes."""
+        if not self.collide:
+            return "None"
+        if len(self.parts) == 1:
+            return "Box" if self.parts[0].is_axis_box() else "Hull"
+        return "Precise"
+
+    def tri_count(self) -> int:
+        return sum(p.tri_count(self.skip_bottom) for p in self.parts)
+
+
 @dataclass
 class Plan:
     stage: int
@@ -113,17 +163,39 @@ class Plan:
     walls: list = field(default_factory=list)        # list[walls.ResolvedWall]
     boxes: list[Box] = field(default_factory=list)
     markers: list[Marker] = field(default_factory=list)
+    assemblies: list[Assembly] = field(default_factory=list)
+    # names of earlier-stage boxes/assemblies/markers this stage replaces
+    # (e.g. Stage 2 trusses replace the Stage 1 TRS_BearingLine placeholders)
+    replaces: list[str] = field(default_factory=list)
 
     def extend(self, other: "Plan") -> None:
+        if other.replaces:
+            drop = set(other.replaces)
+            missing = drop - {b.name for b in self.boxes} - {a.name for a in self.assemblies} \
+                - {m.name for m in self.markers}
+            if missing:
+                raise ValueError(f"Stage {other.stage} replaces unknown objects: {sorted(missing)}")
+            self.boxes = [b for b in self.boxes if b.name not in drop]
+            self.assemblies = [a for a in self.assemblies if a.name not in drop]
+            self.markers = [m for m in self.markers if m.name not in drop]
         self.stage = max(self.stage, other.stage)
         self.rooms += other.rooms
         self.walls += other.walls
         self.boxes += other.boxes
         self.markers += other.markers
+        self.assemblies += other.assemblies
 
     def solid_boxes(self) -> list[Box]:
-        """Every solid as an axis-aligned box: explicit boxes + wall pieces."""
+        """Every Stage-1-style solid as an axis-aligned box: explicit boxes + wall pieces."""
         out = list(self.boxes)
         for w in self.walls:
             out += w.piece_boxes()
+        return out
+
+    def solids(self) -> list[tuple[str, str, Prism]]:
+        """Every solid as (name, kind, prism): boxes, wall pieces and assembly parts."""
+        out = [(b.name, b.kind, Prism.box(b.min, b.max)) for b in self.solid_boxes()]
+        for a in self.assemblies:
+            for i, p in enumerate(a.parts):
+                out.append((f"{a.name}[{i}]", a.kind, p))
         return out
