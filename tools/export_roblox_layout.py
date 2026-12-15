@@ -10,7 +10,11 @@
                                        (loaded by GarageBlockout when detail ~= false)
   roblox/src/shared/GarageProps.luau   Stage 3+ prop definitions (one Part list per
                                        shared mesh, in the prop's LOCAL frame); instances
-                                       + proxy boxes live in GarageLayout.props
+                                       + proxy boxes live in GarageLayout.props;
+                                       Stage 4 collision proxies in Props.collision
+  roblox/src/shared/GarageMeshMap.luau Stage 4: exported mesh object name -> material slot +
+                                       CollisionFidelity (GarageSetup applies it to an
+                                       imported .glb, whose glTF extras Roblox drops)
 
 Pure data in ROBLOX coordinates (studs, Y up, -Z = north). Drives
 GarageBlockout.luau (Part blockout) and GarageAlign.luau (track alignment).
@@ -19,20 +23,31 @@ GarageBlockout.luau (Part blockout) and GarageAlign.luau (track alignment).
 from __future__ import annotations
 
 import argparse
+import math
+from functools import lru_cache
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from garage_kit.config import LANE_COLORS, MATERIALS, to_roblox, to_roblox_size  # noqa: E402
+from garage_kit.config import CLEARANCE, LANE_COLORS, MATERIALS, to_roblox, to_roblox_size  # noqa: E402
 from garage_kit.plan import placed_aabb  # noqa: E402
 from garage_kit.roblox_parts import prism_parts  # noqa: E402
 from garage_kit.stages import LATEST, build_plan  # noqa: E402
+from garage_kit.stages.s4_collision import proxy_hint  # noqa: E402
 
 OUT = ROOT / "roblox" / "src" / "shared" / "GarageLayout.luau"
 OUT_DETAIL = ROOT / "roblox" / "src" / "shared" / "GarageDetail.luau"
 OUT_PROPS = ROOT / "roblox" / "src" / "shared" / "GarageProps.luau"
+OUT_MESHMAP = ROOT / "roblox" / "src" / "shared" / "GarageMeshMap.luau"
+LIGHT_CELL = 16.0        # max fixture tile per Studio light (longer strips get several)
+
+
+@lru_cache(maxsize=None)
+def _plan(stage: int):
+    """build_plan is pure; every generator shares one build per stage (Stage 4 takes a few s)."""
+    return build_plan(stage)
 
 
 def num(v: float) -> str:
@@ -49,7 +64,7 @@ def s(v: str) -> str:
 
 
 def generate(stage: int = LATEST) -> str:
-    plan = build_plan(stage)
+    plan = _plan(stage)
     out: list[str] = []
     w = out.append
     w("--!strict")
@@ -151,8 +166,9 @@ def generate(stage: int = LATEST) -> str:
         w("")
         w("-- Stage 3 prop instances. pivot = prop origin (floor, footprint centre); yaw = degrees")
         w("-- about +Y: CFrame.new(pivot) * CFrame.Angles(0, math.rad(yaw), 0). The prop's back faces")
-        w("-- local +Z (Roblox) = its wall. center/size = world AABB proxy box for quick Part tests.")
-        w("-- Full geometry: GarageProps.defs[prop]. prompt = Stage 4 ProximityPrompt text.")
+        w("-- local -Z (Roblox) = its wall, its front local +Z. center/size = world AABB proxy box.")
+        w("-- Full geometry: GarageProps.defs[prop]. prompt / prompt_object = ProximityPrompt")
+        w("-- ActionText / ObjectText (GaragePrompts); hero = removable show car (GarageVehicles).")
         w("Layout.props = {")
         for inst in plan.props:
             d = plan.prop_defs[inst.prop]
@@ -166,9 +182,96 @@ def generate(stage: int = LATEST) -> str:
               f"center = {vec(to_roblox(c))}, size = {vec(to_roblox_size(sz))}, "
               f"material = {s(d.dominant_material())}, collide = {'true' if collide else 'false'}{extra} }},")
         w("}")
+    if plan.signs:
+        _signs(plan, w)
     w("")
     w("return Layout")
     return "\n".join(out) + "\n"
+
+
+def _light_points(plan) -> list[tuple[str, tuple, tuple]]:
+    """Studio light points for every M_Light_Emissive diffuser: touching panels form one
+    fixture (a hex cluster, a strip); fixtures longer than LIGHT_CELL are split into
+    equal tiles. [(assembly name, centre, size)] in Blender coords."""
+    pts = []
+    for a in plan.assemblies:
+        if a.material != "M_Light_Emissive":
+            continue
+        boxes = [p.aabb() for p in a.parts]
+        parent = list(range(len(boxes)))
+
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                if all(min(boxes[i][1][k], boxes[j][1][k]) - max(boxes[i][0][k], boxes[j][0][k]) > -0.5
+                       for k in range(3)):
+                    parent[find(i)] = find(j)
+        groups: dict[int, list] = {}
+        for i, b in enumerate(boxes):
+            g = groups.setdefault(find(i), [list(b[0]), list(b[1])])
+            for k in range(3):
+                g[0][k] = min(g[0][k], b[0][k])
+                g[1][k] = max(g[1][k], b[1][k])
+        for mn, mx in sorted(groups.values(), key=lambda g: (round(g[0][1], 3), round(g[0][0], 3))):
+            nx = max(1, math.ceil((mx[0] - mn[0]) / LIGHT_CELL - 0.25))
+            ny = max(1, math.ceil((mx[1] - mn[1]) / LIGHT_CELL - 0.25))
+            dx, dy = (mx[0] - mn[0]) / nx, (mx[1] - mn[1]) / ny
+            for iy in range(ny):
+                for ix in range(nx):
+                    c = (mn[0] + dx * (ix + 0.5), mn[1] + dy * (iy + 0.5), (mn[2] + mx[2]) / 2)
+                    pts.append((a.name, c, (dx, dy, mx[2] - mn[2])))
+    return pts
+
+
+def _signs(plan, w) -> None:
+    w("")
+    w("-- Stage 4 signs: text drawn by GarageSigns.luau (SurfaceGui on an invisible plate).")
+    w("-- center = centre of the text area on the FRONT surface; normal = direction the text")
+    w("-- faces; up = text up; size = {width, height}; accent = LED edge material (+ its colour);")
+    w("-- backText / backArrow = the opposite face of a double-sided hanging board.")
+    w("Layout.signs = {")
+    faces = {a.name: a for a in plan.assemblies}
+    for sg in plan.signs:
+        acc = MATERIALS[sg.accent]["rgb"]
+        opt = "".join(f", {k} = {s(v)}" for k, v in (("sub", sg.sub), ("backText", sg.back_text),
+                                                    ("arrow", sg.arrow), ("backArrow", sg.back_arrow)) if v)
+        if sg.back_text:                     # front -> back text surface distance (face panel depth)
+            mn, mx = faces[sg.face].aabb()
+            depth = sum(abs(n) * (b - a) for n, a, b in zip(sg.normal, mn, mx))
+            opt += f", backOffset = {num(depth)}"
+        w(f"\t{{ name = {s(sg.name)}, kind = {s(sg.kind)}, room = {s(sg.room)}, text = {s(sg.text)}, "
+          f"face = {s(sg.face)}, center = {vec(to_roblox(sg.center))}, normal = {vec(to_roblox(sg.normal))}, "
+          f"up = {vec(to_roblox(sg.up))}, size = {vec(sg.size)}, accent = {s(sg.accent)}, "
+          f"accentColor = {vec(acc)}{opt} }},")
+    w("}")
+    pads = [m for m in plan.markers if m.name.startswith("ANC_CarSpawn_")]
+    if pads:
+        cw, cl, ch = CLEARANCE["car"]
+        w("")
+        w("-- Player car spawn pads (open slots). position = deck surface (car wheels go here),")
+        w("-- forward = car nose (toward the drive aisle); spawn with")
+        w("-- CFrame.lookAt(position, position + forward). envelope = free {w, h, l} above the deck.")
+        w(f"Layout.carSpawnEnvelope = {vec((cw, ch, cl))}")
+        w("Layout.carSpawns = {")
+        for m in pads:
+            p = dict(m.props)
+            w(f"\t{{ name = {s(m.name)}, slot = {s(p.get('slot', ''))}, position = {vec(to_roblox(m.position))}, "
+              f"forward = {vec(to_roblox(m.forward))}, deck = {num(m.position[2])} }},")
+        w("}")
+    lights = _light_points(plan)
+    if lights:
+        w("")
+        w("-- Light points for GarageLighting: one per cluster of diffuser panels (centre = panel")
+        w("-- bottom face centre, size = cluster extent). Shine down (-Y).")
+        w("Layout.lights = {")
+        for name, c, sz in lights:
+            bottom = (c[0], c[1], c[2] - sz[2] / 2)
+            w(f"\t{{ assembly = {s(name)}, position = {vec(to_roblox(bottom))}, size = {vec(to_roblox_size(sz))} }},")
+        w("}")
 
 
 def n3(v: float) -> str:
@@ -177,7 +280,7 @@ def n3(v: float) -> str:
 
 
 def generate_detail(stage: int = LATEST) -> str:
-    plan = build_plan(stage)
+    plan = _plan(stage)
     out: list[str] = []
     w = out.append
     w("--!strict")
@@ -230,13 +333,13 @@ def _part_lines(prisms) -> tuple[list[str], int, int]:
 
 
 def generate_props(stage: int = LATEST) -> str:
-    plan = build_plan(stage)
+    plan = _plan(stage)
     out: list[str] = []
     w = out.append
     w("--!strict")
     w(f"-- AUTO-GENERATED by tools/export_roblox_layout.py from garage_kit (stage {plan.stage}).")
     w("-- DO NOT EDIT. Stage 3+ prop definitions in each prop's LOCAL frame (Roblox axes: +Y up,")
-    w("-- origin on the floor at the footprint centre, back of the prop toward +Z).")
+    w("-- origin on the floor at the footprint centre, back of the prop toward -Z, front toward +Z).")
     w("-- defs[name].pieces = one shared mesh each (PM_<Def>_<Piece> in the .glb): material,")
     w("-- collision (Box | Hull | Precise | None) and parts in the GarageDetail format:")
     w("--   { shape, px, py, pz, sx, sy, sz [, rx, ry, rz, ux, uy, uz] [, approx] }")
@@ -260,10 +363,72 @@ def generate_props(stage: int = LATEST) -> str:
             w("\t\t} },")
         w("\t} },")
     w("}")
+    if plan.collision:
+        w("")
+        w("-- Stage 4 collision proxies (COL_<Room>_<Def>_NN in the .glb, invisible): a few boxes /")
+        w("-- ramp wedges per complex prop, same local frame + part format. collision = CollisionFidelity.")
+        w("Props.collision = {")
+        for name in sorted(plan.collision):
+            px = plan.collision[name]
+            w(f"\t{name} = {{ collision = {s(proxy_hint(px))}, parts = {{")
+            lines, t_, a_ = _part_lines(px)
+            for ln in lines:
+                w("\t\t" + ln)
+            w("\t} },")
+        w("}")
     w(f"Props.partCount = {total}  -- {approx} approximated (n-gon cylinders, slopes)")
     w("")
     w("return Props")
     return "\n".join(out) + "\n"
+
+
+def generate_meshmap(stage: int = LATEST) -> str:
+    plan = _plan(stage)
+    out: list[str] = []
+    w = out.append
+    w("--!strict")
+    w(f"-- AUTO-GENERATED by tools/export_roblox_layout.py from garage_kit (stage {plan.stage}).")
+    w("-- DO NOT EDIT. Exported mesh object name -> { material slot, CollisionFidelity }.")
+    w("-- Roblox's 3D importer keeps node names but drops glTF extras (gk_material, gk_collision),")
+    w("-- so GarageSetup.luau looks every imported MeshPart up here. Material slots are keys of")
+    w("-- GarageLayout.materials. collision: Box | Hull | Precise | None (None = CanCollide off).")
+    w("-- Prop pieces are named <instance>_<suffix>: pieces[def][suffix]; instances[name] = def.")
+    w("-- Collision proxies are named COL_<instance minus PRP_>: proxies[name] = { def, CollisionFidelity }.")
+    w("")
+    w("local Map = {}")
+    w("")
+    w(f"Map.stage = {plan.stage}")
+    w("Map.meshes = {")
+    for b in plan.boxes:
+        if b.kind != "pivot":
+            w(f"\t[{s(b.name)}] = {{ {s(b.material)}, {s('Box' if b.collide else 'None')} }},")
+    for wl in plan.walls:
+        w(f"\t[{s(wl.name)}] = {{ {s(wl.spec.material)}, \"Box\" }},")
+    for a in plan.assemblies:
+        w(f"\t[{s(a.name)}] = {{ {s(a.material)}, {s(a.collision_hint())} }},")
+    w("}")
+    if plan.props:
+        w("Map.pieces = {")
+        for d in sorted(plan.prop_defs.values(), key=lambda d: d.name):
+            body = ", ".join(f"{pc.suffix} = {{ {s(pc.material)}, {s(pc.collision)} }}" for pc in d.pieces)
+            w(f"\t{d.name} = {{ {body} }},")
+        w("}")
+        w("Map.instances = {")
+        for inst in plan.props:
+            w(f"\t[{s(inst.name)}] = {s(inst.prop)},")
+        w("}")
+        w("Map.proxies = {")
+        for inst in plan.props:
+            if inst.prop in plan.collision:
+                w(f"\t[{s(proxy_name(inst.name))}] = {{ {s(inst.prop)}, {s(proxy_hint(plan.collision[inst.prop]))} }},")
+        w("}")
+    w("")
+    w("return Map")
+    return "\n".join(out) + "\n"
+
+
+def proxy_name(instance: str) -> str:
+    return "COL_" + instance.removeprefix("PRP_")
 
 
 def main() -> int:
@@ -272,8 +437,9 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     files = [(OUT, generate(args.stage)), (OUT_DETAIL, generate_detail(args.stage))]
-    if build_plan(args.stage).props:
+    if _plan(args.stage).props:
         files.append((OUT_PROPS, generate_props(args.stage)))
+    files.append((OUT_MESHMAP, generate_meshmap(args.stage)))
     if args.check:
         stale = [p for p, text in files if (p.read_text() if p.exists() else "") != text]
         for p in stale:

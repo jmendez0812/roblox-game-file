@@ -12,7 +12,7 @@ Coordinates are Blender-space studs (Z up, +Y = north/track side).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .geom import Prism
 
@@ -211,6 +211,34 @@ class PropInstance:
     props: tuple[tuple[str, str], ...] = ()
 
 
+@dataclass(frozen=True)
+class SignSpec:
+    """Stage 4 sign text, rendered in Roblox by a SurfaceGui (GarageSigns.luau)
+    on the face of the sign's `face` assembly, and in Blender previews by a text
+    object. Geometry (frame, face panel, LED edge, arrows) lives in assemblies.
+
+    center: centre of the FRONT text surface (Blender coords); normal: unit
+    vector the front text faces; up: text up direction (default +Z);
+    size: (width, height) of the text area. back_text: text on the opposite
+    face (double-sided hanging boards), read with the same up vector.
+    arrow / back_arrow: "left" | "right" | "up" | "" — an arrow plate is built
+    in the geometry; the GUI leaves room for it on that side."""
+    name: str                       # SGN_<Area>_<Detail>
+    kind: str                       # wing_title | wing_door | section | hanging | zone | facade | spawn_pad
+    text: str
+    face: str                       # assembly carrying the text surface (SGN_..._Face / MRK_...)
+    center: Vec3
+    normal: Vec3
+    size: tuple[float, float]
+    accent: str = "M_Neon_White"    # material of the LED edge; its rgb tints the text stroke
+    up: Vec3 = (0.0, 0.0, 1.0)
+    sub: str = ""                   # small second line
+    back_text: str = ""
+    arrow: str = ""
+    back_arrow: str = ""
+    room: str = ""
+
+
 def placed_parts(defn: PropDef, inst: PropInstance) -> list[tuple[PropPiece, Prism]]:
     """Every part of an instance in WORLD space, with the piece it belongs to."""
     return [(pc, p.placed(inst.yaw, inst.position)) for pc in defn.pieces for p in pc.parts]
@@ -236,6 +264,14 @@ class Plan:
     # Stage 3+: reusable prop definitions + placed instances
     prop_defs: dict[str, PropDef] = field(default_factory=dict)
     props: list[PropInstance] = field(default_factory=list)
+    # Stage 4+: sign text (SurfaceGui data) and simplified collision proxies per
+    # prop def (PropDef.name -> boxes/wedges in the prop's LOCAL frame). Proxies
+    # are NOT solids: they overlap their prop on purpose and are never rendered.
+    signs: list[SignSpec] = field(default_factory=list)
+    collision: dict[str, tuple[Prism, ...]] = field(default_factory=dict)
+    # Stage 4+: extra instance props (e.g. ProximityPrompt text) merged into
+    # EARLIER-stage prop instances by name (unknown names raise)
+    prop_updates: dict[str, tuple[tuple[str, str], ...]] = field(default_factory=dict)
 
     def extend(self, other: "Plan") -> None:
         if other.replaces:
@@ -258,6 +294,15 @@ class Plan:
                 raise ValueError(f"Stage {other.stage} redefines prop {name}")
             self.prop_defs[name] = d
         self.props += other.props
+        if other.prop_updates:
+            names = {i.name for i in self.props}
+            missing = set(other.prop_updates) - names
+            if missing:
+                raise ValueError(f"Stage {other.stage} updates unknown props: {sorted(missing)}")
+            self.props = [replace(i, props=_merge_props(i.props, other.prop_updates[i.name]))
+                          if i.name in other.prop_updates else i for i in self.props]
+        self.signs += other.signs
+        self.collision.update(other.collision)
 
     def solid_boxes(self) -> list[Box]:
         """Every Stage-1-style solid as an axis-aligned box: explicit boxes + wall pieces."""
@@ -277,3 +322,10 @@ class Plan:
             for i, (pc, p) in enumerate(placed_parts(d, inst)):
                 out.append((f"{inst.name}/{pc.suffix}[{i}]", d.kind, p))
         return out
+
+
+def _merge_props(old: tuple[tuple[str, str], ...], new: tuple[tuple[str, str], ...]) -> tuple[tuple[str, str], ...]:
+    """Instance props with `new` keys overriding, order kept (old first)."""
+    d = dict(old)
+    d.update(new)
+    return tuple(d.items())

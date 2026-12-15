@@ -23,14 +23,22 @@
 		                      --   world AABB), "detail" (Parts from GarageProps, one template
 		                      --   per prop def cloned per instance) or "none"
 		clearances: boolean?  -- show CLR_* clearance zones as see-through green boxes (default false)
+		signs: boolean?       -- Stage 4 sign text via GarageSigns (default true)
+		proxies: boolean?     -- props = "detail": add the Stage 4 COL_* collision proxies (invisible
+		                      --   Parts that collide) and make the detailed parts non-colliding
+		                      --   (default true)
 
 	Stage 2+ assemblies become a Model per assembly (Parts + WedgeParts) inside
 	their group folder; parts flagged approx are best-fit boxes of mitred/curved
 	shapes (the imported .glb has the exact geometry).
 
 	Stage 3 props become a Model per instance (PRP_<Room>_<Def>_NN) in their
-	S3_* folder with attributes Prop, Room, Kind and (where set) Prompt / Slot /
-	Door — Stage 4 hangs ProximityPrompts on the Prompt ones.
+	S3_* / S4_* folder with attributes Prop, Room, Kind and (where set) Prompt,
+	PromptObject, Slot, Door, Host, Hero — GaragePrompts hangs ProximityPrompts
+	on the Prompt ones, GarageVehicles hides / shows the Hero cars.
+
+	Stage 4: sign boards are assemblies (frame / face / Neon edge / arrows);
+	their text is added by GarageSigns.build(model) at the end (signs ~= false).
 ]]
 
 local Layout = require(script.Parent.GarageLayout)
@@ -49,6 +57,18 @@ export type Options = {
 	skipGroups: { string }?,
 	props: string?,
 	clearances: boolean?,
+	signs: boolean?,
+	proxies: boolean?,
+}
+
+local PROP_ATTRS: { [string]: string } = {
+	prompt = "Prompt",
+	prompt_object = "PromptObject",
+	slot = "Slot",
+	door = "Door",
+	reserve = "Reserve",
+	host = "Host",
+	hero = "Hero",
 }
 
 local function v3(t: { number }): Vector3
@@ -186,33 +206,55 @@ function GarageBlockout.build(options: Options?): Model
 	local layoutProps: { any } = (Layout :: any).props or {}
 	if propsMode ~= "none" and #layoutProps > 0 then
 		local templates: { [string]: Model } = {}
+		local Props: any = nil
+		local useProxies = propsMode == "detail" and opts.proxies ~= false
+		local function partsFrom(list: { any }, prefix: string, parent: Instance): { BasePart }
+			local made = {}
+			for i, q in list do
+				local p: BasePart = if q[1] == "W" then Instance.new("WedgePart") else Instance.new("Part")
+				p.Name = prefix .. tostring(i)
+				p.Anchored = true
+				p.Size = Vector3.new(q[5], q[6], q[7])
+				local pos = Vector3.new(q[2], q[3], q[4])
+				if q[8] ~= nil and typeof(q[8]) == "number" then
+					p.CFrame = CFrame.fromMatrix(pos, Vector3.new(q[8], q[9], q[10]), Vector3.new(q[11], q[12], q[13]))
+				else
+					p.CFrame = CFrame.new(pos)
+				end
+				p.TopSurface = Enum.SurfaceType.Smooth
+				p.BottomSurface = Enum.SurfaceType.Smooth
+				p.Parent = parent
+				table.insert(made, p)
+			end
+			return made
+		end
 		local function template(defName: string): Model
 			local t = templates[defName]
 			if t then
 				return t
 			end
-			local Props = require(script.Parent.GarageProps) :: any
+			Props = Props or require(script.Parent.GarageProps)
 			local def = Props.defs[defName]
+			local proxy = useProxies and Props.collision and Props.collision[defName]
 			local m = Instance.new("Model")
 			for _, pc in def.pieces do
-				for i, q in pc.parts do
-					local p: BasePart = if q[1] == "W" then Instance.new("WedgePart") else Instance.new("Part")
-					p.Name = pc.suffix .. "_" .. tostring(i)
-					p.Anchored = true
-					p.Size = Vector3.new(q[5], q[6], q[7])
-					local pos = Vector3.new(q[2], q[3], q[4])
-					if q[8] ~= nil and typeof(q[8]) == "number" then
-						p.CFrame = CFrame.fromMatrix(pos, Vector3.new(q[8], q[9], q[10]), Vector3.new(q[11], q[12], q[13]))
-					else
-						p.CFrame = CFrame.new(pos)
-					end
+				for _, p in partsFrom(pc.parts, pc.suffix .. "_", m) do
 					applyMaterial(p, pc.material)
-					p.CanCollide = pc.collision ~= "None"
+					p.CanCollide = pc.collision ~= "None" and not proxy
 					p.CanTouch = p.CanCollide
-					p.TopSurface = Enum.SurfaceType.Smooth
-					p.BottomSurface = Enum.SurfaceType.Smooth
-					p.Parent = m
 				end
+			end
+			if proxy then
+				local col = Instance.new("Model")
+				col.Name = "COL_Proxy"
+				for _, p in partsFrom(proxy.parts, "COL_", col) do
+					p.Transparency = 1
+					p.CanCollide = true
+					p.CanQuery = false
+					p.CastShadow = false
+					p.Material = Enum.Material.SmoothPlastic
+				end
+				col.Parent = m
 			end
 			m.WorldPivot = CFrame.identity
 			templates[defName] = m
@@ -241,9 +283,9 @@ function GarageBlockout.build(options: Options?): Model
 			m:SetAttribute("Prop", pr.prop)
 			m:SetAttribute("Kind", pr.kind)
 			m:SetAttribute("Room", pr.room)
-			for _, key in { "prompt", "slot", "door", "reserve" } do
+			for key, attr in PROP_ATTRS do
 				if pr[key] ~= nil then
-					m:SetAttribute(string.upper(string.sub(key, 1, 1)) .. string.sub(key, 2), pr[key])
+					m:SetAttribute(attr, pr[key])
 				end
 			end
 			m.Parent = folder(pr.group)
@@ -289,6 +331,9 @@ function GarageBlockout.build(options: Options?): Model
 	end
 
 	model.WorldPivot = origin
+	if opts.signs ~= false and #(((Layout :: any).signs or {}) :: { any }) > 0 then
+		require(script.Parent.GarageSigns).build(model)
+	end
 	model.Parent = parent
 	return model
 end

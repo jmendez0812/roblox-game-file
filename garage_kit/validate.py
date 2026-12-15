@@ -9,7 +9,7 @@ from itertools import combinations
 
 from .config import (CLEARANCE, FINE_GRID, GRID, MATERIALS, ROBLOX_MAX_PART_SIZE, ROBLOX_MAX_TRIS_PER_MESH,
                      STAGE_TRI_BUDGET)
-from .geom import OVERLAP_TOL, aabb_overlap, penetration
+from .geom import OVERLAP_TOL, Prism, aabb_overlap, penetration
 from .plan import Box, Plan, placed_aabb, placed_parts
 from .walls import EPS
 
@@ -47,6 +47,11 @@ def estimate_tris(plan: Plan) -> dict[str, int]:
         for pc in d.pieces:
             tris[f"{inst.name}_{pc.suffix}"] = pc.tri_count()
     return tris
+
+
+def proxy_tris(plan: Plan) -> dict[str, int]:
+    """Stage 4 collision proxies (invisible, not counted in the render budget): PM_<Def>_COL -> tris."""
+    return {f"PM_{d}_COL": sum(p.tri_count(False) for p in px) for d, px in plan.collision.items()}
 
 
 def prop_mesh_tris(plan: Plan) -> dict[str, int]:
@@ -100,6 +105,120 @@ def find_clearance_violations(plan: Plan) -> list[str]:
         out += [f"{inst.name} stands in clearance zone {z}" for z in sorted(hit_z)]
         out += [f"{inst.name} is within {CLEARANCE['lane']:g} studs of floor lane {ln}" for ln in sorted(hit_l)]
     return out
+
+
+SIGN_KINDS = {"wing_title", "wing_door", "lobby_back", "section", "hanging", "zone", "facade", "spawn_pad"}
+PROXY_MAX_TRIS = 600
+
+
+def _opening_volumes(plan: Plan):
+    """(marker name, AABB) of every opening's clear hole, 1.5 studs deep each side of the wall."""
+    out = []
+    for m in plan.markers:
+        if m.kind != "opening":
+            continue
+        x, y, _ = m.position
+        fx, fy = m.forward[0], m.forward[1]
+        sill = float(dict(m.props).get("sill", 0))
+        hw, d = m.size[0] / 2, 1.5
+        ex, ey = abs(fy) * hw + abs(fx) * d, abs(fx) * hw + abs(fy) * d
+        out.append((m.name, ((x - ex, y - ey, sill), (x + ex, y + ey, sill + m.size[2]))))
+    return out
+
+
+def find_stage4_issues(plan: Plan) -> list[str]:
+    """Signs, spawn pads and collision proxies (Stage 4)."""
+    errors: list[str] = []
+    if not (plan.signs or plan.collision):
+        return errors
+    asm = {a.name: a for a in plan.assemblies}
+    head, vehicle = CLEARANCE["head"], CLEARANCE["vehicle"]
+    zones = [(m.name, m) for m in plan.markers if m.kind == "clearance"]
+    lanes = [(a.name, p.aabb()) for a in plan.assemblies if a.name.startswith("LNE_") for p in a.parts]
+    holes = _opening_volumes(plan)
+
+    # ---- sign specs ----------------------------------------------------------
+    names = [s.name for s in plan.signs]
+    if len(set(names)) != len(names):
+        errors.append("Duplicate sign names")
+    for s in plan.signs:
+        if s.kind not in SIGN_KINDS:
+            errors.append(f"{s.name}: unknown sign kind {s.kind!r}")
+        if not s.text.strip():
+            errors.append(f"{s.name}: empty text")
+        if s.face not in asm:
+            errors.append(f"{s.name}: face assembly {s.face} missing")
+        if s.accent not in MATERIALS:
+            errors.append(f"{s.name}: unknown accent material {s.accent}")
+        n, u = s.normal, s.up
+        if abs(sum(c * c for c in n) - 1) > 1e-6 or abs(sum(c * c for c in u) - 1) > 1e-6 \
+                or abs(sum(a * b for a, b in zip(n, u))) > 1e-6:
+            errors.append(f"{s.name}: normal/up must be orthonormal")
+        if s.kind == "hanging":
+            for a in plan.assemblies:
+                if a.name.startswith(s.name + "_") and a.aabb()[0][2] < vehicle - 1e-6:
+                    errors.append(f"{a.name}: hangs below the {vehicle:g}-stud vehicle clearance")
+
+    # ---- every Stage 4 sign / fixture solid keeps openings, zones and lanes clear
+    for a in plan.assemblies:
+        if a.stage < 4 or a.kind == "floor_marking":
+            continue
+        mn, mx = a.aabb()
+        for name, (hmn, hmx) in holes:
+            if all(min(mx[i], hmx[i]) - max(mn[i], hmn[i]) > OVERLAP_TOL for i in range(3)):
+                errors.append(f"{a.name} blocks opening {name}")
+        if mn[2] >= head:
+            continue
+        r = (mn[0], mn[1], mx[0], mx[1])
+        for zname, m in zones:
+            x, y, _ = m.position
+            zr = (x - m.size[0] / 2, y - m.size[1] / 2, x + m.size[0] / 2, y + m.size[1] / 2)
+            if mn[2] < m.size[2] and _rect_gap(r, zr) < -OVERLAP_TOL:
+                errors.append(f"{a.name} stands in clearance zone {zname}")
+        for lname, (lmn, lmx) in lanes:
+            if _rect_gap(r, (lmn[0], lmn[1], lmx[0], lmx[1])) < CLEARANCE["lane"] - OVERLAP_TOL:
+                errors.append(f"{a.name} is within {CLEARANCE['lane']:g} studs of floor lane {lname}")
+
+    # ---- player car spawn pads: free car envelope, one per non-hero slot -----
+    pads = [m for m in plan.markers if m.name.startswith("ANC_CarSpawn_")]
+    if pads:
+        w, ln, h = CLEARANCE["car"]
+        solids = [(n, p) for n, k, p in plan.solids() if k not in NON_SOLID_KINDS and k != "floor_marking"]
+        for m in pads:
+            x, y, z = m.position
+            fx, fy = m.forward[0], m.forward[1]
+            ex, ey = (abs(fx) * ln + abs(fy) * w) / 2, (abs(fy) * ln + abs(fx) * w) / 2
+            env = Prism.box((x - ex, y - ey, z + CLEARANCE["car_ground"]), (x + ex, y + ey, z + h))
+            ebb = env.aabb()
+            for n, p in solids:
+                if aabb_overlap(ebb, p.aabb()) and penetration(env, p) > OVERLAP_TOL:
+                    errors.append(f"{m.name}: car envelope blocked by {n}")
+                    break
+        hero = {dict(i.props).get("slot") for i in plan.props if dict(i.props).get("hero")}
+        padded = {dict(m.props).get("slot") for m in pads}
+        for m in plan.markers:
+            if m.kind == "slot":
+                if m.name in hero and m.name in padded:
+                    errors.append(f"{m.name}: has both a hero car and a spawn pad")
+                elif m.name not in hero | padded:
+                    errors.append(f"{m.name}: neither a hero car nor a player spawn pad")
+
+    # ---- collision proxies --------------------------------------------------
+    for dname, px in plan.collision.items():
+        d = plan.prop_defs.get(dname)
+        if d is None:
+            errors.append(f"Collision proxy for unknown prop {dname}")
+            continue
+        dmn, dmx = d.aabb()
+        for p in px:
+            pmn, pmx = p.aabb()
+            if any(pmn[i] < dmn[i] - 1e-6 or pmx[i] > dmx[i] + 1e-6 for i in range(3)):
+                errors.append(f"COL proxy {dname}: part leaves the prop's bounds")
+                break
+        t = sum(p.tri_count(False) for p in px)
+        if t > PROXY_MAX_TRIS:
+            errors.append(f"COL proxy {dname}: {t} tris > {PROXY_MAX_TRIS}")
+    return errors
 
 
 def find_overlaps(plan: Plan) -> list[tuple[str, str, float]]:
@@ -191,6 +310,7 @@ def validate(plan: Plan) -> tuple[list[str], list[str]]:
 
     # ---- props keep doors, walkways, drive paths, spawn and lanes clear ------
     errors += find_clearance_violations(plan)
+    errors += find_stage4_issues(plan)
 
     # ---- props: definitions, metadata, placement ----------------------------
     rooms = {r.id: r for r in plan.rooms}
@@ -234,7 +354,8 @@ def validate(plan: Plan) -> tuple[list[str], list[str]]:
 
     # ---- names, materials, sizes --------------------------------------------
     names = [b.name for b in plan.boxes] + [w.name for w in plan.walls] + [m.name for m in plan.markers] \
-        + [a.name for a in plan.assemblies] + [i.name for i in plan.props]
+        + [a.name for a in plan.assemblies] + [i.name for i in plan.props] \
+        + ["COL_" + i.name.removeprefix("PRP_") for i in plan.props if i.prop in plan.collision]
     dup = sorted({n for n in names if names.count(n) > 1})
     if dup:
         errors.append(f"Duplicate object names: {dup}")
@@ -259,7 +380,7 @@ def validate(plan: Plan) -> tuple[list[str], list[str]]:
 
     # ---- triangle budgets ------------------------------------------------------
     tris = estimate_tris(plan)
-    for name, t in prop_mesh_tris(plan).items():
+    for name, t in {**prop_mesh_tris(plan), **proxy_tris(plan)}.items():
         if t > ROBLOX_MAX_TRIS_PER_MESH:
             errors.append(f"{name}: ~{t} tris exceeds Roblox per-mesh cap {ROBLOX_MAX_TRIS_PER_MESH}")
     for name, t in tris.items():

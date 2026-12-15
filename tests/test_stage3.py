@@ -199,8 +199,12 @@ def test_luau_props_manifest_is_up_to_date(plan):
     import tools.export_roblox_layout as exp
     assert exp.OUT_PROPS.read_text() == exp.generate_props(), "run: python tools/export_roblox_layout.py"
     layout = exp.OUT.read_text()
-    assert layout.count('name = "PRP_') == len(plan.props)
-    assert layout.count('name = "CLR_') == sum(1 for m in plan.markers if m.kind == "clearance")
+    # the manifest is generated at the LATEST stage: every Stage 3 prop / zone is in it
+    latest = build_plan(LATEST)
+    assert layout.count('name = "PRP_') == len(latest.props)
+    assert all(f'name = "{i.name}"' in layout for i in plan.props)
+    assert layout.count('name = "CLR_') == sum(1 for m in latest.markers if m.kind == "clearance")
+    assert all(f'name = "{m.name}"' in layout for m in plan.markers if m.kind == "clearance")
 
 
 def test_stage3_svg_is_up_to_date():

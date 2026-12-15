@@ -19,7 +19,7 @@ change small, staged, validated, and documented here so the next session needs n
 3. **After any layout/stage change, run all of:**
    ```bash
    python tools/validate.py                 # must print OK
-   python tools/export_roblox_layout.py     # regenerates GarageLayout/GarageDetail/GarageProps.luau
+   python tools/export_roblox_layout.py     # regenerates GarageLayout/Detail/Props/MeshMap.luau
    python tools/plan_svg.py                 # regenerates docs/plans/stage*_plan.svg
    python -m pytest                          # includes a "Luau manifest is up to date" test
    ```
@@ -40,7 +40,9 @@ change small, staged, validated, and documented here so the next session needs n
 ```
 CLAUDE.md                     this file (read first)
 README.md                     short human overview + previews
-default.project.json          Rojo project: syncs roblox/src/shared -> ReplicatedStorage.Garage
+default.project.json          Rojo project: roblox/src/shared -> ReplicatedStorage.Garage,
+                              roblox/src/server -> ServerScriptService.GarageServer,
+                              Lighting.Technology = Future
 pyproject.toml                pytest config; optional deps (pytest, bpy)
 blender/build.py              ENTRY POINT: plan -> validate -> Blender objects -> export/render
 garage_kit/                   Python package (pure core + Blender backend)
@@ -78,24 +80,51 @@ garage_kit/                   Python package (pure core + Blender backend)
   stages/s3_aero.py           aero pallet shelving (2 stock mixes), fender boards, bumper stand
   stages/s3_exhaust.py        dyno bay + console + fan + extraction, exhaust/turbo pegboards
   stages/s3_south.py          parts shop, welcome desk + info kiosk, lounge & cafe
+  stages/stage4_polish.py     Stage 4 entry: Site4(prev), stations -> cars -> signs -> prompts -> proxies
+  stages/s4_site.py           Site4(Site3): exact SAT index of earlier solids, place_fine /
+                              place_near_fine / settle (lowest free z), box_free, add_assembly
+  stages/s4_stations.py       window-tint station, roll-cage display + jig, dyno safety fence
+  stages/s4_cars.py           hero car PropDefs (4 styles), placement on lifts / rack / dyno,
+                              ANC_CarSpawn_* pads (+ MRK_ brackets, floor labels), car_envelope
+  stages/s4_signs.py          sign boards (frame/face/Neon glow/arrows) + SignSpec text: wing,
+                              door, section, zone, facade signs, hanging arrow boards
+  stages/s4_prompts.py        ProximityPrompt text (prompt / prompt_object) per prop def;
+                              Stage 3 props tagged via Plan.prop_updates
+  stages/s4_collision.py      COL_* proxies: merged boxes + ramp wedges per complex prop def
   blender_backend/            bpy only: scene, materials, meshes (UVs), realize, export, render
 tools/
   validate.py                 print plan summary + validation (no Blender)
   export_roblox_layout.py     plan -> roblox/src/shared/GarageLayout.luau  (--check for CI)
   plan_svg.py                 plan -> docs/plans/stageN_plan.svg for every stage (view on GitHub)
-scripts/setup_cloud_env.sh    bootstrap headless bpy + pytest in a fresh cloud container
+scripts/setup_cloud_env.sh    bootstrap headless bpy + pytest + Luau CLI in a fresh cloud container
 roblox/src/shared/
   GarageLayout.luau           GENERATED manifest (do not hand-edit)
   GarageDetail.luau           GENERATED Stage 2+ assemblies as Part/WedgePart lists
   GarageProps.luau            GENERATED Stage 3+ prop defs (local-frame Part lists per piece)
+                              + Stage 4 collision proxies (Props.collision)
+  GarageMeshMap.luau          GENERATED object name -> material slot + CollisionFidelity
+                              (Roblox's importer drops glTF extras)
   GarageBlockout.luau         builds the blockout from Parts in Studio (+ detail, roof toggle,
                               props = "proxy" | "detail" | "none", clearances = true)
   GarageDoors.luau            open / close the roll-up door curtains (blockout or imported mesh)
   GarageAlign.luau            aligns a garage model to the track (TrackLink anchor)
+  GarageSetup.luau            Stage 4: imported .glb -> materials, Glass 0.65, Neon, CanCollide,
+                              CollisionFidelity (Edit mode), COL_ proxies, MaterialVariants,
+                              prop attributes
+  GarageSigns.luau            Stage 4: SurfaceGui sign text from Layout.signs
+  GaragePrompts.luau          Stage 4: ProximityPrompts + server dispatch / GarageAction remote
+  GarageLighting.luau         Stage 4: Lighting preset + SurfaceLights on Layout.lights
+  GarageVehicles.luau         Stage 4: spawn pads, placeCar, hero car show/hide, exit route
+roblox/src/server/
+  GarageRuntime.server.luau   server Script: finds the garage, runs setup/signs/prompts/lighting
 tests/test_stage1.py          pure-Python tests (joins, watertight walls, validator, manifests)
 tests/test_stage2.py          Stage 2 coverage, overlaps, tri caps, SAT + Roblox part exactness
 tests/test_stage3.py          Stage 3 coverage per area, clearances, lifts on slots, instancing,
                               Roblox yaw convention, Luau/SVG up to date
+tests/test_stage4.py          Stage 4 signs, hero cars + pads, stations/fence, proxies, prompts,
+                              exporters, earlier stages untouched
+tests/test_luau_runtime.py    luau-compile every .luau + run roblox/src against tests/luau/
+                              mock_roblox.luau (skipped without the luau CLI)
 docs/STAGES.md                detailed roadmap + per-stage checklists
 docs/ROBLOX_IMPORT.md         importing the .glb, aligning to the track, Studio test checklist
 docs/plans/                   generated SVG floor plans
@@ -139,13 +168,13 @@ Outputs: `exports/stage1/garage_stage1.glb` (+ `.fbx`, `.blend`, `split/*.glb`).
 ### Cloud (mobile) sessions
 The container starts clean. Bootstrap headless Blender once per container:
 ```bash
-scripts/setup_cloud_env.sh          # idempotent: venv /tmp/bv, bpy 5.3.1 + pytest (~520 MB, ~1 min)
-/tmp/bv/bin/python blender/build.py --stage 3 --export glb,fbx,blend --split --render iso,top,cutaway,interior
+scripts/setup_cloud_env.sh          # idempotent: venv /tmp/bv, bpy 5.3.1 + pytest (~520 MB, ~1 min) + luau CLI
+/tmp/bv/bin/python blender/build.py --stage 4 --export glb,fbx,blend --split --render iso,top,cutaway,interior
 ```
-(`GK_VENV` / `GK_BPY_VERSION` override the venv path / wheel version.) The build itself takes
-~5 s; each preview render ~30 s on CPU. To *view* results from a phone: open
-`docs/plans/stage3_plan.svg` and `docs/previews/*.jpg` on GitHub, or download the
-`garage-exports` artifact from the Actions run.
+(`GK_VENV` / `GK_BPY_VERSION` override the venv path / wheel version; `GK_LUAU=0` skips Luau.)
+The Stage 4 build takes ~10 s; each preview render ~20–60 s on CPU; `pytest` ~25 s. To *view*
+results from a phone: open `docs/plans/stage4_plan.svg` and `docs/previews/*.jpg` on GitHub,
+or download the `garage-exports` artifact from the Actions run.
 
 ---
 
@@ -231,6 +260,11 @@ Object names: `PREFIX_Area_Detail[_NN]` (PascalCase parts, 2-digit counters).
 | `PRP_<Room>_<Def>_NN` | Stage 3 prop instance: Empty (location + yaw) parenting `PRP_..._<Piece>` objects | yes |
 | `PM_<Def>_<Piece>` | shared prop mesh datablock (every instance links it; stored once in .glb) | mesh data |
 | `CLR_<what>` | clearance zone props must keep free up to head height (doors, `Path_`, `Drive_`, `Walkway_`, `Spawn`, `PaintBooth_*`, `MezzStair`) | no (Luau manifest) |
+| `SGN_<Area>_<Detail>` | Stage 4 sign: `_Frame` (dark steel), `_Face` (text panel, `gk_text`), `_Glow` (Neon LED edge), `_Arrow` (Neon arrow plates); text = `Layout.signs` SurfaceGui | yes |
+| `COL_<Room>_<Def>_NN` | Stage 4 collision proxy, child of the `PRP_` Empty, linking `PM_<Def>_COL` (`gk_kind = collision_proxy`). Not to be confused with Stage 1 columns `COL_Lobby_W/E_NN` (kind `column`) | yes (invisible in Roblox) |
+| `ANC_CarSpawn_<Room>_<Side>_NN` | Stage 4 player car spawn pad (deck height, forward = nose → aisle; `gk_slot`) | no (Luau `carSpawns`) |
+| `MRK_CarSpawn_*` | teal spawn-pad corner brackets (floor paint) | yes |
+| `TXT_*` | Blender-only sign text preview (FONT, `S4_SignTextPreview`) | **never** |
 
 Opening tag = `<wall>_<KindCamel>_NN`, e.g. `Lobby_N_TrackExit_02` for marker
 `OPN_Lobby_N_track_exit_02`.
@@ -240,7 +274,10 @@ Collections (Blender) / Folders (Roblox): `S1_Root`, `S1_Floors`, `S1_Walls`,
 `S2_Roof`, `S2_Structure`, `S2_Lights`, `S2_Glazing`, `S2_Doors`, `S2_DoorCurtains`,
 `S2_Mezzanine`, `S2_FloorMarkings`, `S2_Markers` (`config.GROUPS_S2`). Stage 3: `S3_Lobby`,
 `S3_Paint`, `S3_Wheels`, `S3_Engine`, `S3_Aero`, `S3_Exhaust`, `S3_Concourse` (parts shop,
-concourse, lounge), `S3_Markers` (`config.GROUPS_S3`). Later: `S4_*`.
+concourse, lounge), `S3_Markers` (`config.GROUPS_S3`). Stage 4: `S4_Signage`,
+`S4_FloorMarkings`, `S4_Paint`, `S4_Engine`, `S4_Exhaust`, `S4_HeroCars`, `S4_Markers`,
+`S4_SignTextPreview` (`config.GROUPS_S4`; the text group is in `PREVIEW_ONLY_GROUPS` and never
+exported). Collision proxies live in their prop's group, under the prop's Empty.
 All live under the `GarageKit` root collection.
 
 Custom properties on every object (exported as glTF extras): `gk_stage`, `gk_kind`,
@@ -250,6 +287,9 @@ add their assembly props (e.g. door curtains: `gk_rest_bottom`, `gk_closed_botto
 `gk_open_bottom`; lanes: `gk_room`, `gk_door`). Stage 3 prop Empties carry `gk_prop`,
 `gk_prop_kind`, `gk_room`, `gk_yaw` (+ `gk_prompt`, `gk_slot`, `gk_door`, `gk_reserve`);
 their piece objects carry `gk_material`, `gk_collision` (per piece), `gk_prop`, `gk_piece`.
+Stage 4 adds `gk_prompt_object`, `gk_host`, `gk_hero` on prop Empties and `gk_has_proxy` when a
+`COL_` child exists. Roblox's importer drops extras, so Studio code reads the generated
+`GarageMeshMap.luau` / `GarageLayout.props` by object name instead (`GarageSetup.apply`).
 
 Materials: `M_<Surface>_<Variant>` — defined once in `config.MATERIALS` with the Roblox
 `Enum.Material`, sRGB colour, roughness/metallic and plan colour (+ `transparency` for
@@ -310,40 +350,56 @@ Aero green, Exhaust red, Concourse white, TrackLink amber (`config.LANE_COLORS`)
       `CLR_*` clearance zones + validator clearance/lane check, GarageProps.luau, proxy /
       detail props in GarageBlockout. **Owner TODO:** walk it with the Stage 3 checklist in
       docs/ROBLOX_IMPORT.md (lifts, dyno, alignment rack, doorways) and report sizes.
-- [ ] **Stage 4 — Signage, detail & polish:** illuminated sign boards per wing, hero
-      display cars (lift `slot` / dyno `door` props mark the spots), ProximityPrompts for
-      every prop with `gk_prompt`, detail props (+ Stage 3 leftovers: tint station,
-      roll-cage frames, dyno safety fence), LODs, collision meshes, MaterialVariant pass,
-      Studio lighting guide.
+- [x] **Stage 4 — Signage, hero cars, deferred props, collision & Studio wiring:** 75 SurfaceGui
+      sign texts on framed boards with Neon edges (wing / showroom / walk-door / wing title /
+      30 section / zone / track-exit / facade) + 8 double-sided hanging arrow boards on the
+      lobby trusses (bottom +26); 6 hero cars (widebody coupe, GT track car, tuner sedan,
+      supercar) on 4 lifts + alignment rack + dyno, 10 `ANC_CarSpawn_*` pads on the open
+      slots; window-tint station, roll-cage display + jig, dyno safety fence (drive-in end
+      open); 136 prompts; 40 `COL_` proxy defs (126 instances); `GarageSetup` / `GarageSigns` /
+      `GaragePrompts` / `GarageLighting` / `GarageVehicles` + `GarageRuntime` server Script;
+      validator Stage 4 checks; Luau runtime smoke test. ~110k rendered tris, largest mesh
+      1.8k (unchanged). **Owner TODO:** follow docs/ROBLOX_IMPORT.md section 7 (import, one
+      command-bar setup, save, playtest checklist) and report back.
+- [ ] **Later:** LODs, small detail pass (bollards, cable trays, seams, drains), texture
+      maps for the MaterialVariants, customisation UI behind the `GarageAction` remote.
 
 Details and acceptance criteria: `docs/STAGES.md`.
 
-## How to add the next stage (e.g. Stage 4)
+## How to add the next stage (e.g. Stage 5)
 
-Follow the Stage 2/3 pattern (`stage3_bays.py` + `s3_*.py`; Stage 3 is already done this way):
-1. Create `garage_kit/stages/stage4_<name>.py` with `build(prev: Plan) -> Plan` and one
-   `s4_<topic>.py` module per family. New props: `propkit.PB` → `PropDef`, placed with
-   `s3_site.Site3` (it re-derives every clearance zone from `prev`). Read placement from `prev.markers`
+Follow the Stage 3/4 pattern (`stage4_polish.py` + `s4_*.py`):
+1. Create `garage_kit/stages/stage5_<name>.py` with `build(prev: Plan) -> Plan` and one
+   `s5_<topic>.py` module per family. New props: `propkit.PB` → `PropDef`, placed with
+   `s4_site.Site4` (exact SAT placement; re-derives every clearance zone from `prev`). Extra
+   metadata on earlier props: `Plan.prop_updates`. Read placement from `prev.markers`
    (`ZONE_*`, `SLOT_*`, `OPN_*`, `RES_PaintBooth`, `RES_*`) and `prev.assemblies`
    (e.g. `LNE_*` lanes to keep aisles clear, `DOR_*` door swings) — never re-type coordinates.
    `s2_site.Site(prev)` already gives openings, inner room rects, columns.
 2. Fixed architecture = `Assembly`s of `Prism`s (`garage_kit/geom.py`, helpers in `kit.py`);
    repeated/movable things = `PropDef`s (`propkit.PB`, one piece per material, parts must
    only touch, never overlap) placed with `Site3.place / fill_wall / place_near` so they
-   stay out of `CLR_*` zones and lane corridors (the validator re-checks both). `S4_*`
+   stay out of `CLR_*` zones and lane corridors (the validator re-checks both). `S5_*`
    groups; add materials to `config.MATERIALS`. Replace earlier objects with
    `Plan.replaces` (unknown names raise).
 3. New primitives need handling in `blender_backend/realize.py` AND
    `tools/export_roblox_layout.py` + `roblox_parts.py` (Assemblies already work in both).
-4. Register in `garage_kit/stages/__init__.py` (`STAGES[4] = ...`), add an `S4` budget.
-5. Add `tests/test_stage4.py`, run the full command list from rule 3, render
-   `--stage 4 --render iso,top,cutaway,interior`, update this checklist + `docs/STAGES.md`,
-   CI (`--stage 4` build + validate).
+4. Register in `garage_kit/stages/__init__.py` (`STAGES[5] = ...`), add a stage budget.
+5. Add `tests/test_stage5.py`, run the full command list from rule 3, render
+   `--stage 5 --render iso,top,cutaway,interior`, update this checklist + `docs/STAGES.md`,
+   CI (`--stage 5` build + validate). Tests that compare generated Luau files must use
+   `build_plan(LATEST)` (the manifests are always generated at the latest stage).
+6. Roblox modules: keep them working on BOTH the Part blockout and the imported .glb (look
+   things up by name, positions from `GarageLayout`), and extend `tests/luau/smoke.luau`.
 
 ## Things to verify in Studio (not provable from code)
 
 - Importer scale: the Stage 1 model must measure ≈ 290 wide × 45 tall × 281 deep studs
-  (Stages 2–3 with roof: ≈ 290 × 56 × 281).
+  (Stages 2–4 with roof: ≈ 290 × 56 × 281).
+- The importer keeps node names (`GarageSetup.apply` reports `unmatched` parts if not) and
+  `CollisionFidelity` only changes in Edit mode (command bar), not at run time.
+- Sign text orientation / size, prompt heights and fixture light brightness look right
+  (Luau tests check the maths against a mock, not the renderer).
   If not, fix the importer's unit setting or rebuild with `--scale`.
 - `ROOT_Pivot` → `setPivotFromRoot` → `alignToTrack` puts the gate on the `GarageLink`
   part. Blockout Parts and imported meshes should coincide when both use the same origin.

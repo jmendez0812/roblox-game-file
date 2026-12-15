@@ -1,0 +1,209 @@
+--!strict
+--[[
+	GarageLighting — bright, crisp, semi-realistic showroom lighting.
+
+	1. Lighting service preset (ambient, exposure, shadows softness, time of day)
+	   + post effects in Lighting: Atmosphere, Bloom (makes the Neon sign edges and
+	   LED diffusers glow), ColorCorrection, SunRays. Existing effects with the same
+	   names are replaced; other effects are left alone.
+	2. Interior fixture lights: one invisible emitter Part with a downward
+	   SurfaceLight per light point in GarageLayout.lights (generated from every
+	   M_Light_Emissive diffuser: lobby hex clusters, slot strips, wing / south
+	   fixtures; long strips are tiled every <= 16 studs). Shadows are off by
+	   default so the interior stays even and cheap; the sun still casts shadows
+	   through the doors and skylights.
+
+	Lighting.Technology can't be set by a script: set it to Future in the
+	Properties window (Lighting > Technology), or let Rojo do it (default.project.json
+	sets Lighting.Technology = Future). Future gives the SurfaceLights specular
+	highlights on the cars and the polished floor.
+
+		local G = game.ReplicatedStorage.Garage
+		require(G.GarageLighting).apply(garage)                 -- preset "showroom"
+		require(G.GarageLighting).apply(garage, { preset = "night" })
+
+	options:
+		preset: "showroom" | "night"?   -- default "showroom"
+		fixtures: boolean?              -- add the SurfaceLights (default true)
+		shadows: boolean?               -- fixture shadows (default false)
+		brightness: number?             -- SurfaceLight.Brightness (default 1.3)
+		color: Color3?                  -- fixture colour (default 5000 K-ish white)
+		lightingService: boolean?       -- touch Lighting + effects (default true)
+]]
+
+local Lighting = game:GetService("Lighting")
+local Layout = require(script.Parent.GarageLayout)
+
+local GarageLighting = {}
+
+export type Options = {
+	preset: string?,
+	fixtures: boolean?,
+	shadows: boolean?,
+	brightness: number?,
+	color: Color3?,
+	lightingService: boolean?,
+}
+
+type Preset = {
+	clock: number,
+	brightness: number,
+	ambient: Color3,
+	outdoor: Color3,
+	exposure: number,
+	diffuse: number,
+	specular: number,
+	atmosphere: { density: number, offset: number, color: Color3, decay: Color3, glare: number, haze: number },
+	bloom: { intensity: number, size: number, threshold: number },
+	cc: { brightness: number, contrast: number, saturation: number, tint: Color3 },
+	sunRays: { intensity: number, spread: number },
+	fixture: number,
+}
+
+GarageLighting.presets = {
+	showroom = {
+		clock = 14.2,
+		brightness = 2.4,
+		ambient = Color3.fromRGB(96, 99, 106), -- indoor fill: no black corners
+		outdoor = Color3.fromRGB(140, 142, 150),
+		exposure = 0.2,
+		diffuse = 0.7,
+		specular = 0.9,
+		atmosphere = {
+			density = 0.18,
+			offset = 0.05,
+			color = Color3.fromRGB(205, 210, 218),
+			decay = Color3.fromRGB(110, 118, 132),
+			glare = 0.05,
+			haze = 0.4,
+		},
+		bloom = { intensity = 0.55, size = 22, threshold = 1.4 },
+		cc = { brightness = 0.03, contrast = 0.1, saturation = 0.06, tint = Color3.fromRGB(255, 253, 249) },
+		sunRays = { intensity = 0.03, spread = 0.6 },
+		fixture = 1.3,
+	} :: Preset,
+	night = {
+		clock = 21.0,
+		brightness = 0.6,
+		ambient = Color3.fromRGB(70, 74, 86),
+		outdoor = Color3.fromRGB(52, 58, 76),
+		exposure = 0.35,
+		diffuse = 0.45,
+		specular = 0.9,
+		atmosphere = {
+			density = 0.24,
+			offset = 0.0,
+			color = Color3.fromRGB(110, 120, 150),
+			decay = Color3.fromRGB(40, 46, 66),
+			glare = 0,
+			haze = 0.8,
+		},
+		bloom = { intensity = 0.9, size = 26, threshold = 1.1 },
+		cc = { brightness = 0.02, contrast = 0.14, saturation = 0.1, tint = Color3.fromRGB(240, 245, 255) },
+		sunRays = { intensity = 0, spread = 0.5 },
+		fixture = 1.7,
+	} :: Preset,
+}
+
+local function effect(className: string, name: string): Instance
+	local old = Lighting:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+	local e = Instance.new(className)
+	e.Name = name
+	e.Parent = Lighting
+	return e
+end
+
+function GarageLighting.applyService(presetName: string?)
+	local p: Preset = (GarageLighting.presets :: any)[presetName or "showroom"] or GarageLighting.presets.showroom
+	Lighting.ClockTime = p.clock
+	Lighting.GeographicLatitude = 34
+	Lighting.Brightness = p.brightness
+	Lighting.Ambient = p.ambient
+	Lighting.OutdoorAmbient = p.outdoor
+	Lighting.ExposureCompensation = p.exposure
+	Lighting.EnvironmentDiffuseScale = p.diffuse
+	Lighting.EnvironmentSpecularScale = p.specular
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.35
+	Lighting.ColorShift_Top = Color3.fromRGB(0, 0, 0)
+	Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0)
+	pcall(function() -- newer lighting controls; absent on older clients
+		(Lighting :: any).PrioritizeLightingQuality = true
+	end)
+
+	local a = effect("Atmosphere", "GarageAtmosphere") :: Atmosphere
+	a.Density = p.atmosphere.density
+	a.Offset = p.atmosphere.offset
+	a.Color = p.atmosphere.color
+	a.Decay = p.atmosphere.decay
+	a.Glare = p.atmosphere.glare
+	a.Haze = p.atmosphere.haze
+
+	local b = effect("BloomEffect", "GarageBloom") :: BloomEffect
+	b.Intensity = p.bloom.intensity
+	b.Size = p.bloom.size
+	b.Threshold = p.bloom.threshold
+
+	local cc = effect("ColorCorrectionEffect", "GarageColorCorrection") :: ColorCorrectionEffect
+	cc.Brightness = p.cc.brightness
+	cc.Contrast = p.cc.contrast
+	cc.Saturation = p.cc.saturation
+	cc.TintColor = p.cc.tint
+
+	local sr = effect("SunRaysEffect", "GarageSunRays") :: SunRaysEffect
+	sr.Intensity = p.sunRays.intensity
+	sr.Spread = p.sunRays.spread
+end
+
+function GarageLighting.addFixtures(garage: Model, options: Options?): Folder
+	local opts: Options = options or {}
+	local p: Preset = (GarageLighting.presets :: any)[opts.preset or "showroom"] or GarageLighting.presets.showroom
+	local old = garage:FindFirstChild("FixtureLights")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "FixtureLights"
+	local origin = garage:GetPivot()
+	for i, l in (Layout :: any).lights or {} do
+		local pos = Vector3.new(l.position[1], l.position[2], l.position[3])
+		local e = Instance.new("Part")
+		e.Name = string.format("Light_%03d", i)
+		e.Anchored = true
+		e.CanCollide = false
+		e.CanQuery = false
+		e.CanTouch = false
+		e.CastShadow = false
+		e.Transparency = 1
+		-- a thin plate just under the diffuser; its Bottom face emits downward
+		e.Size = Vector3.new(math.max(l.size[1], 0.5), 0.05, math.max(l.size[3], 0.5))
+		e.CFrame = origin * CFrame.new(pos - Vector3.new(0, 0.05, 0))
+		e:SetAttribute("Fixture", l.assembly)
+		local s = Instance.new("SurfaceLight")
+		s.Face = Enum.NormalId.Bottom
+		s.Angle = 120
+		s.Range = math.clamp(pos.Y + 8, 16, 60) -- reach the floor (lobby fixtures hang ~33 up)
+		s.Brightness = opts.brightness or p.fixture
+		s.Color = opts.color or Color3.fromRGB(255, 248, 238)
+		s.Shadows = opts.shadows == true
+		s.Parent = e
+		e.Parent = folder
+	end
+	folder.Parent = garage
+	return folder
+end
+
+function GarageLighting.apply(garage: Model?, options: Options?)
+	local opts: Options = options or {}
+	if opts.lightingService ~= false then
+		GarageLighting.applyService(opts.preset)
+	end
+	if garage and opts.fixtures ~= false then
+		GarageLighting.addFixtures(garage, opts)
+	end
+end
+
+return GarageLighting

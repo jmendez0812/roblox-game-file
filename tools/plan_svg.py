@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from garage_kit.config import LANE_COLORS, MATERIALS  # noqa: E402
+from garage_kit.config import CLEARANCE, LANE_COLORS, MATERIALS  # noqa: E402
 from garage_kit.geom import convex_hull  # noqa: E402
 from garage_kit.plan import placed_parts  # noqa: E402
 from garage_kit.stages import LATEST, build_plan  # noqa: E402
@@ -180,6 +180,31 @@ def generate(stage: int = LATEST) -> str:
         for asmb, hull in _footprints(plan, kinds):
             a(_poly(hull, Y, style))
 
+    # stage 4: signs (wall boards in their LED colour, hanging boards outlined) + spawn pads
+    hanging = {sg.name for sg in plan.signs if sg.kind == "hanging"}
+    for asmb, hull in _footprints(plan, {"sign_frame", "sign_glow", "sign_arrow"}):
+        base = asmb.name.rsplit("_", 1)[0]
+        if base in hanging:
+            if asmb.kind == "sign_frame":
+                a(_poly(hull, Y, 'fill="none" stroke="#ff4fd8" stroke-width="0.35" stroke-dasharray="1.2 0.8"'))
+            continue
+        col = "#2a2d33" if asmb.kind == "sign_frame" else MATERIALS[asmb.material]["plan"]
+        a(_poly(hull, Y, f'fill="{col}"'))
+    for sg in plan.signs:
+        if sg.kind == "hanging":
+            a(f'<text x="{sg.center[0]:g}" y="{Y(sg.center[1]) - 1.2:g}" font-size="2.2" fill="#ff4fd8" '
+              f'text-anchor="middle">{esc(sg.text)}</text>')
+    if plan.signs:
+        cw, cl, _ = CLEARANCE["car"]
+        for m in plan.markers:
+            if not m.name.startswith("ANC_CarSpawn_"):
+                continue
+            mx, my, _ = m.position
+            fx, fy = m.forward[0], m.forward[1]
+            ex, ey = abs(fx) * cl + abs(fy) * cw, abs(fy) * cl + abs(fx) * cw
+            a(f'<rect x="{mx - ex / 2:g}" y="{Y(my + ey / 2):g}" width="{ex:g}" height="{ey:g}" fill="#14d9c5" '
+              f'fill-opacity="0.12" stroke="#14d9c5" stroke-width="0.4"/>')
+
     # anchors
     for m in plan.markers:
         if m.kind != "anchor":
@@ -190,6 +215,10 @@ def generate(stage: int = LATEST) -> str:
         a(f'<line x1="{mx:g}" y1="{Y(my):g}" x2="{mx + fx * L:g}" y2="{Y(my + fy * L):g}" stroke="#00ff8c" '
           f'stroke-width="1"/>')
         a(f'<circle cx="{mx:g}" cy="{Y(my):g}" r="1.6" fill="#00ff8c"/>')
+        if m.name.startswith("ANC_CarSpawn_"):
+            a(f'<text x="{mx:g}" y="{Y(my) + 4.5:g}" font-size="2.6" fill="#14d9c5" text-anchor="middle">'
+              f'spawn {esc(m.name.rsplit("_", 2)[-2] + m.name.rsplit("_", 1)[-1])}</text>')
+            continue
         a(f'<text x="{mx + 3:g}" y="{Y(my) + 5:g}" font-size="3" fill="#00ff8c">{esc(m.name)}</text>')
 
     # axis ticks
@@ -209,7 +238,7 @@ def generate(stage: int = LATEST) -> str:
         a(f'<text x="{lx + 7:g}" y="{ly + i * 4 + 2.2:g}" font-size="2.8" fill="#cbd5e1">{k}</text>')
     lanes = [x for x in plan.assemblies if x.name.startswith("LNE_")]
     if lanes:
-        lx, ly = x0 + 4, y0 + 22
+        lx, ly = x0 + 4, y0 + (26 if plan.signs else 22)
         a(f'<text x="{lx:g}" y="{ly - 2:g}" font-size="3" fill="#e5e7eb" font-weight="bold">Lanes</text>')
         for i, ln in enumerate(lanes):
             col = MATERIALS[ln.material]["plan"]
@@ -223,6 +252,12 @@ def generate(stage: int = LATEST) -> str:
         a(f'<text x="{x0 + 4:g}" y="{y0 + 17:g}" font-size="2.8" fill="#3ddc84">dashed green = CLR_ clearance '
           f'zones (doors, walk-throughs, drive-out paths, spawn, booth) · {len(plan.props)} props from '
           f'{len(plan.prop_defs)} shared defs, top view in material colours</text>')
+    if plan.signs:
+        n_hang = len(hanging)
+        a(f'<text x="{x0 + 4:g}" y="{y0 + 21:g}" font-size="2.8" fill="#14d9c5">teal = ANC_CarSpawn_ player '
+          f'car pads (car envelope) · {len(plan.signs) - n_hang} wall/floor signs in LED colour · '
+          f'pink dashed = {n_hang} hanging arrow boards (bottom +{CLEARANCE["vehicle"]:g}) · '
+          f'{len(plan.collision)} COL_ proxy defs</text>')
     a("</svg>")
     return "\n".join(o) + "\n"
 

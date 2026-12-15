@@ -1,0 +1,239 @@
+--[[
+	Runtime smoke test of roblox/src/** against tests/luau/mock_roblox.luau.
+	Run by tests/test_luau_runtime.py (it inlines the module sources). Globals
+	provided by the harness: G (ModuleScript stand-ins by name), require, the mock
+	Roblox API (Instance, Vector3, CFrame, game, workspace ...) and `mock`.
+	Prints "PASS <name>" per check; any error fails the run.
+]]
+
+local Layout = require(G.GarageLayout)
+local Map = require(G.GarageMeshMap)
+local Props = require(G.GarageProps)
+
+local function check(cond, msg)
+	if not cond then
+		error("FAIL: " .. msg, 2)
+	end
+end
+local function count(t)
+	local n = 0
+	for _ in t do
+		n += 1
+	end
+	return n
+end
+local function near(a, b, eps)
+	return math.abs(a - b) <= (eps or 1e-4)
+end
+
+-------------------------------------------------------------------- data
+check(Layout.stage >= 4, "Layout.stage >= 4")
+local nSigns, nBack = #Layout.signs, 0
+for _, s in Layout.signs do
+	check(type(s.text) == "string" and #s.text > 0, "sign text " .. s.name)
+	check(Map.meshes[s.face] ~= nil, "sign face mesh in map " .. s.face)
+	if s.backText then
+		nBack += 1
+		check(s.backOffset and s.backOffset > 0, "backOffset " .. s.name)
+	end
+end
+for _, pr in Layout.props do
+	check(Map.instances[pr.name] == pr.prop, "instance map " .. pr.name)
+end
+for name, px in Map.proxies do
+	check(Props.collision[px[1]] ~= nil, "proxy def has collision parts " .. name)
+end
+print("PASS data")
+
+-------------------------------------------------------------------- blockout
+local Blockout = require(G.GarageBlockout)
+local model = Blockout.build({ props = "detail" })
+check(model.Parent == workspace, "blockout parented")
+local signFolder = model:FindFirstChild("SignText")
+check(signFolder ~= nil, "SignText folder")
+check(#signFolder:GetChildren() == nSigns + nBack, "one plate per sign face")
+local plate = signFolder:GetChildren()[1]
+local gui = plate:FindFirstChild("SignGui")
+check(gui and gui.Face == "Enum.NormalId.Front" and gui.LightInfluence == 0, "SurfaceGui setup")
+check(plate.CanCollide == false and plate.Transparency == 1, "plate invisible / no collide")
+local proxies, visualsCollide = 0, 0
+for _, pr in Layout.props do
+	local m = model:FindFirstChild(pr.name, true)
+	check(m ~= nil, "prop model " .. pr.name)
+	local col = m:FindFirstChild("COL_Proxy")
+	if col then
+		proxies += 1
+		for _, p in m:GetChildren() do
+			if p:IsA("BasePart") and p.CanCollide then
+				visualsCollide += 1
+			end
+		end
+	end
+	if pr.prompt then
+		check(m:GetAttribute("Prompt") == pr.prompt, "Prompt attribute " .. pr.name)
+	end
+	if pr.hero then
+		check(m:GetAttribute("Hero") == "removable", "Hero attribute " .. pr.name)
+	end
+end
+check(proxies == count(Map.proxies), "a COL_Proxy per proxied prop")
+check(visualsCollide == 0, "proxied props: detailed parts don't collide")
+print("PASS blockout (" .. #model:GetDescendants() .. " instances)")
+
+-- sign plate orientation: plate front (LookVector) == sign normal, centre on the face
+for _, s in Layout.signs do
+	local p = signFolder:FindFirstChild(s.name)
+	local lv = p.CFrame.LookVector
+	check(near(lv.X, s.normal[1]) and near(lv.Y, s.normal[2]) and near(lv.Z, s.normal[3]), "plate faces normal " .. s.name)
+	local up = p.CFrame.UpVector
+	check(near(up.X, s.up[1]) and near(up.Y, s.up[2]) and near(up.Z, s.up[3]), "plate up " .. s.name)
+	if s.backText then
+		local b = signFolder:FindFirstChild(s.name .. "_Back")
+		check(b ~= nil and near(b.CFrame.LookVector.Z, -s.normal[3]), "back plate faces away " .. s.name)
+	end
+end
+print("PASS sign plates")
+
+-------------------------------------------------------------------- prompts
+local Prompts = require(G.GaragePrompts)
+local pf = Prompts.attach(model)
+local want = 0
+for _, pr in Layout.props do
+	if pr.prompt then
+		want += 1
+	end
+end
+check(#pf:GetChildren() == want, "one prompt per prompt prop")
+local actions = {}
+for _, a in pf:GetChildren() do
+	local pp = a:FindFirstChild("GaragePrompt")
+	check(pp and pp.ClassName == "ProximityPrompt" and #pp.ActionText > 0, "prompt object")
+	actions[pp.ActionText] = true
+	local y = a.CFrame.Position.Y
+	check(y >= 1 and y <= 5, "prompt anchor at reachable height " .. a.Name)
+end
+for _, need in { "Run Dyno Pull", "Order Coffee", "Browse Rims", "Inspect Front Bumper", "Customize Car" } do
+	check(actions[need], "prompt action " .. need)
+end
+print("PASS prompts (" .. want .. ")")
+
+-------------------------------------------------------------------- lighting
+local Lighting = require(G.GarageLighting)
+Lighting.apply(model)
+local L = game:GetService("Lighting")
+for _, n in { "GarageAtmosphere", "GarageBloom", "GarageColorCorrection", "GarageSunRays" } do
+	check(L:FindFirstChild(n) ~= nil, "lighting effect " .. n)
+end
+local fx = model:FindFirstChild("FixtureLights")
+check(fx and #fx:GetChildren() == #Layout.lights, "one SurfaceLight emitter per light point")
+local sl = fx:GetChildren()[1]:FindFirstChild("SurfaceLight")
+check(sl.Face == "Enum.NormalId.Bottom" and sl.Range <= 60 and sl.Shadows == false, "SurfaceLight setup")
+print("PASS lighting (" .. #Layout.lights .. " fixtures)")
+
+-------------------------------------------------------------------- vehicles
+local V = require(G.GarageVehicles)
+local pads = V.pads(model)
+check(#pads == #Layout.carSpawns and #pads >= 8, "spawn pads")
+for _, p in pads do
+	check(near(p.cframe.Position.Y, p.deck), "pad on its deck " .. p.name)
+	local route = V.exitRoute(model, p.name)
+	check(#route >= 4, "exit route " .. p.name)
+	local last = route[#route]
+	local tl = Layout.anchors.TrackLink.position
+	check(near(last.X, tl[1]) and near(last.Z, tl[3]), "route ends at TrackLink")
+end
+local car = Instance.new("Model")
+car.Name = "TestCar"
+local body = Instance.new("Part")
+body.Parent = car
+car.Parent = workspace
+local cfCar = V.placeCar(model, car, pads[1].name)
+check(near(cfCar.Position.Y, pads[1].deck + 2.55), "car box bottom on the deck")
+local heroes = V.heroCars()
+check(#heroes >= 6, "hero cars")
+V.setHeroCar(model, heroes[1].name, false)
+check(model:FindFirstChild(heroes[1].name, true) == nil, "hero hidden")
+V.setHeroCar(model, heroes[1].name, true)
+check(model:FindFirstChild(heroes[1].name, true) ~= nil, "hero restored")
+print("PASS vehicles")
+
+-------------------------------------------------------------------- imported .glb stand-in
+local imp = Instance.new("Model")
+imp.Name = "garage_stage4"
+local root = Instance.new("MeshPart")
+root.Name = "ROOT_Pivot"
+root.CFrame = CFrame.new(-Layout.pivotOffset[1], -Layout.pivotOffset[2], -Layout.pivotOffset[3])
+root.Parent = imp
+local nMeshes = 0
+for name in Map.meshes do
+	local p = Instance.new("MeshPart")
+	p.Name = name
+	p.Parent = imp
+	nMeshes += 1
+end
+for _, pr in Layout.props do
+	local m = Instance.new("Model")
+	m.Name = pr.name
+	for suffix in Map.pieces[pr.prop] do
+		local p = Instance.new("MeshPart")
+		p.Name = pr.name .. "_" .. suffix
+		p.Parent = m
+	end
+	m.Parent = imp
+end
+for name, px in Map.proxies do
+	local p = Instance.new("MeshPart")
+	p.Name = name
+	p.Parent = imp:FindFirstChild("PRP_" .. string.sub(name, 5))
+end
+imp.Parent = workspace
+require(G.GarageAlign).setPivotFromRoot(imp)
+check(near(imp:GetPivot().Position.Magnitude, 0), "pivot recovered from ROOT_Pivot")
+local Setup = require(G.GarageSetup)
+local rep = Setup.apply(imp)
+check(rep.matched == rep.parts - 1, "every imported part mapped (" .. rep.matched .. "/" .. rep.parts .. ")")
+check(rep.proxies == count(Map.proxies), "proxies recognised")
+check(rep.fidelityFailed == 0 and rep.fidelitySet > 0, "CollisionFidelity set (edit mode)")
+for _, d in imp:GetDescendants() do
+	if d:IsA("BasePart") then
+		local slot = d:GetAttribute("MaterialSlot")
+		local mat = slot and Layout.materials[slot]
+		if mat and mat.material == "Glass" and string.sub(slot, 1, 7) == "M_Glass" then
+			check(d.Transparency == 0.65, "glass transparency " .. d.Name)
+		end
+		if mat and mat.material == "Neon" then
+			check(d.CanCollide == false, "neon no-collide " .. d.Name)
+		end
+		if d:GetAttribute("CollisionProxy") then
+			check(d.Transparency == 1 and d.CanCollide, "proxy invisible + collides " .. d.Name)
+		end
+	end
+end
+for name in Map.proxies do
+	local inst = imp:FindFirstChild("PRP_" .. string.sub(name, 5))
+	for _, p in inst:GetChildren() do
+		if p:IsA("BasePart") and not p:GetAttribute("CollisionProxy") then
+			check(p.CanCollide == false, "proxied piece no-collide " .. p.Name)
+		end
+	end
+end
+local dyno = imp:FindFirstChild("PRP_Exhaust_DynoConsole_01")
+check(dyno:GetAttribute("Prompt") == "Run Dyno Pull", "prop attributes on imported models")
+-- run-time (no plugin capability): fidelity writes fail softly
+mock.fidelityLocked = true
+local rep2 = Setup.apply(imp)
+check(rep2.fidelitySet == 0 and rep2.fidelityFailed > 0, "fidelity failures are caught")
+mock.fidelityLocked = false
+require(G.GarageSigns).build(imp)
+check(#imp:FindFirstChild("SignText"):GetChildren() == nSigns + nBack, "signs on the imported model")
+print("PASS imported model (" .. nMeshes .. " meshes, " .. rep.proxies .. " proxies)")
+
+-------------------------------------------------------------------- align
+local link = Instance.new("Part")
+link.CFrame = CFrame.new(500, 10, -300) * CFrame.Angles(0, math.rad(90), 0)
+link.Size = Vector3.new(4, 2, 4)
+local pivot = require(G.GarageAlign).alignToTrack(imp, link)
+local tl = require(G.GarageAlign).anchorWorldCFrame(imp, "TrackLink")
+check(near(tl.Position.X, 500) and near(tl.Position.Y, 9) and near(tl.Position.Z, -300), "TrackLink lands on GarageLink")
+check(pivot ~= nil, "align pivot")
+print("PASS align")

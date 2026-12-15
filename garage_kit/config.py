@@ -101,6 +101,57 @@ MATERIALS: dict[str, dict] = {
                                 emission=4.0),
     "M_Light_Red":         dict(roblox="Neon", rgb=(255, 40, 48), roughness=0.3, metallic=0.0, plan="#ff2830",
                                 emission=6.0),
+    # ---- Stage 4 (signage, tint station, fence, hero cars, collision) -----
+    # Sign face panels carry a SurfaceGui (GarageSigns.luau); LED edges are Neon in the wing's lane colour.
+    "M_Sign_Face":         dict(roblox="SmoothPlastic", rgb=(17, 18, 21), roughness=0.6, metallic=0.0, plan="#111215"),
+    "M_Neon_White":        dict(roblox="Neon", rgb=(232, 242, 255), roughness=0.3, metallic=0.0, plan="#e8f2ff",
+                                emission=8.0),
+    "M_Neon_Blue":         dict(roblox="Neon", rgb=(64, 150, 255), roughness=0.3, metallic=0.0, plan="#4096ff",
+                                emission=8.0),
+    "M_Neon_Yellow":       dict(roblox="Neon", rgb=(255, 206, 70), roughness=0.3, metallic=0.0, plan="#ffce46",
+                                emission=8.0),
+    "M_Neon_Purple":       dict(roblox="Neon", rgb=(176, 96, 255), roughness=0.3, metallic=0.0, plan="#b060ff",
+                                emission=8.0),
+    "M_Neon_Green":        dict(roblox="Neon", rgb=(50, 220, 120), roughness=0.3, metallic=0.0, plan="#32dc78",
+                                emission=8.0),
+    "M_Neon_Red":          dict(roblox="Neon", rgb=(255, 80, 80), roughness=0.3, metallic=0.0, plan="#ff5050",
+                                emission=8.0),
+    "M_Neon_Teal":         dict(roblox="Neon", rgb=(40, 230, 210), roughness=0.3, metallic=0.0, plan="#28e6d2",
+                                emission=8.0),
+    # window-tint test panes (VLT 50 / 35 / 20 / 5 %)
+    "M_Tint_50":           dict(roblox="Glass", rgb=(120, 140, 150), roughness=0.05, metallic=0.0, plan="#788c96",
+                                transparency=0.5),
+    "M_Tint_35":           dict(roblox="Glass", rgb=(80, 92, 100), roughness=0.05, metallic=0.0, plan="#505c64",
+                                transparency=0.35),
+    "M_Tint_20":           dict(roblox="Glass", rgb=(48, 54, 60), roughness=0.05, metallic=0.0, plan="#30363c",
+                                transparency=0.2),
+    "M_Tint_5":            dict(roblox="Glass", rgb=(22, 24, 27), roughness=0.05, metallic=0.0, plan="#16181b",
+                                transparency=0.08),
+    "M_Film_Roll":         dict(roblox="SmoothPlastic", rgb=(40, 44, 50), roughness=0.3, metallic=0.2, plan="#282c32"),
+    "M_Fence_Mesh":        dict(roblox="DiamondPlate", rgb=(70, 74, 80), roughness=0.5, metallic=0.7, plan="#464a50",
+                                transparency=0.45),
+    "M_Steel_Tube":        dict(roblox="Metal", rgb=(28, 29, 32), roughness=0.35, metallic=0.85, plan="#1c1d20"),
+    # hero car paints (metallic) + car glass
+    "M_CarPaint_Red":      dict(roblox="SmoothPlastic", rgb=(196, 24, 30), roughness=0.2, metallic=0.6, plan="#c4181e"),
+    "M_CarPaint_Blue":     dict(roblox="SmoothPlastic", rgb=(28, 92, 210), roughness=0.2, metallic=0.6, plan="#1c5cd2"),
+    "M_CarPaint_Orange":   dict(roblox="SmoothPlastic", rgb=(240, 120, 20), roughness=0.2, metallic=0.6, plan="#f07814"),
+    "M_CarPaint_Purple":   dict(roblox="SmoothPlastic", rgb=(120, 52, 200), roughness=0.2, metallic=0.6, plan="#7834c8"),
+    "M_CarPaint_Silver":   dict(roblox="SmoothPlastic", rgb=(176, 180, 188), roughness=0.2, metallic=0.8, plan="#b0b4bc"),
+    "M_CarPaint_Lime":     dict(roblox="SmoothPlastic", rgb=(130, 220, 40), roughness=0.2, metallic=0.6, plan="#82dc28"),
+    "M_Glass_Car":         dict(roblox="Glass", rgb=(30, 36, 44), roughness=0.05, metallic=0.0, plan="#1e242c",
+                                transparency=0.3),
+    # invisible collision proxies (COL_* meshes / Parts): never rendered
+    "M_Collision":         dict(roblox="SmoothPlastic", rgb=(255, 0, 255), roughness=1.0, metallic=0.0, plan="#ff00ff",
+                                transparency=1.0),
+}
+
+# Lane colour -> Neon material for sign LED edges (Stage 4), keyed by room id.
+SIGN_ACCENTS: dict[str, str] = {
+    "Wheels": "M_Neon_Blue",
+    "Paint": "M_Neon_Yellow",
+    "Engine": "M_Neon_Purple",
+    "Aero": "M_Neon_Green",
+    "Exhaust": "M_Neon_Red",
 }
 
 # Colour cycle for wrap rolls, swatch chips, coilover springs (Stage 3).
@@ -165,6 +216,19 @@ GROUPS_S3 = {                        # Stage 3 props, one folder per area (PRP_*
     "Lounge":    "S3_Concourse",      # cafe bar, back counter, vending, tables
     "markers":   "S3_Markers",        # CLR_* clearance zones (empties only)
 }
+GROUPS_S4 = {                        # Stage 4
+    "signs":     "S4_Signage",        # SGN_* wall / door / section / facade signs + hanging arrow boards
+    "floor":     "S4_FloorMarkings",  # MRK_CarSpawn_* pad brackets (floor paint, no collision)
+    "Paint":     "S4_Paint",          # window-tint station
+    "Engine":    "S4_Engine",         # roll-cage display + jig
+    "Exhaust":   "S4_Exhaust",        # dyno safety fence
+    "Lobby":     "S4_HeroCars",       # hero display cars (lobby lifts, alignment rack, dyno)
+    "Wheels":    "S4_HeroCars",
+    "markers":   "S4_Markers",        # ANC_CarSpawn_* (empties only)
+    "text":      "S4_SignTextPreview",  # Blender-only text objects for previews (never exported)
+}
+# Groups that exist in Blender for previews only (not exported to .glb/.fbx).
+PREVIEW_ONLY_GROUPS = {GROUPS_S4["text"]}
 
 # Circulation that Stage 3 props must leave open (checked by the validator).
 # A prop part that starts below `head` studs must not cover a CLR_* zone or come
@@ -176,6 +240,10 @@ CLEARANCE = {
     "door_depth": {"walk_door": 6.0, "entry": 8.0, "showroom": 10.0, "track_exit": 14.0, "bay_door": 12.0},
     "spawn": 8.0,                    # square around ANC_PlayerSpawn
     "aisle_edge": 24.0,              # |x| of the lobby drive-aisle edge: slot drive-out paths reach it
+    # Stage 4
+    "vehicle": 22.0,                 # hanging signs: bottom at least this high (track exit 20 + 2)
+    "car": (7.0, 16.0, 5.0),         # player car envelope (w, l, h) kept free above a spawn pad's deck
+    "car_ground": 0.35,              # ... starting this high (ride height: drive-over plates / ramps fit under)
 }
 
 EXPORT_GROUPS_STAGE1 = ["S1_Root", "S1_Floors", "S1_Walls", "S1_Structure", "S1_TrackLink"]
