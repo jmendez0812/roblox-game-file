@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.luau text eol=lf
+*.lua  text eol=lf
+*.py   text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
+*.svg  text eol=lf
+*.blend binary
+*.glb   binary
+*.fbx   binary
+*.rbxl  binary
+*.rbxm  binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary

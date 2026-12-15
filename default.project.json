@@ -1,0 +1,12 @@
+{
+  "name": "motorsport-garage",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Garage": {
+        "$path": "roblox/src/shared"
+      }
+    }
+  }
+}
