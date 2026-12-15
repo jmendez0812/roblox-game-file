@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from garage_kit.config import LANE_COLORS, MATERIALS  # noqa: E402
 from garage_kit.geom import convex_hull  # noqa: E402
+from garage_kit.plan import placed_parts  # noqa: E402
 from garage_kit.stages import LATEST, build_plan  # noqa: E402
 
 KIND_FILL = {"lobby": "#2b2e33", "wing": "#33373d", "concourse": "#3b3f45", "exterior": "#1f2023"}
@@ -130,6 +131,25 @@ def generate(stage: int = LATEST) -> str:
             a(f'<text x="{m.position[0]:g}" y="{Y(m.position[1]) + 1:g}" font-size="3" fill="#bb6bd9" '
               f'text-anchor="middle">{esc(m.name)}{deck}</text>')
 
+    # stage 3+: clearance zones (dashed green) and prop footprints, low parts first
+    for m in plan.markers:
+        if m.kind == "clearance":
+            mx, my, _ = m.position
+            sx, sy, _ = m.size
+            a(f'<rect x="{mx - sx / 2:g}" y="{Y(my + sy / 2):g}" width="{sx:g}" height="{sy:g}" fill="#27ae60" '
+              f'fill-opacity="0.07" stroke="#3ddc84" stroke-width="0.25" stroke-dasharray="1 1"/>')
+    parts = []
+    for inst in plan.props:
+        for pc, p in placed_parts(plan.prop_defs[inst.prop], inst):
+            mn, mx = p.aabb()
+            if (mx[0] - mn[0]) * (mx[1] - mn[1]) < 0.1:
+                continue                                      # sub-pixel detail
+            parts.append((mx[2], MATERIALS[pc.material]["plan"], p))
+    for _, col, p in sorted(parts, key=lambda t: t[0]):
+        hull = convex_hull([(v[0], v[1]) for v in p.vertices()])
+        d = " ".join(f"{x:.1f},{Y(y):.1f}" for x, y in hull)
+        a(f'<polygon points="{d}" fill="{col}"/>')
+
     # solids (floors excluded)
     for b in solids:
         if b.kind in ("floor", "pivot"):
@@ -199,6 +219,10 @@ def generate(stage: int = LATEST) -> str:
         a(f'<text x="{x0 + 4:g}" y="{y0 + 13:g}" font-size="2.8" fill="#d9a3ee">purple = mezzanine +18 / '
           f'catwalk / stair · orange = roll-up doors · light blue = glass · faint = trusses &amp; lights '
           f'(roof not drawn)</text>')
+    if plan.props:
+        a(f'<text x="{x0 + 4:g}" y="{y0 + 17:g}" font-size="2.8" fill="#3ddc84">dashed green = CLR_ clearance '
+          f'zones (doors, walk-throughs, drive-out paths, spawn, booth) · {len(plan.props)} props from '
+          f'{len(plan.prop_defs)} shared defs, top view in material colours</text>')
     a("</svg>")
     return "\n".join(o) + "\n"
 

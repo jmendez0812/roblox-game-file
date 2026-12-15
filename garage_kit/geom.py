@@ -148,6 +148,14 @@ _PLANES = {
 }
 
 
+def _cos_sin(deg: float) -> tuple[float, float]:
+    q = deg / 90.0
+    if abs(q - round(q)) < 1e-12:
+        return ((1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0))[round(q) % 4]
+    r = math.radians(deg)
+    return math.cos(r), math.sin(r)
+
+
 @dataclass(frozen=True)
 class Prism:
     """Convex polygon `profile` (world-space points on the mid-plane) extruded
@@ -206,6 +214,18 @@ class Prism:
     def box_c(center, size) -> "Prism":
         return Prism.box(tuple(c - s / 2 for c, s in zip(center, size)),
                          tuple(c + s / 2 for c, s in zip(center, size)))
+
+    def placed(self, yaw: float = 0.0, offset: Vec3 = (0.0, 0.0, 0.0)) -> "Prism":
+        """Rotate about +Z by `yaw` degrees (CCW seen from above), then translate.
+        Multiples of 90 use exact sin/cos so axis-aligned boxes stay exact."""
+        c, s = _cos_sin(yaw)
+
+        def rot(p):
+            return (p[0] * c - p[1] * s + offset[0], p[0] * s + p[1] * c + offset[1], p[2] + offset[2])
+
+        ax = self.axis
+        axis = (ax[0] * c - ax[1] * s, ax[0] * s + ax[1] * c, ax[2])
+        return Prism(tuple(rot(p) for p in self.profile), axis, self.depth)
 
     # ---- basic queries ---------------------------------------------------
     def _check(self) -> None:

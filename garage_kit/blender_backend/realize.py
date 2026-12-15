@@ -102,8 +102,65 @@ def realize_plan(plan: Plan, factory_reset: bool = True) -> dict[str, list[bpy.t
             obj[f"gk_{k}"] = v
         add(a.group, obj)
 
+    for group, objs in realize_props(plan).items():
+        for o in objs:
+            add(group, o)
+
     for m in plan.markers:
         coll = scene.collection(m.group)
         add(m.group, _empty_for(m, coll))
 
+    return made
+
+
+def prop_meshes(plan: Plan) -> dict[tuple[str, str], bpy.types.Mesh]:
+    """One shared mesh per (prop def, piece): PM_<Def>_<Piece>, local frame
+    (origin = prop origin on the floor). Every instance links these."""
+    out = {}
+    for d in plan.prop_defs.values():
+        for pc in d.pieces:
+            faces = [f for part in pc.parts for f in part.faces(skip_bottom=False)]
+            me = mesh_from_quads(f"PM_{d.name}_{pc.suffix}", faces, (0.0, 0.0, 0.0))
+            me.materials.append(materials.get(pc.material))
+            out[(d.name, pc.suffix)] = me
+    return out
+
+
+def realize_props(plan: Plan) -> dict[str, list[bpy.types.Object]]:
+    """Stage 3+ props: an Empty PRP_<Room>_<Def>_NN per instance (location +
+    yaw, gk_prop / gk_room / gk_prompt ...) parenting one object per piece
+    (PRP_..._<Piece>) that LINKS the shared PM_ mesh (instanced data: the
+    .blend and the .glb store each mesh once)."""
+    made: dict[str, list[bpy.types.Object]] = {}
+    if not plan.props:
+        return made
+    meshes = prop_meshes(plan)
+    for inst in plan.props:
+        d = plan.prop_defs[inst.prop]
+        coll = scene.collection(inst.group)
+        e = bpy.data.objects.new(inst.name, None)
+        e.empty_display_type = "PLAIN_AXES"
+        e.empty_display_size = 1.0
+        e.location = inst.position
+        e.rotation_euler = (0.0, 0.0, math.radians(inst.yaw))
+        e["gk_stage"] = inst.stage
+        e["gk_kind"] = "prop"
+        e["gk_prop"] = d.name
+        e["gk_prop_kind"] = d.kind
+        e["gk_room"] = inst.room
+        e["gk_yaw"] = inst.yaw
+        for k, v in inst.props:
+            e[f"gk_{k}"] = v
+        coll.objects.link(e)
+        made.setdefault(inst.group, []).append(e)
+        for pc in d.pieces:
+            o = bpy.data.objects.new(f"{inst.name}_{pc.suffix}", meshes[(d.name, pc.suffix)])
+            o.parent = e
+            for k, v in _props(inst.stage, d.kind, pc.material, pc.collide).items():
+                o[k] = v
+            o["gk_collision"] = pc.collision
+            o["gk_prop"] = d.name
+            o["gk_piece"] = pc.suffix
+            coll.objects.link(o)
+            made[inst.group].append(o)
     return made

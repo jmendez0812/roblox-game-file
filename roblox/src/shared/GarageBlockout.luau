@@ -19,10 +19,18 @@
 		detail: boolean?      -- Stage 2+ assemblies from GarageDetail (default true)
 		roof: boolean?        -- include the S2_Roof group (default true; false = see inside from above)
 		skipGroups: { string }? -- extra group (folder) names to leave out, e.g. { "S2_Lights" }
+		props: string?        -- Stage 3 props: "proxy" (default: one box Part per prop, its
+		                      --   world AABB), "detail" (Parts from GarageProps, one template
+		                      --   per prop def cloned per instance) or "none"
+		clearances: boolean?  -- show CLR_* clearance zones as see-through green boxes (default false)
 
 	Stage 2+ assemblies become a Model per assembly (Parts + WedgeParts) inside
 	their group folder; parts flagged approx are best-fit boxes of mitred/curved
 	shapes (the imported .glb has the exact geometry).
+
+	Stage 3 props become a Model per instance (PRP_<Room>_<Def>_NN) in their
+	S3_* folder with attributes Prop, Room, Kind and (where set) Prompt / Slot /
+	Door — Stage 4 hangs ProximityPrompts on the Prompt ones.
 ]]
 
 local Layout = require(script.Parent.GarageLayout)
@@ -39,6 +47,8 @@ export type Options = {
 	detail: boolean?,
 	roof: boolean?,
 	skipGroups: { string }?,
+	props: string?,
+	clearances: boolean?,
 }
 
 local function v3(t: { number }): Vector3
@@ -49,9 +59,16 @@ local function rgb(t: { number }): Color3
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
+local function enumMaterial(name: string): Enum.Material
+	local ok, m = pcall(function()
+		return (Enum.Material :: any)[name]
+	end)
+	return if ok and m then m else Enum.Material.SmoothPlastic
+end
+
 local function applyMaterial(p: BasePart, slot: string)
 	local mat = Layout.materials[slot]
-	p.Material = (Enum.Material :: any)[mat.material]
+	p.Material = enumMaterial(mat.material)
 	p.Color = rgb(mat.color)
 	p.Transparency = mat.transparency or 0
 end
@@ -109,7 +126,7 @@ function GarageBlockout.build(options: Options?): Model
 		p.Anchored = true
 		p.Size = v3(b.size)
 		p.CFrame = origin * CFrame.new(v3(b.position))
-		p.Material = (Enum.Material :: any)[mat.material]
+		p.Material = enumMaterial(mat.material)
 		p.Color = rgb(mat.color)
 		p.CanCollide = b.collide
 		p.CastShadow = b.collide
@@ -162,6 +179,90 @@ function GarageBlockout.build(options: Options?): Model
 				p.Parent = m
 			end
 			m.Parent = folder(a.group)
+		end
+	end
+
+	local propsMode = opts.props or "proxy"
+	local layoutProps: { any } = (Layout :: any).props or {}
+	if propsMode ~= "none" and #layoutProps > 0 then
+		local templates: { [string]: Model } = {}
+		local function template(defName: string): Model
+			local t = templates[defName]
+			if t then
+				return t
+			end
+			local Props = require(script.Parent.GarageProps) :: any
+			local def = Props.defs[defName]
+			local m = Instance.new("Model")
+			for _, pc in def.pieces do
+				for i, q in pc.parts do
+					local p: BasePart = if q[1] == "W" then Instance.new("WedgePart") else Instance.new("Part")
+					p.Name = pc.suffix .. "_" .. tostring(i)
+					p.Anchored = true
+					p.Size = Vector3.new(q[5], q[6], q[7])
+					local pos = Vector3.new(q[2], q[3], q[4])
+					if q[8] ~= nil and typeof(q[8]) == "number" then
+						p.CFrame = CFrame.fromMatrix(pos, Vector3.new(q[8], q[9], q[10]), Vector3.new(q[11], q[12], q[13]))
+					else
+						p.CFrame = CFrame.new(pos)
+					end
+					applyMaterial(p, pc.material)
+					p.CanCollide = pc.collision ~= "None"
+					p.CanTouch = p.CanCollide
+					p.TopSurface = Enum.SurfaceType.Smooth
+					p.BottomSurface = Enum.SurfaceType.Smooth
+					p.Parent = m
+				end
+			end
+			m.WorldPivot = CFrame.identity
+			templates[defName] = m
+			return m
+		end
+		for _, pr in layoutProps do
+			local m: Model
+			if propsMode == "detail" then
+				m = template(pr.prop):Clone()
+				m:PivotTo(origin * CFrame.new(v3(pr.pivot)) * CFrame.Angles(0, math.rad(pr.yaw), 0))
+			else
+				m = Instance.new("Model")
+				local p = Instance.new("Part")
+				p.Name = "Proxy"
+				p.Anchored = true
+				p.Size = v3(pr.size)
+				p.CFrame = origin * CFrame.new(v3(pr.center))
+				applyMaterial(p, pr.material)
+				p.CanCollide = pr.collide
+				p.TopSurface = Enum.SurfaceType.Smooth
+				p.BottomSurface = Enum.SurfaceType.Smooth
+				p.Parent = m
+				m.WorldPivot = origin * CFrame.new(v3(pr.pivot)) * CFrame.Angles(0, math.rad(pr.yaw), 0)
+			end
+			m.Name = pr.name
+			m:SetAttribute("Prop", pr.prop)
+			m:SetAttribute("Kind", pr.kind)
+			m:SetAttribute("Room", pr.room)
+			for _, key in { "prompt", "slot", "door", "reserve" } do
+				if pr[key] ~= nil then
+					m:SetAttribute(string.upper(string.sub(key, 1, 1)) .. string.sub(key, 2), pr[key])
+				end
+			end
+			m.Parent = folder(pr.group)
+		end
+		for _, t in templates do
+			t:Destroy()
+		end
+	end
+
+	local zones: { any } = (Layout :: any).clearances or {}
+	if opts.clearances and #zones > 0 then
+		local f = folder("Clearances")
+		for _, z in zones do
+			local size = v3(z.size)
+			local cf = origin * CFrame.new(v3(z.position) + Vector3.new(0, size.Y / 2, 0))
+			local part = markerPart(z.name, cf, size, Color3.fromRGB(61, 220, 132), f)
+			part.Transparency = 0.85
+			part:SetAttribute("Use", z.use)
+			part:SetAttribute("Room", z.room)
 		end
 	end
 

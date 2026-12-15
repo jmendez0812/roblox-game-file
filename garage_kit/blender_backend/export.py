@@ -29,20 +29,26 @@ def _scaled(objs, scale: float):
     inv = Matrix.Scale(1.0 / scale, 4)
     for me in meshes:
         me.transform(m)
-    for o in objs:
+    movers = [o for o in objs if o.parent is None]          # children move with their parent
+    for o in movers:
         o.location = o.location * scale
     try:
         yield
     finally:
         for me in meshes:
             me.transform(inv)
-        for o in objs:
+        for o in movers:
             o.location = o.location / scale
+
+
+def _exportable(objs):
+    """Meshes + the Empties that parent them (Stage 3 prop instances)."""
+    return [o for o in objs if o.type == "MESH" or (o.type == "EMPTY" and o.children)]
 
 
 def export_glb(objs, path: Path, scale: float = 1.0) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    meshes = [o for o in objs if o.type == "MESH"]
+    meshes = _exportable(objs)
     _select_only(meshes)
     with _scaled(meshes, scale):
         bpy.ops.export_scene.gltf(
@@ -59,12 +65,12 @@ def export_glb(objs, path: Path, scale: float = 1.0) -> Path:
 
 def export_fbx(objs, path: Path, scale: float = 1.0) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    meshes = [o for o in objs if o.type == "MESH"]
+    meshes = _exportable(objs)
     _select_only(meshes)
     bpy.ops.export_scene.fbx(
         filepath=str(path),
         use_selection=True,
-        object_types={"MESH"},
+        object_types={"MESH", "EMPTY"},
         global_scale=scale,
         apply_unit_scale=True,
         apply_scale_options="FBX_SCALE_NONE",   # Blender default; .glb is the recommended path

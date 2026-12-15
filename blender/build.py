@@ -122,7 +122,14 @@ def main(argv: list[str]) -> int:
             if o.type == "MESH" and tri_count(o) > ROBLOX_MAX_TRIS_PER_MESH:
                 print(f"  [ERROR] {o.name} has {tri_count(o)} tris > Roblox cap {ROBLOX_MAX_TRIS_PER_MESH}")
     budget = STAGE_TRI_BUDGET.get(plan.stage, 0)
-    print(f"  TOTAL {total} tris (stage budget {budget})\n")
+    print(f"  TOTAL {total} tris rendered (stage budget {budget})")
+    if plan.props:
+        shared = {o.data for objs in made.values() for o in objs if o.type == "MESH" and o.data.name.startswith("PM_")}
+        utris = sum(sum(len(p.vertices) - 2 for p in me.polygons) for me in shared)
+        n_obj = sum(1 for objs in made.values() for o in objs if o.type == "MESH" and o.data in shared)
+        print(f"  props: {len(plan.props)} instances of {len(plan.prop_defs)} defs -> {n_obj} objects "
+              f"linking {len(shared)} shared meshes ({utris} unique tris)")
+    print()
 
     # ---- export ------------------------------------------------------------
     out = Path(args.out) if args.out else ROOT / "exports" / f"stage{plan.stage}"

@@ -72,7 +72,40 @@ MATERIALS: dict[str, dict] = {
     "M_Paint_Purple":      dict(roblox="SmoothPlastic", rgb=(155, 81, 224), roughness=0.5, metallic=0.0, plan="#9b51e0"),
     "M_Paint_Green":       dict(roblox="SmoothPlastic", rgb=(39, 174, 96), roughness=0.5, metallic=0.0, plan="#27ae60"),
     "M_Paint_Red":         dict(roblox="SmoothPlastic", rgb=(235, 87, 87), roughness=0.5, metallic=0.0, plan="#eb5757"),
+    # ---- Stage 3 (props) -------------------------------------------------
+    # Roblox enum names "Rubber", "Leather", "Cardboard" are newer materials:
+    # GarageBlockout falls back to SmoothPlastic if the enum is missing.
+    "M_Paint_Orange":      dict(roblox="SmoothPlastic", rgb=(242, 140, 40), roughness=0.5, metallic=0.0, plan="#f28c28"),
+    "M_Paint_Teal":        dict(roblox="SmoothPlastic", rgb=(32, 186, 176), roughness=0.5, metallic=0.0, plan="#20bab0"),
+    "M_Paint_Pink":        dict(roblox="SmoothPlastic", rgb=(235, 87, 170), roughness=0.5, metallic=0.0, plan="#eb57aa"),
+    "M_Steel_Red":         dict(roblox="Metal", rgb=(176, 32, 36), roughness=0.4, metallic=0.6, plan="#b02024"),
+    "M_Steel_Blue":        dict(roblox="Metal", rgb=(32, 86, 168), roughness=0.4, metallic=0.6, plan="#2056a8"),
+    "M_Chrome":            dict(roblox="Metal", rgb=(206, 210, 216), roughness=0.15, metallic=1.0, plan="#ced2d8"),
+    "M_Metal_Bronze":      dict(roblox="Metal", rgb=(150, 112, 62), roughness=0.3, metallic=0.9, plan="#96703e"),
+    "M_Metal_Titanium":    dict(roblox="Metal", rgb=(96, 92, 168), roughness=0.25, metallic=0.9, plan="#605ca8"),
+    "M_Aluminium_Cast":    dict(roblox="Metal", rgb=(150, 153, 158), roughness=0.5, metallic=0.8, plan="#96999e"),
+    "M_Rubber_Tire":       dict(roblox="Rubber", rgb=(30, 30, 32), roughness=0.85, metallic=0.0, plan="#1e1e20"),
+    "M_Carbon":            dict(roblox="Fabric", rgb=(34, 35, 38), roughness=0.3, metallic=0.2, plan="#222326"),
+    "M_Plastic_Dark":      dict(roblox="SmoothPlastic", rgb=(28, 29, 32), roughness=0.5, metallic=0.0, plan="#1c1d20"),
+    "M_Plastic_White":     dict(roblox="SmoothPlastic", rgb=(226, 228, 231), roughness=0.5, metallic=0.0, plan="#e2e4e7"),
+    "M_Pegboard":          dict(roblox="SmoothPlastic", rgb=(64, 66, 71), roughness=0.6, metallic=0.1, plan="#404247"),
+    "M_Wood_Top":          dict(roblox="Wood", rgb=(134, 98, 64), roughness=0.6, metallic=0.0, plan="#866240"),
+    "M_Wood_Pallet":       dict(roblox="WoodPlanks", rgb=(168, 132, 88), roughness=0.8, metallic=0.0, plan="#a88458"),
+    "M_Fabric_Seat":       dict(roblox="Fabric", rgb=(24, 24, 27), roughness=0.9, metallic=0.0, plan="#18181b"),
+    "M_Fabric_Sofa":       dict(roblox="Fabric", rgb=(72, 76, 84), roughness=0.9, metallic=0.0, plan="#484c54"),
+    "M_Stone_Counter":     dict(roblox="Marble", rgb=(46, 47, 52), roughness=0.25, metallic=0.0, plan="#2e2f34"),
+    "M_Cardboard":         dict(roblox="Cardboard", rgb=(176, 136, 90), roughness=0.9, metallic=0.0, plan="#b0885a"),
+    "M_Filter_White":      dict(roblox="Fabric", rgb=(236, 238, 240), roughness=0.9, metallic=0.0, plan="#eceef0"),
+    "M_Grate":             dict(roblox="DiamondPlate", rgb=(86, 90, 96), roughness=0.5, metallic=0.8, plan="#565a60"),
+    "M_Screen_Emissive":   dict(roblox="Neon", rgb=(86, 170, 255), roughness=0.3, metallic=0.0, plan="#56aaff",
+                                emission=4.0),
+    "M_Light_Red":         dict(roblox="Neon", rgb=(255, 40, 48), roughness=0.3, metallic=0.0, plan="#ff2830",
+                                emission=6.0),
 }
+
+# Colour cycle for wrap rolls, swatch chips, coilover springs (Stage 3).
+PAINT_PALETTE = ["M_Paint_Red", "M_Paint_Orange", "M_Paint_Yellow", "M_Paint_Green", "M_Paint_Teal",
+                 "M_Paint_Blue", "M_Paint_Purple", "M_Paint_Pink", "M_Paint_White", "M_Paint_Black"]
 
 # Colour-coded guide lanes (used by Stage 2 floor markings; listed now so the
 # plan, docs and later stages agree). Keyed by room id.
@@ -120,6 +153,31 @@ GROUPS_S2 = {
     "floor":     "S2_FloorMarkings", # lanes, hazard stripes, slot outlines, arrows (decals, no collision)
     "markers":   "S2_Markers",       # empties only (e.g. RES_PaintBooth for Stage 3)
 }
+GROUPS_S3 = {                        # Stage 3 props, one folder per area (PRP_* instances)
+    "Lobby":     "S3_Lobby",          # lifts on SLOT_*, tool chests / carts, concierge island
+    "Paint":     "S3_Paint",          # booth fit-out, wrap racks, swatch walls, light displays
+    "Wheels":    "S3_Wheels",         # rim + tire racks, brake boards, tire machines, alignment rack
+    "Engine":    "S3_Engine",         # engines, coilover / steering boards, seats, workbenches
+    "Aero":      "S3_Aero",           # pallet shelving with body parts, fender wall, bumper stand
+    "Exhaust":   "S3_Exhaust",        # dyno bay + console + fan, exhaust / turbo boards
+    "PartsShop": "S3_Concourse",      # counters, checkout, shelving
+    "Concourse": "S3_Concourse",      # welcome desk, info kiosks
+    "Lounge":    "S3_Concourse",      # cafe bar, back counter, vending, tables
+    "markers":   "S3_Markers",        # CLR_* clearance zones (empties only)
+}
+
+# Circulation that Stage 3 props must leave open (checked by the validator).
+# A prop part that starts below `head` studs must not cover a CLR_* zone or come
+# within `lane` studs (each side) of a coloured LNE_* floor lane.
+CLEARANCE = {
+    "head": 8.0,
+    "lane": 1.5,
+    "door_margin": 1.0,              # zone extends past each door jamb
+    "door_depth": {"walk_door": 6.0, "entry": 8.0, "showroom": 10.0, "track_exit": 14.0, "bay_door": 12.0},
+    "spawn": 8.0,                    # square around ANC_PlayerSpawn
+    "aisle_edge": 24.0,              # |x| of the lobby drive-aisle edge: slot drive-out paths reach it
+}
+
 EXPORT_GROUPS_STAGE1 = ["S1_Root", "S1_Floors", "S1_Walls", "S1_Structure", "S1_TrackLink"]
 
 

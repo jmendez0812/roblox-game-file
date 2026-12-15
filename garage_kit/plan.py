@@ -156,6 +156,72 @@ class Assembly:
         return sum(p.tri_count(self.skip_bottom) for p in self.parts)
 
 
+@dataclass(frozen=True)
+class PropPiece:
+    """One material slot of a prop = one shared mesh (Blender mesh datablock /
+    Roblox MeshPart asset). Parts are in the prop's LOCAL frame."""
+    suffix: str                     # PascalCase, appended to object names
+    material: str
+    parts: tuple[Prism, ...]
+    collision: str = "Box"          # Box | Hull | Precise | None (Roblox CollisionFidelity / CanCollide off)
+
+    @property
+    def collide(self) -> bool:
+        return self.collision != "None"
+
+    def tri_count(self) -> int:
+        return sum(p.tri_count(False) for p in self.parts)
+
+
+@dataclass(frozen=True)
+class PropDef:
+    """A reusable prop (Stage 3+): built once, instanced many times.
+
+    Local frame: origin on the floor (z 0) at the footprint centre, BACK of the
+    prop toward local +Y (the wall it stands against), front toward -Y. An
+    instance places it with a yaw about +Z (multiples of 90 in practice)."""
+    name: str                       # PascalCase, unique per plan (e.g. "WheelRack")
+    kind: str                       # family, e.g. "rack" | "lift" | "machine" | "display"
+    pieces: tuple[PropPiece, ...]
+    note: str = ""
+
+    def aabb(self) -> tuple[Vec3, Vec3]:
+        boxes = [p.aabb() for pc in self.pieces for p in pc.parts]
+        return (tuple(min(b[0][i] for b in boxes) for i in range(3)),  # type: ignore[return-value]
+                tuple(max(b[1][i] for b in boxes) for i in range(3)))
+
+    def tri_count(self) -> int:
+        return sum(pc.tri_count() for pc in self.pieces)
+
+    def dominant_material(self) -> str:
+        return max(self.pieces, key=lambda pc: sum(p.volume() for p in pc.parts)).material
+
+
+@dataclass(frozen=True)
+class PropInstance:
+    """A placed copy of a PropDef (Blender: empty + linked-duplicate meshes;
+    Roblox: Model of MeshParts / proxy Part)."""
+    name: str                       # PRP_<Room>_<Def>_NN
+    prop: str                       # PropDef.name
+    group: str                      # S3_<Area>
+    room: str
+    position: Vec3                  # world position of the local origin
+    yaw: float = 0.0                # degrees about +Z (CCW seen from above)
+    stage: int = 3
+    props: tuple[tuple[str, str], ...] = ()
+
+
+def placed_parts(defn: PropDef, inst: PropInstance) -> list[tuple[PropPiece, Prism]]:
+    """Every part of an instance in WORLD space, with the piece it belongs to."""
+    return [(pc, p.placed(inst.yaw, inst.position)) for pc in defn.pieces for p in pc.parts]
+
+
+def placed_aabb(defn: PropDef, inst: PropInstance) -> tuple[Vec3, Vec3]:
+    boxes = [p.aabb() for _, p in placed_parts(defn, inst)]
+    return (tuple(min(b[0][i] for b in boxes) for i in range(3)),  # type: ignore[return-value]
+            tuple(max(b[1][i] for b in boxes) for i in range(3)))
+
+
 @dataclass
 class Plan:
     stage: int
@@ -167,6 +233,9 @@ class Plan:
     # names of earlier-stage boxes/assemblies/markers this stage replaces
     # (e.g. Stage 2 trusses replace the Stage 1 TRS_BearingLine placeholders)
     replaces: list[str] = field(default_factory=list)
+    # Stage 3+: reusable prop definitions + placed instances
+    prop_defs: dict[str, PropDef] = field(default_factory=dict)
+    props: list[PropInstance] = field(default_factory=list)
 
     def extend(self, other: "Plan") -> None:
         if other.replaces:
@@ -184,6 +253,11 @@ class Plan:
         self.boxes += other.boxes
         self.markers += other.markers
         self.assemblies += other.assemblies
+        for name, d in other.prop_defs.items():
+            if name in self.prop_defs and self.prop_defs[name] != d:
+                raise ValueError(f"Stage {other.stage} redefines prop {name}")
+            self.prop_defs[name] = d
+        self.props += other.props
 
     def solid_boxes(self) -> list[Box]:
         """Every Stage-1-style solid as an axis-aligned box: explicit boxes + wall pieces."""
@@ -198,4 +272,8 @@ class Plan:
         for a in self.assemblies:
             for i, p in enumerate(a.parts):
                 out.append((f"{a.name}[{i}]", a.kind, p))
+        for inst in self.props:
+            d = self.prop_defs[inst.prop]
+            for i, (pc, p) in enumerate(placed_parts(d, inst)):
+                out.append((f"{inst.name}/{pc.suffix}[{i}]", d.kind, p))
         return out
