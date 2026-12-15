@@ -1,2 +1,2 @@
 std = "roblox"
-exclude = ["build/**", ".cache/**"]
+exclude = ["build/**", ".cache/**", "tests/luau/**"]

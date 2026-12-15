@@ -1,8 +1,8 @@
 # Codex and Claude handoffs
 
 Use Git for source changes and this note for the context that is easy to lose between
-Codex and Claude Opus. The project has no GitHub remote yet, so branches and commits are
-local. Follow `DEVELOPMENT_WORKFLOW.md` and `CLAUDE.md` for project rules.
+Codex and Claude Opus. The GitHub remote is `origin`. Claude Code commits
+and pushes whatever is in the checkout it works in, so give it its own worktree while Codex is working. Follow `DEVELOPMENT_WORKFLOW.md` and `CLAUDE.md` for project rules.
 
 ## Ownership
 
@@ -23,7 +23,7 @@ local. Follow `DEVELOPMENT_WORKFLOW.md` and `CLAUDE.md` for project rules.
 ## Branch and handoff steps
 
 1. Use the existing `feature/<topic>` branch for a continuation, or create one topic
-   branch from `master` for new work, as described in `DEVELOPMENT_WORKFLOW.md`. Do not
+   branch from `main` for new work, as described in `DEVELOPMENT_WORKFLOW.md`. Do not
    branch this checkout while its current changes are uncommitted.
 2. Before handing work over, update the task entry below with the goal, base and branch,
    file ownership, completed work, remaining work, checks and Studio results, and whether
@@ -35,7 +35,7 @@ local. Follow `DEVELOPMENT_WORKFLOW.md` and `CLAUDE.md` for project rules.
 4. Integrate topic branches only after acceptance criteria pass and Studio results are
    recorded. Run `lune run scripts/check`; also run the vehicle pipeline self test after
    changes to `tools` or `art`. Review the combined diff and check for conflicting edits.
-   Merging to `master`, pushing, destructive Git operations, and project approvals follow
+   Merging to `main`, destructive Git operations, and project approvals follow
    the existing workflow rules.
 
 ## Active handoff: vehicle driving security fixes

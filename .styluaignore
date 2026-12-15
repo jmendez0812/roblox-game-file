@@ -1,0 +1,2 @@
+# Plain Luau used by the garage's Python tests. It is not formatted with the game's rules.
+tests/luau/

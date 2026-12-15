@@ -17,23 +17,24 @@
 
 ## Git
 
-- `master` is the stable branch. Work on `feature/<topic>`, one topic per branch.
+- `main` is the stable branch. The local `master` is from before GitHub and is no longer used. Work on `feature/<topic>`, one topic per branch.
 - Run the checks before each commit. Run the pipeline self test too when `tools` or `art` changed.
 - Merge when the acceptance criteria are met and the Studio results are written down.
-- Merging to `master`, pushing and anything destructive need the owner's approval.
+- Every session commits and pushes its branch, as the sync protocol in `CLAUDE.md` says. Merging to `main` and
+  anything destructive need the owner's approval.
 - Generated vehicle sources go through Git LFS. Run `git lfs install` once on a new computer.
 - Never commit keys. `.env` files are ignored.
 
 ## GitHub
 
-There is no GitHub repository yet. Once the owner approves one, use it like this:
+The private repository is `jmendez0812/roblox-game-file`. Use it like this:
 
 - One milestone per roadmap milestone and one issue per task, with a goal, dependencies, acceptance
   criteria, tests and links to the relevant document and Figma frame.
 - Board columns: Backlog, Ready, In progress, Review, Done, Blocked.
 - A pull request names its issue and says what was tested in Studio.
 
-Until then, the [roadmap](DEVELOPMENT_ROADMAP.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) track work.
+Until the issues exist, the [roadmap](DEVELOPMENT_ROADMAP.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) track work.
 
 ## Figma
 

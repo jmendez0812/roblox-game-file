@@ -8,11 +8,17 @@
       },
       "PartModels": {
         "$path": "assets/Parts"
+      },
+      "Garage": {
+        "$path": "roblox/src/shared"
       }
     },
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
+      },
+      "GarageServer": {
+        "$path": "roblox/src/server"
       }
     },
     "ServerStorage": {

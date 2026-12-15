@@ -1,26 +1,57 @@
-# Generated
+# ---- Generated build output --------------------------------------------------
 /build/
 /.cache/
+/exports/
+/renders/
+/tmp/
 /sourcemap.json
 /roblox.yml
 /roblox.toml
-__pycache__/
-/art/export/models.glb
 /art/vehicles/*/work/
 
-# Roblox Studio lock and autosave files
+# ---- 3D exports and renders (rebuild with art/build.py or blender/build.py) ---
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.blend
+*.blend1
+*.blend2
+*.exr
+*.hdr
+# The original model of a generated vehicle cannot be rebuilt. Git LFS stores it.
+!/art/vehicles/*/source/**
+# Small previews in docs/previews/*.jpg are committed. Keep each under 200 KB.
+
+# ---- Roblox Studio -----------------------------------------------------------
+# Place files are built by Rojo. Do not ignore *.rbxm: assets/ and world/ need them.
+*.rbxl
+*.rbxlx
 *.rbxl.lock
 *.rbxlx.lock
 *_AutoRecovery_*
 
-# Wally, if dependencies are ever added
+# ---- Wally, if dependencies are ever added ------------------------------------
 /Packages/
 /ServerPackages/
 /DevPackages/
 
-# Local environment
+# ---- Python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# ---- Local environment, secrets, OS and editors --------------------------------
 .env
 .env.*
+*.pem
+*.key
 .claude/settings.local.json
+/.claude/worktrees/
 .DS_Store
 Thumbs.db
+desktop.ini
+.idea/

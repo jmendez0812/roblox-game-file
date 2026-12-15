@@ -1,12 +1,15 @@
 * text=auto eol=lf
+*.cmd text eol=crlf
 *.rbxl binary
 *.rbxm binary
-*.fbx binary
 *.blend binary
-*.png binary
-*.ogg binary
-*.cmd text eol=crlf
+*.glb binary
+*.fbx binary
 *.obj binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ogg binary
 
 # Generated vehicle sources are large, so Git LFS stores them.
 art/vehicles/*/source/** filter=lfs diff=lfs merge=lfs -text
