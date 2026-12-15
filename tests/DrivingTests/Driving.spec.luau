@@ -256,6 +256,38 @@ return {
 		end,
 	},
 	{
+		name = "every car can pull away up the steepest garage ramp, with no help at speed",
+		run = function()
+			-- The alignment rack rises 2.5 over 5 studs. Only the front axle is on the ramp.
+			local slope = 0.5
+			local function assist(direction: number, slopePull: number, speed: number): number
+				local pedals = { direction = direction, throttle = 1, brake = 0 }
+				return Powertrain.climbAssist(
+					pedals,
+					slopePull,
+					speed,
+					DrivingConfig.climbAssist,
+					DrivingConfig.climbAssistSpeed
+				)
+			end
+			for id, handling in HandlingConfig do
+				local pedals = { direction = 1, throttle = 1, brake = 0 }
+				local engine = handling.engine
+				local pull = Powertrain.step(engine, Powertrain.new(engine), pedals, 0, STEP)
+				local driven = handling.frontWeight * engine.frontDrive
+					+ (1 - handling.frontWeight) * (1 - engine.frontDrive)
+				local available = math.min(pull, handling.tires.frontGrip * GRAVITY * driven)
+				local against = slope * GRAVITY * handling.frontWeight
+				local help = assist(1, -slope * GRAVITY, 0) * handling.frontWeight
+				TestKit.isTrue(available + help > against * 1.1, `{id} climbs`)
+			end
+			TestKit.equal(assist(1, 50, 0), 0, "downhill")
+			TestKit.equal(assist(-1, -50, 0), 0, "reversing downhill")
+			TestKit.isTrue(assist(-1, 50, 0) < 0, "reversing uphill")
+			TestKit.equal(assist(1, -50, DrivingConfig.climbAssistSpeed), 0, "at speed")
+		end,
+	},
+	{
 		name = "movement checks bound speed, displacement and vertical jumps",
 		run = function()
 			local bounds = { minX = -10, maxX = 10, minY = -10, maxY = 10, minZ = -10, maxZ = 10 }

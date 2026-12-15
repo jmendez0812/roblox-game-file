@@ -6,8 +6,9 @@ Updated 2026-12-15. Version 0.6.0, plus the unified place.
 
 - **Done:** foundation, three customizable cars, parts, body kits, stance, asset pipeline, and one place
   with the garage lobby, the test track and driving.
-- **Now:** the first Studio run of that place, then a [private playtest](PLAYTEST_GUIDE.md). The place
-  passes every automatic check, but nobody has driven in it yet.
+- **Now:** the rest of the [Studio checklist](TESTING_STRATEGY.md#studio-checklist-unified-place), then a
+  [private playtest](PLAYTEST_GUIDE.md). One player on a PC has spawned and driven every car from the
+  lobby to the track.
 - **Next:** [drive the Hoshi RS](DEVELOPMENT_ROADMAP.md#next-milestone-drive-the-hoshi-rs), the last
   piece of the first complete vehicle.
 - **After that:** phone profiling, then Showdown matches.

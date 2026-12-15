@@ -22,6 +22,7 @@ local HandlingConfig = require(Shared.Config.HandlingConfig)
 local Types = require(Shared.Types)
 local VehicleSimulator = require(Shared.Driving.VehicleSimulator)
 local Chassis = require("../Vehicles/Chassis")
+local DriveSurfaces = require("../Vehicles/DriveSurfaces")
 local RemoteRegistry = require("../Network/RemoteRegistry")
 
 type Car = {
@@ -596,6 +597,7 @@ end
 
 function DrivingService.start()
 	measureWorld()
+	DriveSurfaces.start()
 	RemoteRegistry.bind("LeaveVehicle", function(player)
 		return DrivingService.leave(player)
 	end)

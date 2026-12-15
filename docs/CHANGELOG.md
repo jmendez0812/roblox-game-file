@@ -24,6 +24,13 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 - A sync protocol in `CLAUDE.md`, and a hook that commits and pushes when Claude Code finishes.
 - A project audit, status page, art direction, vehicle asset specification and workflow guide.
 
+### Fixed
+
+- Lobby sign text was tiny, because Roblox ignores `TextScaled` when wrapping is off.
+- Cars could not climb a scissor lift or the alignment rack, and one behind a lift was trapped. Slow
+  cars now get help up steep slopes, and their bodies pass through these ramps. See `climbAssist` and
+  `driveOnProps` in `DrivingConfig`.
+
 ### Changed
 
 - The game is lit as daytime instead of night, to suit the lobby.

@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DriveSurfaces = require("./DriveSurfaces")
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type Chassis = {
@@ -51,6 +52,7 @@ function Chassis.build(
 	local root = model.PrimaryPart :: BasePart
 	root.CustomPhysicalProperties =
 		PhysicalProperties.new(MIN_DENSITY, BODY_FRICTION, BODY_BOUNCE, 100, 1)
+	DriveSurfaces.addBody(root)
 	local floor = root.PivotOffset.Position.Y
 
 	local ballast = Instance.new("Part")

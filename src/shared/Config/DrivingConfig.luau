@@ -20,6 +20,15 @@ local DrivingConfig = {
 	resetHoldBaseSeconds = 0.25,
 	resetHoldPingMultiplier = 4,
 	resetHoldMaxSeconds = 5,
+	-- Garage furniture that cars drive onto, and how high its decks reach. See DriveSurfaces.
+	driveOnProps = { "ScissorLift", "DynoBay", "AlignmentRack" },
+	driveOnHeight = 2.6,
+	-- Gravity here is over five times the real pull at this scale, so a lift's ramp would stop any
+	-- car. At full throttle this share of the pull is cancelled, fading out by `climbAssistSpeed`
+	-- so that hills on the track feel the same.
+	climbAssist = 0.8,
+	climbAssistSpeed = 30,
+
 	-- How far below the car to look for ground before using the recovery area.
 	resetReach = 60,
 	-- Anything higher than this above the road counts as being in the way of a reset car.

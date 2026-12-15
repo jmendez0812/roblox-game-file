@@ -110,7 +110,19 @@ Not tested yet:
 
 ## Studio checklist: unified place
 
-Not run yet. Use the [bug-hunt checklist](PLAYTEST_GUIDE.md#5-bug-hunt-checklist). `scripts/build-place`
+Run on 2026-12-15 in Studio on a PC with one player. Use the
+[bug-hunt checklist](PLAYTEST_GUIDE.md#5-bug-hunt-checklist) for the rest.
+
+| Check | Result |
+| --- | --- |
+| Arriving, the car picker, bringing out and swapping cars, opening the customization panel | Passed |
+| Each car up a scissor lift from both ends, and onto the dyno and the alignment rack | Passed after a fix. A temporary script drove, with the hero cars on the dyno and rack removed |
+| Each car through all three track doors, the gate and onto the track | Passed, driven by the same script at about 17 mph |
+| Getting out on a lift, in the lobby and on the track | Passed |
+| Sign text | Passed after a fix |
+| A full lap, Reset and Return on the track, several players, phone, gamepad, frame rate | Not run |
+
+`scripts/build-place`
 measures boxes, so it cannot show how cars feel, how the lobby looks, or how fast it runs.
 
 ## Device coverage

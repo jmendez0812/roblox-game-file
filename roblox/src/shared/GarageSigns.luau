@@ -57,8 +57,8 @@ local function label(parent: Instance, text: string, size: UDim2, pos: UDim2, fo
 	l.Size = size
 	l.Position = pos
 	l.Text = text
-	l.TextScaled = true
-	l.TextWrapped = false
+	l.TextScaled = true -- needs wrapping: Roblox turns scaling off when TextWrapped is false
+	l.TextWrapped = true
 	l.FontFace = font
 	l.TextColor3 = color
 	l.TextXAlignment = Enum.TextXAlignment.Center
