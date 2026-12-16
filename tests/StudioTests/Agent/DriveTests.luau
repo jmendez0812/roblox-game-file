@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Car = require("./Car")
+local Powertrain = require(ReplicatedStorage.Shared.Driving.Powertrain) :: any
 local Constants = require(ReplicatedStorage.Shared.Constants) :: any
 local HandlingConfig = require(ReplicatedStorage.Shared.Config.HandlingConfig) :: any
 local VehicleConfig = require(ReplicatedStorage.Shared.Config.VehicleConfig) :: any
@@ -25,6 +26,9 @@ local watch, flip, touching, isDriving = Car.watch, Car.flip, Car.touching, Car.
 local enter, reset, line, arc = Car.enter, Car.reset, Car.line, Car.arc
 
 local DriveTests = {}
+
+-- From the middle of the first straight to the inner face of the wall beside it.
+local WALL = 26
 
 local function reporter(test: any): (boolean, string, string) -> ()
 	return function(isOk, name, detail)
@@ -48,6 +52,22 @@ end
 
 local function dial(name: string): string
 	return screen().Dial[name].Text
+end
+
+-- Seconds from standing to 60 mph on a flat road, from the car's settings alone.
+local function expectedSixty(): number
+	local engine = HandlingConfig[Car.model:GetAttribute("VehicleId")].engine
+	local powertrain = Powertrain.new(engine)
+	local now, seconds, throttle = 0, 0, 0
+	local step = 1 / 60
+	while now < 96 and seconds < 20 do
+		throttle = math.min(throttle + engine.throttleResponse * step, 1)
+		local input = { direction = 1, throttle = throttle, brake = 0 }
+		local drive = Powertrain.step(engine, powertrain, input, now, step)
+		now += (drive - Powertrain.resistance(engine, now)) * step
+		seconds += step
+	end
+	return seconds
 end
 
 function DriveTests.settling(test: any)
@@ -74,10 +94,13 @@ function DriveTests.acceleration(test: any)
 		return speed() >= 96
 	end)
 	local x = Car.root.Position.X
+	local expected = expectedSixty()
 	report(
-		sixty.time > 3.5 and sixty.time < 6.5,
+		math.abs(sixty.time / expected - 1) < 0.15,
 		"0 to 60 mph",
-		`{f(sixty.time)} s over {f(x - 106)} studs, tilt {f(sixty.tilt)}`
+		`{f(sixty.time)} s of the {f(expected)} its settings give, over {f(x - 106)} studs, tilt {f(
+			sixty.tilt
+		)}`
 	)
 	local run = watch(3)
 	report(
@@ -325,11 +348,14 @@ end
 
 function DriveTests.top_speed(test: any)
 	local report = reporter(test)
-	local limit = HandlingConfig[Car.model:GetAttribute("VehicleId")].engine.maxSpeed
+	local handling = HandlingConfig[Car.model:GetAttribute("VehicleId")]
+	local limit = handling.engine.maxSpeed
+	-- The straight ends at x 1000, so a faster car has to brake sooner.
+	local brakeAt = 1000 - limit ^ 2 / (2 * handling.brakes.force)
 	place(205, 0, EAST, limit - 3)
 	press({ Throttle = 1 })
 	local run = watch(4, function()
-		return Car.root.Position.X > 840
+		return Car.root.Position.X > brakeAt
 	end)
 	local drift = Car.root.Position.Z
 	report(
@@ -343,9 +369,10 @@ function DriveTests.top_speed(test: any)
 		return speed() < 1
 	end)
 	report(
-		stop.slip < 6 and math.abs(Car.root.Position.Z) < 4 and Car.root.Position.X < 1090,
+		stop.slip < 6 and math.abs(Car.root.Position.Z) < 4 and Car.root.Position.X < 1030,
 		"brakes in a straight line from top speed",
-		`stopped at x {f(Car.root.Position.X)}, slip {f(stop.slip)}, drift {f(Car.root.Position.Z)}`
+		`stopped at x {f(Car.root.Position.X)}, slip {f(stop.slip)} at {stop.slipAt}, `
+			.. `drift {f(Car.root.Position.Z)}`
 	)
 end
 
@@ -384,10 +411,19 @@ function DriveTests.tight_turns(test: any)
 	place(292, 102, EAST, 0)
 	watch(0.5)
 	local run = follow(path, 40)
+	-- The hairpins have a radius of 14. A car that cannot turn that tightly comes out wider by twice
+	-- the difference, however well it is driven.
+	local id = Car.model:GetAttribute("VehicleId")
+	local wheelbase = VehicleConfig[id].dimensions.wheelbase
+	local radius = math.sqrt(
+		(wheelbase / math.tan(math.rad(HandlingConfig[id].steering.maxAngle))) ^ 2
+			+ (wheelbase / 2) ^ 2
+	)
+	local allowed = 6 + 2 * math.max(radius - 14, 0)
 	report(
-		run.finished and run.worst < 6 and #run.hits == 0,
-		"follows both hairpins inside the lane",
-		`{f(run.time)} s, off the line by up to {f(run.worst)}, `
+		run.finished and run.worst < allowed and #run.hits == 0,
+		"takes both hairpins as tightly as its steering allows",
+		`{f(run.time)} s, off the line by up to {f(run.worst)} of {f(allowed)}, `
 			.. `hit {if #run.hits > 0 then table.concat(run.hits, "; ") else "nothing"}`
 	)
 end
@@ -437,7 +473,7 @@ function DriveTests.reset(test: any)
 	watch(1)
 	local against = touching()
 	report(
-		tilt() < 2 and #against == 0 and Car.root.Position.Z > -21,
+		tilt() < 2 and #against == 0 and math.abs(Car.root.Position.Z) + Car.root.Size.X / 2 < WALL,
 		"a car against a wall is put down clear of it",
 		`z {f(Car.root.Position.Z)}, tilt {f(tilt())}, touching {table.concat(against, ", ")}`
 	)
@@ -501,7 +537,8 @@ end
 function DriveTests.leaving(test: any)
 	local report = reporter(test)
 	place(300, 0, EAST, 60)
-	task.wait(0.2)
+	-- The server sees the car move a moment later than this client does.
+	task.wait(0.6)
 	local fast = Car.leave()
 	report(fast.error == "TooFast", "refused at speed", tostring(fast.error))
 	local build = Car.invoke("SetBuild", {})

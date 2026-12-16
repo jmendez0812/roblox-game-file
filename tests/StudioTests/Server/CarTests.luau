@@ -62,10 +62,12 @@ local function climbs(kind: string): { { [string]: any } }
 		local reach = (if isWide then size[1] else size[3]) / 2 + APPROACH
 		for _, side in { 1, -1 } do
 			local offset = if isWide then { side * reach, 0, 0 } else { 0, 0, side * reach }
-			-- The pivot is the middle of the track a car drives on; the box also holds a console.
-			local line = if isWide then prop.pivot[3] else prop.pivot[1]
-			local middle = if isWide then { center[1], 0, line } else { line, 0, center[3] }
-			local from = { middle[1] + offset[1], 0, middle[3] + offset[3] }
+			-- The pivot is the middle of the deck. The box also holds consoles, and a ramp that some
+			-- have on one side only.
+			local middle = { prop.pivot[1], 0, prop.pivot[3] }
+			local from = if isWide
+				then { center[1] + offset[1], 0, middle[3] }
+				else { middle[1], 0, center[3] + offset[3] }
 			for _, isReverse in { false, true } do
 				table.insert(list, {
 					label = `{prop.name} from {if side == 1 then "its high" else "its low"} side`

@@ -69,6 +69,8 @@ function GarageDriving.climb(test: any, options: any)
 
 	local climb = Car.follow(approach(center), 15, options.isReverse)
 	Car.stop()
+	-- Braking dips the nose. Measure once the car is level again.
+	Car.watch(0.7)
 	local height = Car.model:GetPivot().Position.Y - from.Y
 	local isUp = climb.finished and height > options.deck - 0.3
 	local past = (Car.root.Position - center):Dot(toward)

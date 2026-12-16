@@ -103,12 +103,15 @@ end
 
 -- Watches the car until `seconds` pass or `isDone` says so. Returns the extremes it saw.
 function Car.watch(seconds: number, isDone: (() -> boolean)?)
-	local seen = { time = 0, tilt = 0, height = 0, slip = 0, spin = 0, speed = 0 }
+	local seen = { time = 0, tilt = 0, height = 0, slip = 0, slipAt = "", spin = 0, speed = 0 }
 	while seen.time < seconds do
 		seen.time += RunService.PostSimulation:Wait()
 		seen.tilt = math.max(seen.tilt, Car.tilt())
 		seen.height = math.max(seen.height, Car.model:GetPivot().Position.Y)
-		seen.slip = math.max(seen.slip, Car.slip())
+		if Car.slip() > seen.slip then
+			seen.slip = Car.slip()
+			seen.slipAt = `{Car.format(Car.speed())} studs/s at x {Car.format(Car.root.Position.X)}`
+		end
 		seen.spin = math.max(seen.spin, Car.root.AssemblyAngularVelocity.Magnitude)
 		seen.speed = math.max(seen.speed, math.abs(Car.speed()))
 		if isDone and isDone() then
@@ -281,7 +284,18 @@ function Car.follow(path: { Point }, seconds: number, isReverse: boolean?)
 		end
 
 		local ahead = 6 + math.abs(now) * 0.3 + lead.Z
+		-- Near the end, aim along the last stretch and past it. Aiming at the end itself would turn the
+		-- wheel hard as the car reaches it.
 		local target = path[#path].at * Vector3.new(1, 0, 1)
+		if #path > 1 then
+			local last = target - path[#path - 1].at * Vector3.new(1, 0, 1)
+			if last.Magnitude < 0.01 and #path > 2 then
+				last = target - path[#path - 2].at * Vector3.new(1, 0, 1)
+			end
+			if last.Magnitude > 0.01 then
+				target += last.Unit * ahead
+			end
+		end
 		for look = index, #path do
 			local at = path[look].at * Vector3.new(1, 0, 1)
 			if (at - position).Magnitude > ahead then
