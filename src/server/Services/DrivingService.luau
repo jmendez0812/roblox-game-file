@@ -232,26 +232,35 @@ local function fits(car: Car, pivot: CFrame): boolean
 	return isClear(car, pivot * CFrame.new(0, (low + high) / 2, 0), box)
 end
 
--- How far a car standing at `pivot` must be lifted for its wheels to be on top of what is under them.
--- A lift has a gap under the middle of the car, where only the floor is found. What is under one side
--- only, such as a barrier, does not count.
-local function riseUnderWheels(car: Car, pivot: CFrame): number
+type Span = { low: number, high: number }
+
+-- How far a car at `pivot` must be lifted for its wheels to stand on what is under them, which can be
+-- a lift with a gap under the car's middle. Returns nil where it would lean or hang: with a wheel on
+-- the edge of a lift, or with only its middle on something.
+local function riseUnderWheels(car: Car, pivot: CFrame): number?
 	local root = car.chassis.root
 	local rootAt = car.model:GetPivot():ToObjectSpace(root.CFrame)
 	local reach = DrivingConfig.driveOnHeight
-	local left, right = 0, 0
+	local front: Span = { low = math.huge, high = -math.huge }
+	local rear: Span = { low = math.huge, high = -math.huge }
 	for _, name in ModelContract.attachmentsFor("Wheels") do
 		local wheel = rootAt * (root:FindFirstChild(name) :: Attachment).Position
-		local top = pivot * Vector3.new(wheel.X, reach, wheel.Z)
-		local hit = castAtWorld(top, -pivot.UpVector * reach)
-		local rise = if hit and hit.Normal.Y > 0.7 then reach - hit.Distance else 0
-		if wheel.X < 0 then
-			left = math.max(left, rise)
-		else
-			right = math.max(right, rise)
+		local axle: Span = if wheel.Z < 0 then front else rear
+		for aside = -1, 1 do
+			local x = wheel.X + aside * DrivingConfig.resetWheelMargin
+			local top = pivot * Vector3.new(x, reach, wheel.Z)
+			local hit = castAtWorld(top, -pivot.UpVector * reach * 2)
+			local height = if hit and hit.Normal.Y > 0.7 then reach - hit.Distance else -reach
+			axle.low = math.min(axle.low, height)
+			axle.high = math.max(axle.high, height)
 		end
 	end
-	return math.min(left, right)
+	local limit = DrivingConfig.resetMaxLean
+	local rise = math.max(front.high, rear.high)
+	if front.high - front.low > limit or rear.high - rear.low > limit or rise < -limit then
+		return nil
+	end
+	return math.max(rise, 0)
 end
 
 -- The nearest free place to `target`, standing on the ground and facing the same way.
@@ -276,9 +285,9 @@ local function findPlace(
 			-- Laid along a slope, or the nose would start inside it.
 			local along = heading - ground.Normal * heading:Dot(ground.Normal)
 			local pivot = CFrame.lookAlong(ground.Position, along, ground.Normal)
-			pivot += ground.Normal * riseUnderWheels(car, pivot)
-			if fits(car, pivot) then
-				return pivot
+			local rise = riseUnderWheels(car, pivot)
+			if rise and fits(car, pivot + ground.Normal * rise) then
+				return pivot + ground.Normal * rise
 			end
 		end
 	end
