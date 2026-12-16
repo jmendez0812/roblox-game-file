@@ -32,6 +32,16 @@ local RemoteDefinitions: { [string]: RemoteDefinition } = {
 
 	-- () -> true. Puts the car the caller is driving upright and at rest.
 	ResetVehicle = { burst = 2, perSecond = 0.5 },
+
+	-- () -> ToolkitInfo. Which developer and feedback tools to show the caller.
+	GetToolkitInfo = { burst = 3, perSecond = 0.5 },
+
+	-- (name: string, argument: table?) -> depends on the command. Refuses everyone who is not a
+	-- developer, and everyone while the toolkit is off. Commands are listed in DevCommands.
+	DevCommand = { burst = 20, perSecond = 8 },
+
+	-- (report: ReportRules.Submission) -> { id, isSaved }. Any player may report a problem.
+	SubmitReport = { burst = 2, perSecond = 1 / 20 },
 }
 
 return RemoteDefinitions

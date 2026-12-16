@@ -180,4 +180,13 @@ export type SessionInfo = {
 	protocolVersion: number,
 }
 
+-- Which developer and feedback tools a client should show. It grants nothing by itself.
+export type ToolkitInfo = {
+	isDeveloper: boolean,
+	hasOverlay: boolean,
+	hasTests: boolean,
+	hasFeedback: boolean,
+	build: string,
+}
+
 return nil
