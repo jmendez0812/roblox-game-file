@@ -310,7 +310,9 @@ local function enter(player: Player, car: Car)
 	if not character or not humanoid or not characterRoot then
 		return
 	end
-	if humanoid.Health <= 0 or humanoid.SeatPart then
+	-- SeatPart can still name a seat the player was put out of, so ask the seat who is in it.
+	local seatPart = humanoid.SeatPart :: any
+	if humanoid.Health <= 0 or (seatPart and seatPart.Occupant == humanoid) then
 		return
 	end
 	local root = car.chassis.root
