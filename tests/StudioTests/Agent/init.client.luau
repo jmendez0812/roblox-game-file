@@ -1,0 +1,88 @@
+--[[
+	The player's side of the Studio tests. It does what the server's tests ask for, using the game's
+	own controls, prompts, remotes and buttons, and answers with what happened.
+]]
+
+local LogService = game:GetService("LogService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- First, because it has to see every button being made.
+local Buttons = require("@self/Buttons")
+Buttons.watch()
+
+local errors: { string } = {}
+LogService.MessageOut:Connect(function(text, kind)
+	-- "[Roblox]" marks Roblox's own interface, which fails by itself with the made-up players of a
+	-- local multiplayer test.
+	local isOurs = string.sub(text, 1, #"[Roblox]") ~= "[Roblox]"
+	if kind == Enum.MessageType.MessageError and isOurs then
+		table.insert(errors, text)
+	end
+end)
+
+local Car = require("@self/Car")
+local link = ReplicatedStorage:WaitForChild("StudioTestLink", math.huge) :: any
+
+local suites: { [string]: { [string]: (test: any, options: any) -> () } } = {
+	drive = require("@self/DriveTests"),
+	garage = require("@self/GarageDriving"),
+	toolkit = require("@self/ToolkitTests"),
+}
+
+local actions: { [string]: (...any) -> any } = {
+	enter = Car.enter,
+	waitForCar = Car.waitFor,
+	errors = function()
+		-- Deferred signals: the newest may not have arrived yet.
+		task.wait()
+		return errors
+	end,
+	forgetErrors = function()
+		table.clear(errors)
+		Car.press({})
+		return true
+	end,
+	press = function(controls)
+		Car.press(controls)
+		return true
+	end,
+	leave = Car.leave,
+	invoke = function(name: string, ...)
+		return Car.invoke(name, ...)
+	end,
+	-- "garage.lift" runs the test "lift" of that suite here.
+	test = function(name: string, options: any)
+		local checks: { { isOk: boolean, text: string } } = {}
+		local stopped, skipped = {}, nil
+		local test = {
+			check = function(isOk: boolean, text: string): boolean
+				table.insert(checks, { isOk = isOk == true, text = text })
+				return isOk == true
+			end,
+			need = function(isOk: boolean, text: string)
+				table.insert(checks, { isOk = isOk == true, text = text })
+				if not isOk then
+					error(stopped, 0)
+				end
+			end,
+			skip = function(reason: string)
+				skipped = reason
+				error(stopped, 0)
+			end,
+		}
+		local suite, part = string.match(name, "^(%l+)%.(.+)$")
+		local run = suites[suite :: string][part :: string]
+		local succeeded, problem = pcall(run, test, options)
+		Car.press({})
+		return {
+			checks = checks,
+			skipped = skipped,
+			problem = if succeeded or problem == stopped then nil else tostring(problem),
+		}
+	end,
+}
+
+link.Ask.OnClientEvent:Connect(function(id: number, name: string, ...: any)
+	link.Answer:FireServer(id, actions[name](...))
+end)
+link.Answer:FireServer("ready")

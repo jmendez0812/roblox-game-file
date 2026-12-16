@@ -103,7 +103,12 @@ local function addGarage()
 				local axis = if isWide then Vector3.xAxis else Vector3.zAxis
 				local reach = (if isWide then size.X else size.Z) / 2 + RAMP_APPROACH
 				local middle = middles[prop.room] or Vector3.zero
-				-- From the side with more room.
+				-- The dyno and the rack face an outer door. The others are easier from the room's middle.
+				for _, opening in layout.openings do
+					if opening.name == prop.door then
+						middle = toVector(opening.position)
+					end
+				end
 				local side = if (middle - center):Dot(axis) >= 0 then 1 else -1
 				local at = Vector3.new(center.X, 0, center.Z) + axis * side * reach
 				local label = string.gsub(kind, "(%l)(%u)", "%1 %2")
