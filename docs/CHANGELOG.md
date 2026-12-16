@@ -32,6 +32,8 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 - Someone put out of a driver's seat, for example another player's, could not drive any car until they
   respawned.
+- Reset could leave a car wedged and tilted inside a lift. It looked for ground under the car's middle,
+  where a lift has a gap. It now puts the wheels on the deck.
 - Cars trembled while standing still, by up to 3 degrees. Their hidden weight was a thin slab, so their
   springs overcorrected. It is now as tall and wide as the body.
 - Lobby sign text was tiny, because Roblox ignores `TextScaled` when wrapping is off.

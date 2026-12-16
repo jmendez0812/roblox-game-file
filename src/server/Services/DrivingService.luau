@@ -19,6 +19,7 @@ local Constants = require(Shared.Constants)
 local DriveRules = require(Shared.Driving.DriveRules)
 local DrivingConfig = require(Shared.Config.DrivingConfig)
 local HandlingConfig = require(Shared.Config.HandlingConfig)
+local ModelContract = require(Shared.Vehicles.ModelContract)
 local TuningRules = require(Shared.DevTools.TuningRules)
 local Types = require(Shared.Types)
 local VehicleSimulator = require(Shared.Driving.VehicleSimulator)
@@ -231,6 +232,28 @@ local function fits(car: Car, pivot: CFrame): boolean
 	return isClear(car, pivot * CFrame.new(0, (low + high) / 2, 0), box)
 end
 
+-- How far a car standing at `pivot` must be lifted for its wheels to be on top of what is under them.
+-- A lift has a gap under the middle of the car, where only the floor is found. What is under one side
+-- only, such as a barrier, does not count.
+local function riseUnderWheels(car: Car, pivot: CFrame): number
+	local root = car.chassis.root
+	local rootAt = car.model:GetPivot():ToObjectSpace(root.CFrame)
+	local reach = DrivingConfig.driveOnHeight
+	local left, right = 0, 0
+	for _, name in ModelContract.attachmentsFor("Wheels") do
+		local wheel = rootAt * (root:FindFirstChild(name) :: Attachment).Position
+		local top = pivot * Vector3.new(wheel.X, reach, wheel.Z)
+		local hit = castAtWorld(top, -pivot.UpVector * reach)
+		local rise = if hit and hit.Normal.Y > 0.7 then reach - hit.Distance else 0
+		if wheel.X < 0 then
+			left = math.max(left, rise)
+		else
+			right = math.max(right, rise)
+		end
+	end
+	return math.min(left, right)
+end
+
 -- The nearest free place to `target`, standing on the ground and facing the same way.
 local function findPlace(
 	car: Car,
@@ -253,6 +276,7 @@ local function findPlace(
 			-- Laid along a slope, or the nose would start inside it.
 			local along = heading - ground.Normal * heading:Dot(ground.Normal)
 			local pivot = CFrame.lookAlong(ground.Position, along, ground.Normal)
+			pivot += ground.Normal * riseUnderWheels(car, pivot)
 			if fits(car, pivot) then
 				return pivot
 			end
