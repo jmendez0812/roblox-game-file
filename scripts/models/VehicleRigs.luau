@@ -72,6 +72,33 @@ local rigs: { [string]: Rig } = {
 			RearRightWheel = { 2.98, 1.55, 5.6 },
 		},
 	},
+	-- The cyber cars, built by art/build_cars.py. These match rig() in art/cars/*.py.
+	hypercar_01 = {
+		x = { -3.3, 3.3 },
+		y = { 0.9, 3.6 },
+		z = { -8, 8 },
+		attachments = {
+			FrontBumper = { 0, 1.2, -7.2 },
+			Spoiler = { 0, 2.75, 7.4 },
+			FrontLeftWheel = { -2.95, 1.25, -5 },
+			FrontRightWheel = { 2.95, 1.25, -5 },
+			RearLeftWheel = { -2.95, 1.25, 4.9 },
+			RearRightWheel = { 2.95, 1.25, 4.9 },
+		},
+	},
+	muscle_coupe_01 = {
+		x = { -3.4, 3.4 },
+		y = { 0.95, 4.2 },
+		z = { -8.3, 8.3 },
+		attachments = {
+			FrontBumper = { 0, 1.3, -7.4 },
+			Spoiler = { 0, 3, 7.6 },
+			FrontLeftWheel = { -3.05, 1.25, -5.3 },
+			FrontRightWheel = { 3.05, 1.25, -5.3 },
+			RearLeftWheel = { -3.05, 1.25, 4.9 },
+			RearRightWheel = { 3.05, 1.25, 4.9 },
+		},
+	},
 }
 
 local VehicleRigs = { rigs = rigs }

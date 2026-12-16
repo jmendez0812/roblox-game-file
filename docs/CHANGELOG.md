@@ -8,6 +8,12 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Added
 
+- Two cyber cars from the owner's references, modelled in code in `art/cars`: Hyperion Zero, a
+  mid-engine hypercar, and Valkyrie GT, a widebody muscle coupe. `art/build_cars.py` bakes 1024 px PBR
+  maps, exports review and game bundles and renders previews into `docs/previews/cars`. Their
+  catalogue and handling entries wait in `scripts/models/CyberCars.luau` until their meshes are
+  uploaded. See [the cyber cars](VEHICLE_ARCHITECTURE.md#the-cyber-cars).
+- `build-models` can give meshes a `SurfaceAppearance` from `art/texture-ids.json`.
 - The Stage 4 garage lobby as the game's garage, with its gate joined to the test track. Cars come out
   on its spawn pads, and there is ground around it.
 - A car picker. Playtests unlock every car, through `PlaytestConfig`.

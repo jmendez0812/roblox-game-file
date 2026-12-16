@@ -21,6 +21,13 @@ local styles: { [string]: Kit.Style } = {
 	Headlight = { color = "#E8F4FF", material = "Neon" },
 	Taillight = { color = "#E01B24", material = "Neon" },
 	Indicator = { color = "#F08A1C" },
+	-- The cyber cars (art/cars/cyber.py).
+	Cyan = { color = "#5FE6FF", material = "Neon" },
+	Amber = { color = "#FFA51F", material = "Neon" },
+	ExhaustGlow = { color = "#FF5A14", material = "Neon" },
+	Copper = { color = "#B8733A", material = "Metal", reflectance = 0.2 },
+	Braid = { color = "#8D949B", material = "Metal", reflectance = 0.1 },
+	Hose = { color = "#2D6CD8" },
 }
 
 return styles

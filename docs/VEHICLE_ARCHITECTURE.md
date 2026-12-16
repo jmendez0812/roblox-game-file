@@ -180,6 +180,71 @@ Wheels are scaled to each car's `wheelDiameter` when fitted.
 
 Their meshes were uploaded on 2026-12-15 and the ids are in `art/mesh-ids.json`. Do not import them again.
 
+## The cyber cars
+
+Hyperion Zero (`hypercar_01`, a mid-engine hypercar) and Valkyrie GT (`muscle_coupe_01`, a front-engine
+widebody coupe) are original designs from the owner's two reference images, modelled in code in
+`art/cars`. They are built, baked and rendered, but **not in the game yet**: their meshes have no Roblox
+ids, and the game refuses a catalogue entry without a model.
+
+| | Hyperion Zero | Valkyrie GT |
+| --- | --- | --- |
+| Length, width, height | 16.8, 7.3, 4.2 | 17.2, 7.4, 4.5 |
+| Wheelbase, wheel diameter | 9.9, 2.5 | 10.2, 2.5 |
+| Lowest body point | 0.42 (splitter) | 0.45 (splitter) |
+| Layout | Mid-engine, rear drive, 42% front | Front-engine, rear drive, 55% front |
+| Top speed, first-gear pull | 300, 58 | 270, 54 |
+| Factory parts | `front_hyperion_stock`, `spoiler_hyperion_stock`, `wheels_hyperion_stock` | `front_valkyrie_stock`, `spoiler_valkyrie_stock`, `wheels_valkyrie_stock` |
+
+What is ready:
+
+- `scripts/models/CyberCars.luau` holds their `VehicleConfig`, `PartConfig` and `HandlingConfig`
+  entries. `tests/VehicleTests/CyberCars.spec` validates them merged into the real catalogue, checks
+  them against their rigs in `VehicleRigs`, and assembles the exported models with stand-in ids.
+- `art/export/cars_manifest.json` lists every game mesh, each under 10,000 triangles.
+- `art/texture-ids.json` lists every baked map the game uses, with an empty id until uploaded.
+- Previews: `docs/previews/cars/`.
+
+### Building them
+
+```bash
+scripts/setup_cloud_env.sh        # cloud only: headless Blender in /tmp/bv
+/tmp/bv/bin/python art/build_cars.py            # or: blender --background --python art/build_cars.py --
+```
+
+Options: `--only HyperionZero`, `--samples 64`, `--no-bake`, `--no-render`, `--size 1024`. It takes
+about 10 minutes on a CPU. It writes, for each car, `exports/cars/<Name>/` (not in Git):
+
+| File | Contents |
+| --- | --- |
+| `<Name>.glb`, `<Name>.fbx` | Review bundle: `Body`, `FrontBumper`, `CarbonAero`, `Spoiler`, `Mechanical`, `EmissiveLights`, `Glass`, `Interior`, `BrakeCalipers`, `Wheel_FL/FR/RL/RR` (+ `Glow`) |
+| `<Name>_roblox.glb` | The game's meshes, named `<asset>__<piece>` like `models.glb` |
+| `textures/<Name>_<Set>_<Map>.png` | 1024 px `ColorMap`, `NormalMap` (OpenGL), `RoughnessMap`, `MetalnessMap`, `EmissiveMask` |
+| `triangles.json` | Triangles per mesh |
+
+Meshes over 9,600 triangles are reduced; the normal map is baked from the uncut mesh, so the shape
+comes back as shading. In game, each texture set is split so that paint stays paintable: the painted
+part has no `ColorMap` (the player's colour shows through), lights and glass are their own Neon or
+glass parts, and everything else uses the full maps. The wheel's brakes stay in the wheel part, as on the
+other cars; the review bundle shows them apart as `BrakeCalipers`.
+
+### Putting them in the game
+
+Each step uploads to the owner's Roblox account, so ask first.
+
+1. In Studio, import `exports/cars/<Name>/<Name>_roblox.glb` with the settings in
+   [Making models](#making-models), save the place, then run `lune run scripts/read-mesh-ids <place>`
+   and merge the old ids back into `art/mesh-ids.json`.
+2. Upload the PNGs named in `art/texture-ids.json` (Asset Manager, or the Open Cloud Assets API with a
+   key that has `asset:write`) and record each id there. Without ids the cars still build, with plain
+   materials, and `build-models` lists them.
+3. `lune run scripts/build-models art/export/cars_manifest.json`.
+4. Move the entries from `CyberCars.luau` into `VehicleConfig`, `PartConfig` and `HandlingConfig`, and
+   raise the vehicle count in `ConfigValidator.spec` (an MVP content check).
+5. `lune run scripts/check`, `lune run scripts/build-place`, then spawn and drive both in Studio. Check
+   the wheels sit in the arches, the splitters clear the ground on `Lowered`, the lights glow and
+   the paint changes colour.
+
 ## Adding a vehicle
 
 1. Model it to the contract as described above, and add its attachments to `VehicleRigs`.

@@ -1,0 +1,576 @@
+{
+	"front_hyperion_stock": {
+		"pivot": [
+			0,
+			1.2,
+			-7.2
+		],
+		"meshes": [
+			{
+				"mesh": "front_hyperion_stock__FrontBumperPaint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					1.12533,
+					-7.1877
+				],
+				"size": [
+					6.72379,
+					1.14935,
+					2.11627
+				],
+				"triangles": 2887,
+				"surface": "HyperionZero_FrontBumper",
+				"colorMap": false
+			},
+			{
+				"mesh": "front_hyperion_stock__FrontBumperDetail",
+				"material": "Brake",
+				"center": [
+					0.0,
+					1.06,
+					-7.29292
+				],
+				"size": [
+					6.72379,
+					1.28,
+					2.32671
+				],
+				"triangles": 555,
+				"surface": "HyperionZero_FrontBumper"
+			}
+		]
+	},
+	"front_valkyrie_stock": {
+		"pivot": [
+			0,
+			1.3,
+			-7.4
+		],
+		"meshes": [
+			{
+				"mesh": "front_valkyrie_stock__FrontBumperPaint",
+				"material": "Paint",
+				"center": [
+					0.0,
+					1.20638,
+					-7.56855
+				],
+				"size": [
+					6.84941,
+					1.28724,
+					1.75458
+				],
+				"triangles": 1796,
+				"surface": "ValkyrieGT_FrontBumper",
+				"colorMap": false
+			},
+			{
+				"mesh": "front_valkyrie_stock__FrontBumperDetail",
+				"material": "Brake",
+				"center": [
+					0.0,
+					1.20156,
+					-7.72063
+				],
+				"size": [
+					6.84941,
+					1.50313,
+					2.05874
+				],
+				"triangles": 824,
+				"surface": "ValkyrieGT_FrontBumper"
+			}
+		]
+	},
+	"hypercar_01": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "hypercar_01__BodyPaint",
+				"material": "Paint",
+				"center": [
+					-1e-05,
+					2.21681,
+					0.38064
+				],
+				"size": [
+					7.11733,
+					3.33362,
+					15.93039
+				],
+				"triangles": 8349,
+				"surface": "HyperionZero_Body",
+				"colorMap": false
+			},
+			{
+				"mesh": "hypercar_01__BodyDetail",
+				"material": "Trim",
+				"center": [
+					-1e-05,
+					2.1854,
+					-0.08469
+				],
+				"size": [
+					7.11733,
+					3.26945,
+					14.99973
+				],
+				"triangles": 1250,
+				"surface": "HyperionZero_Body"
+			},
+			{
+				"mesh": "hypercar_01__CarbonAeroDetail",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					2.26,
+					2.6
+				],
+				"size": [
+					6.4,
+					3.68,
+					11.8
+				],
+				"triangles": 204,
+				"surface": "HyperionZero_CarbonAero"
+			},
+			{
+				"mesh": "hypercar_01__EmissiveLightsAmber",
+				"material": "Amber",
+				"center": [
+					0.0,
+					2.2365,
+					-1.12036
+				],
+				"size": [
+					6.44,
+					3.03301,
+					3.1877
+				],
+				"triangles": 96
+			},
+			{
+				"mesh": "hypercar_01__EmissiveLightsCyan",
+				"material": "Cyan",
+				"center": [
+					0.00822,
+					1.62625,
+					-6.54254
+				],
+				"size": [
+					5.53512,
+					1.2125,
+					3.50507
+				],
+				"triangles": 220
+			},
+			{
+				"mesh": "hypercar_01__EmissiveLightsHeadlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					1.475,
+					-7.275
+				],
+				"size": [
+					5.1,
+					0.25,
+					0.55
+				],
+				"triangles": 88
+			},
+			{
+				"mesh": "hypercar_01__EmissiveLightsTaillight",
+				"material": "Taillight",
+				"center": [
+					8e-05,
+					2.35,
+					8.30146
+				],
+				"size": [
+					5.61065,
+					0.08,
+					0.1401
+				],
+				"triangles": 84
+			},
+			{
+				"mesh": "hypercar_01__GlassWindow",
+				"material": "Window",
+				"center": [
+					0.0,
+					2.96291,
+					0.85056
+				],
+				"size": [
+					4.70819,
+					1.79143,
+					6.69271
+				],
+				"triangles": 3328
+			},
+			{
+				"mesh": "hypercar_01__InteriorCyan",
+				"material": "Cyan",
+				"center": [
+					0.0,
+					1.98,
+					-1.155
+				],
+				"size": [
+					1.1,
+					0.26,
+					0.05
+				],
+				"triangles": 12
+			},
+			{
+				"mesh": "hypercar_01__InteriorDetail",
+				"material": "Trim",
+				"center": [
+					0.0,
+					1.508,
+					0.075
+				],
+				"size": [
+					4.0,
+					1.816,
+					4.15
+				],
+				"triangles": 924,
+				"surface": "HyperionZero_Interior"
+			},
+			{
+				"mesh": "hypercar_01__MechanicalDetail",
+				"material": "Braid",
+				"center": [
+					0.0,
+					2.505,
+					1.12189
+				],
+				"size": [
+					6.40809,
+					3.11,
+					11.84378
+				],
+				"triangles": 1292,
+				"surface": "HyperionZero_Mechanical"
+			}
+		]
+	},
+	"muscle_coupe_01": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "muscle_coupe_01__BodyPaint",
+				"material": "Paint",
+				"center": [
+					-0.034,
+					2.46643,
+					0.01291
+				],
+				"size": [
+					7.24344,
+					3.81285,
+					16.86583
+				],
+				"triangles": 8437,
+				"surface": "ValkyrieGT_Body",
+				"colorMap": false
+			},
+			{
+				"mesh": "muscle_coupe_01__BodyDetail",
+				"material": "Trim",
+				"center": [
+					-1e-05,
+					2.21828,
+					-0.20237
+				],
+				"size": [
+					7.04427,
+					3.31152,
+					16.43528
+				],
+				"triangles": 1163,
+				"surface": "ValkyrieGT_Body"
+			},
+			{
+				"mesh": "muscle_coupe_01__CarbonAeroDetail",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					1.84233,
+					1.5
+				],
+				"size": [
+					6.6,
+					2.78467,
+					14.2
+				],
+				"triangles": 204,
+				"surface": "ValkyrieGT_CarbonAero"
+			},
+			{
+				"mesh": "muscle_coupe_01__EmissiveLightsCyan",
+				"material": "Cyan",
+				"center": [
+					-0.00349,
+					1.41225,
+					-8.36411
+				],
+				"size": [
+					5.61824,
+					1.24449,
+					0.18799
+				],
+				"triangles": 128
+			},
+			{
+				"mesh": "muscle_coupe_01__EmissiveLightsExhaustGlow",
+				"material": "ExhaustGlow",
+				"center": [
+					0.0,
+					0.84,
+					3.15
+				],
+				"size": [
+					6.62817,
+					0.2,
+					0.6
+				],
+				"triangles": 24
+			},
+			{
+				"mesh": "muscle_coupe_01__EmissiveLightsHeadlight",
+				"material": "Headlight",
+				"center": [
+					0.0,
+					1.845,
+					-8.39105
+				],
+				"size": [
+					4.74,
+					0.14,
+					0.04067
+				],
+				"triangles": 240
+			},
+			{
+				"mesh": "muscle_coupe_01__EmissiveLightsTaillight",
+				"material": "Taillight",
+				"center": [
+					-0.0,
+					2.55,
+					8.42818
+				],
+				"size": [
+					5.80895,
+					0.12,
+					0.10853
+				],
+				"triangles": 100
+			},
+			{
+				"mesh": "muscle_coupe_01__GlassWindow",
+				"material": "Window",
+				"center": [
+					-0.0,
+					3.42877,
+					2.01144
+				],
+				"size": [
+					5.30325,
+					1.81971,
+					6.27766
+				],
+				"triangles": 3328
+			},
+			{
+				"mesh": "muscle_coupe_01__InteriorCyan",
+				"material": "Cyan",
+				"center": [
+					0.0,
+					2.08,
+					-0.455
+				],
+				"size": [
+					1.1,
+					0.26,
+					0.05
+				],
+				"triangles": 12
+			},
+			{
+				"mesh": "muscle_coupe_01__InteriorDetail",
+				"material": "Trim",
+				"center": [
+					0.0,
+					1.608,
+					0.725
+				],
+				"size": [
+					4.3,
+					1.816,
+					4.05
+				],
+				"triangles": 924,
+				"surface": "ValkyrieGT_Interior"
+			},
+			{
+				"mesh": "muscle_coupe_01__MechanicalDetail",
+				"material": "Chrome",
+				"center": [
+					0.0,
+					1.99022,
+					-0.95306
+				],
+				"size": [
+					7.2729,
+					2.66044,
+					14.85665
+				],
+				"triangles": 2512,
+				"surface": "ValkyrieGT_Mechanical"
+			}
+		]
+	},
+	"spoiler_hyperion_stock": {
+		"pivot": [
+			0,
+			2.75,
+			7.4
+		],
+		"meshes": [
+			{
+				"mesh": "spoiler_hyperion_stock__SpoilerDetail",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					3.45,
+					7.175
+				],
+				"size": [
+					6.02,
+					1.4,
+					1.75
+				],
+				"triangles": 136,
+				"surface": "HyperionZero_Spoiler"
+			}
+		]
+	},
+	"spoiler_valkyrie_stock": {
+		"pivot": [
+			0,
+			3.0,
+			7.6
+		],
+		"meshes": [
+			{
+				"mesh": "spoiler_valkyrie_stock__SpoilerDetail",
+				"material": "Carbon",
+				"center": [
+					0.0,
+					3.7,
+					7.675
+				],
+				"size": [
+					6.12,
+					1.6,
+					1.55
+				],
+				"triangles": 104,
+				"surface": "ValkyrieGT_Spoiler"
+			}
+		]
+	},
+	"wheels_hyperion_stock": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_hyperion_stock__WheelDetail",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.78,
+					2.2,
+					2.2
+				],
+				"triangles": 2860,
+				"surface": "HyperionZero_Wheel"
+			},
+			{
+				"mesh": "wheels_hyperion_stock__WheelCyan",
+				"material": "Cyan",
+				"center": [
+					0.2725,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.085,
+					1.47,
+					1.47
+				],
+				"triangles": 640
+			}
+		]
+	},
+	"wheels_valkyrie_stock": {
+		"pivot": [
+			0,
+			0,
+			0
+		],
+		"meshes": [
+			{
+				"mesh": "wheels_valkyrie_stock__WheelDetail",
+				"material": "AlloyDark",
+				"center": [
+					0.0,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.78,
+					2.2,
+					2.2
+				],
+				"triangles": 2536,
+				"surface": "ValkyrieGT_Wheel"
+			},
+			{
+				"mesh": "wheels_valkyrie_stock__WheelCyan",
+				"material": "Cyan",
+				"center": [
+					0.2725,
+					0.0,
+					-0.0
+				],
+				"size": [
+					0.085,
+					1.47,
+					1.47
+				],
+				"triangles": 640
+			}
+		]
+	}
+}

@@ -13,6 +13,9 @@ local PartRules = require("../../src/shared/Vehicles/PartRules")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 local VehicleRigs = require("./VehicleRigs")
 
+-- The cyber cars are built before they enter the catalogue: see scripts/models/CyberCars.
+local CyberCars = require("./CyberCars")
+
 local CFrame, Enum, Instance, Vector3 = roblox.CFrame, roblox.Enum, roblox.Instance, roblox.Vector3
 
 -- Roblox does not allow a part to be thinner than this.
@@ -28,6 +31,10 @@ export type MeshEntry = {
 	center: { number },
 	size: { number },
 	triangles: number,
+	-- The cyber cars carry baked PBR maps. `surface` names the texture set; a painted mesh
+	-- has `colorMap = false`, so the part's Color (the player's paint) still shows.
+	surface: string?,
+	colorMap: boolean?,
 }
 export type Manifest = { [string]: { pivot: { number }, meshes: { MeshEntry } } }
 export type Result = {
@@ -36,11 +43,48 @@ export type Result = {
 	problems: { string },
 	-- Assets no catalogue mentions, which the game would never use.
 	unused: { string },
+	-- Meshes with a texture set whose ids are not all recorded yet. They use MaterialStyles.
+	untextured: { string },
 }
+
+-- The maps of a texture set, as named in art/texture-ids.json: "<set>_<map>".
+local MAPS = { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" }
+
+local function isAssetId(value: unknown): boolean
+	return type(value) == "string" and string.match(value, "^rbxassetid://%d+$") ~= nil
+end
+
+-- A SurfaceAppearance for `entry`, or nil while any of its maps has no id.
+local function surfaceFor(entry: MeshEntry, textureIds: { [string]: unknown }): any?
+	local surface = entry.surface
+	if not surface then
+		return nil
+	end
+	local appearance: any = Instance.new("SurfaceAppearance")
+	for _, map in MAPS do
+		if map == "ColorMap" and entry.colorMap == false then
+			continue
+		end
+		local id = textureIds[`{surface}_{map}`]
+		if not isAssetId(id) then
+			return nil
+		end
+		appearance[map] = id
+	end
+	return appearance
+end
 
 local ModelAssembler = {}
 
-local function buildMesh(entry: MeshEntry, meshId: string): any
+local function vehicleFor(id: string): any
+	return VehicleConfig[id] or CyberCars.vehicles[id]
+end
+
+local function partFor(id: string): any
+	return PartConfig[id] or CyberCars.parts[id]
+end
+
+local function buildMesh(entry: MeshEntry, meshId: string, textureIds: { [string]: unknown }): any
 	local size = Vector3.new(
 		math.max(entry.size[1], MIN_SIZE),
 		math.max(entry.size[2], MIN_SIZE),
@@ -61,6 +105,10 @@ local function buildMesh(entry: MeshEntry, meshId: string): any
 	if entry.material == "Paint" then
 		part:AddTag(ModelContract.PAINTABLE_TAG)
 	end
+	local appearance = surfaceFor(entry, textureIds)
+	if appearance then
+		appearance.Parent = part
+	end
 	return part
 end
 
@@ -68,13 +116,14 @@ end
 -- part would appear shifted. A pivot at the origin means it was modelled around its own mount.
 local function checkPivot(partId: string, pivot: { number }): { string }
 	local problems: { string } = {}
-	local part = PartConfig[partId]
+	local part = partFor(partId)
 	local position = Vector3.new(pivot[1], pivot[2], pivot[3])
 	if not part or position.Magnitude < PIVOT_TOLERANCE then
 		return problems
 	end
 	for vehicleId, rig in VehicleRigs.rigs do
-		if not PartRules.fits(part, VehicleConfig[vehicleId]) then
+		local vehicle = vehicleFor(vehicleId)
+		if not vehicle or not PartRules.fits(part, vehicle) then
 			continue
 		end
 		for _, name in ModelContract.attachmentsFor(part.slot) do
@@ -137,15 +186,21 @@ local function buildPart(id: string, pivot: { number }, meshes: { any }): any
 	return model
 end
 
-function ModelAssembler.assemble(manifest: Manifest, meshIds: { [string]: unknown }): Result
-	local result: Result = { models = {}, problems = checkMeshes(manifest, meshIds), unused = {} }
+function ModelAssembler.assemble(
+	manifest: Manifest,
+	meshIds: { [string]: unknown },
+	textureIds: { [string]: unknown }?
+): Result
+	local textures = textureIds or {}
+	local result: Result =
+		{ models = {}, problems = checkMeshes(manifest, meshIds), unused = {}, untextured = {} }
 	if #result.problems > 0 then
 		table.sort(result.problems)
 		return result
 	end
 
 	for id, asset in manifest do
-		local vehicle = VehicleConfig[id]
+		local vehicle = vehicleFor(id)
 		if vehicle and not VehicleRigs.rigs[id] then
 			table.insert(result.problems, `{id}: has no entry in scripts/models/VehicleRigs.luau`)
 			continue
@@ -153,7 +208,11 @@ function ModelAssembler.assemble(manifest: Manifest, meshIds: { [string]: unknow
 
 		local meshes = {}
 		for _, entry in asset.meshes do
-			table.insert(meshes, buildMesh(entry, meshIds[entry.mesh] :: string))
+			local part = buildMesh(entry, meshIds[entry.mesh] :: string, textures)
+			if entry.surface and not part:FindFirstChildOfClass("SurfaceAppearance") then
+				table.insert(result.untextured, entry.mesh)
+			end
+			table.insert(meshes, part)
 		end
 
 		local found: { string }
@@ -168,7 +227,7 @@ function ModelAssembler.assemble(manifest: Manifest, meshIds: { [string]: unknow
 			for _, problem in checkPivot(id, asset.pivot) do
 				table.insert(found, problem)
 			end
-			if not PartConfig[id] then
+			if not partFor(id) then
 				table.insert(result.unused, id)
 			end
 		end
@@ -179,6 +238,7 @@ function ModelAssembler.assemble(manifest: Manifest, meshIds: { [string]: unknow
 
 	table.sort(result.problems)
 	table.sort(result.unused)
+	table.sort(result.untextured)
 	return result
 end
 
