@@ -47,7 +47,7 @@ Topics with nothing decided yet have no document.
 | Vehicles, customization, performance targets | [VEHICLE_ARCHITECTURE.md](VEHICLE_ARCHITECTURE.md) |
 | Model requirements and manifest | [VEHICLE_ASSET_SPEC.md](VEHICLE_ASSET_SPEC.md) |
 | Blender and Roblox import | [ASSET_PIPELINE.md](ASSET_PIPELINE.md) |
-| Daily work, Git, GitHub, Figma | [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) |
+| Daily work, Rojo, Studio MCP, Git, GitHub, Figma | [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) |
 | Building the place, private playtests, bug hunt | [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md) |
 | Tests and Studio results | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) |
 | Developer panel, bug reports, Studio tests, health check | [DEVELOPER_TOOLKIT.md](DEVELOPER_TOOLKIT.md) |
