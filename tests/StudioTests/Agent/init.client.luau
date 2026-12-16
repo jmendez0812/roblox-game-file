@@ -13,8 +13,9 @@ Buttons.watch()
 local errors: { string } = {}
 LogService.MessageOut:Connect(function(text, kind)
 	-- "[Roblox]" marks Roblox's own interface, which fails by itself with the made-up players of a
-	-- local multiplayer test.
+	-- local multiplayer test. So does ChatScript, which Roblox adds to every player.
 	local isOurs = string.sub(text, 1, #"[Roblox]") ~= "[Roblox]"
+		and not string.find(text, "PlayerScripts.ChatScript", 1, true)
 	if kind == Enum.MessageType.MessageError and isOurs then
 		table.insert(errors, text)
 	end

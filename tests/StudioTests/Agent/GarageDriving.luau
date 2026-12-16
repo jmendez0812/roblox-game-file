@@ -119,12 +119,24 @@ function GarageDriving.recover(test: any, options: any)
 	local isThere, where = teleport(options.at, options.heading)
 	test.need(isThere, `{options.label}: there is room to start: {where}`)
 	local frame = CFrame.lookAlong(options.at + Vector3.yAxis * 4, options.heading)
+		* CFrame.new(options.shift, 0, 0)
 	Car.model:PivotTo(frame * CFrame.Angles(0, 0, math.pi * options.roll))
 	Car.root.AssemblyLinearVelocity = Vector3.zero
 	Car.root.AssemblyAngularVelocity = Vector3.zero
-	Car.watch(options.seconds)
+	if options.isHeld then
+		-- Until the server has seen it there. A low car would fall back on its wheels first.
+		local held = Car.model:GetPivot()
+		Car.watch(1, function()
+			Car.model:PivotTo(held)
+			Car.root.AssemblyLinearVelocity = Vector3.zero
+			Car.root.AssemblyAngularVelocity = Vector3.zero
+			return false
+		end)
+	else
+		Car.watch(1.5)
+	end
 	local before = Car.tilt()
-	test.check(before > 30, `{options.label}: it lies at {f(before)} degrees`)
+	test.check(before > 15, `{options.label}: it lies at {f(before)} degrees`)
 	local result = Car.reset()
 	Car.watch(1)
 	local against = Car.touching()

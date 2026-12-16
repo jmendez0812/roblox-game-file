@@ -230,11 +230,15 @@ function DriveTests.terrain(test: any)
 		end)
 		local drift = Car.root.Position.Z - case.z
 		press({ Brake = 0.5 })
-		watch(1)
+		-- The next bumps start right after the hills, so it may take a moment to be level.
+		local landing = watch(3, function()
+			return tilt() < 4
+		end)
 		report(
 			run.tilt < 25 and tilt() < 4 and math.abs(drift) < 8,
 			case.name,
-			`tilt {f(run.tilt)}, height {f(run.height)}, spin {f(run.spin)}, drift {f(drift)}`
+			`tilt {f(run.tilt)}, then {f(tilt())} after {f(landing.time)} s, height {f(run.height)}, `
+				.. `spin {f(run.spin)}, drift {f(drift)}`
 		)
 	end
 end
