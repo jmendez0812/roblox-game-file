@@ -126,6 +126,25 @@ Run on 2026-12-15 in Studio on a PC with one player. Use the
 `scripts/build-place`
 measures boxes, so it cannot show how cars feel, how the lobby looks, or how fast it runs.
 
+## Automatic Studio tests
+
+Run on 2026-12-15 and 16 on a PC, with `lune run scripts/studio-test`.
+
+| Part | Result |
+| --- | --- |
+| Garage, toolkit, two players, switches | 63 of 63 passed, at `262488f` |
+| Track, all three cars | 47 of 48 passed, at `b02cfa8`. The Hoshi over the hills failed: the test measured it on the next bumps. The test was fixed and that one then passed twice |
+| Track reset, after the last change to resetting | Passed with all three cars |
+
+The track was not run again in full after `b02cfa8`. Only where reset and teleported cars are put down
+has changed since.
+
+The Boulderjack and the Solvane cannot take the track's tightest hairpins inside the lane: their turning
+circle is wider than the bend. The test allows for that.
+
+Not tested: real phones and gamepads, internet delay, more than two players, saving reports, the webhook,
+and how the panel looks.
+
 ## Device coverage
 
 Before finishing any interface work, check it in Studio's device emulator as a small phone, a
