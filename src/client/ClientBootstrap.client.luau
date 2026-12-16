@@ -30,4 +30,9 @@ VehicleController.start()
 CustomizationController.start()
 DrivingController.start()
 
+-- Last and on its own thread, so a problem in these tools cannot stop the game.
+task.spawn(function()
+	require("./DevTools/ToolkitController").start()
+end)
+
 print(`[Client] Connected to Automotive Showdown {result.value.gameVersion}`)

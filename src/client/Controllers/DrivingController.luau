@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local DriveRules = require(ReplicatedStorage.Shared.Driving.DriveRules)
 local HandlingConfig = require(ReplicatedStorage.Shared.Config.HandlingConfig)
+local TuningRules = require(ReplicatedStorage.Shared.DevTools.TuningRules)
 local Types = require(ReplicatedStorage.Shared.Types)
 local VehicleAppearance = require(ReplicatedStorage.Shared.Vehicles.VehicleAppearance)
 local VehicleSimulator = require(ReplicatedStorage.Shared.Driving.VehicleSimulator)
@@ -36,7 +37,11 @@ local ERROR_MESSAGES: { [string]: string } = {
 	RemoteUnavailable = "Connection problem. Please try again.",
 }
 
-type Session = { model: Model, connections: { RBXScriptConnection } }
+export type Session = {
+	model: Model,
+	simulator: VehicleSimulator.Simulator,
+	connections: { RBXScriptConnection },
+}
 
 local session: Session? = nil
 local hud: DrivingHud.DrivingHud
@@ -144,9 +149,24 @@ local function startSession(model: Model)
 	hud.setLimits(DriveRules.toMph(handling.engine.maxSpeed), handling.engine.redlineRpm)
 	hud.setVisible(true)
 
+	-- Developers can change how their own car drives. Without such changes every value is 1.
+	local function retune()
+		local values = TuningRules.read(function(name)
+			return model:GetAttribute(name)
+		end)
+		simulator.retune(TuningRules.apply(handling, values), values.climbAssist)
+	end
+	retune()
+
 	session = {
 		model = model,
+		simulator = simulator,
 		connections = {
+			model.AttributeChanged:Connect(function(name)
+				if TuningRules.isAttribute(name) then
+					retune()
+				end
+			end),
 			RunService.PreSimulation:Connect(function(deltaTime)
 				-- The server anchors the car while it resets it.
 				if not root.Anchored and root:IsDescendantOf(Workspace) then
@@ -189,6 +209,11 @@ local function hideOtherPrompts()
 	for _, descendant in vehiclesFolder:GetDescendants() do
 		check(descendant)
 	end
+end
+
+-- The car being driven and its simulation, or nil. For showing, not changing.
+function DrivingController.getSession(): Session?
+	return session
 end
 
 function DrivingController.start()
