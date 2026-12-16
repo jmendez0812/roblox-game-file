@@ -22,7 +22,7 @@ local VehicleConfig = require(Shared.Config.VehicleConfig)
 local DrivingService = require("./DrivingService")
 local RemoteRegistry = require("../Network/RemoteRegistry")
 
-type ActiveVehicle = { model: Model, bay: BasePart, definition: Types.VehicleDefinition }
+export type ActiveVehicle = { model: Model, bay: BasePart, definition: Types.VehicleDefinition }
 
 local vehiclesFolder = Workspace:WaitForChild(Constants.VEHICLES_FOLDER_NAME)
 
@@ -115,16 +115,15 @@ function VehicleService.despawn(player: Player)
 	end
 end
 
-function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteResult<boolean>
+-- Brings a vehicle out for a player, whether or not they own it. Check that first: a client's
+-- request goes through `spawn`.
+function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.RemoteResult<boolean>
 	if type(vehicleId) ~= "string" then
 		return { ok = false, error = "InvalidVehicle" }
 	end
 	local definition = VehicleConfig[vehicleId]
 	if not definition then
 		return { ok = false, error = "InvalidVehicle" }
-	end
-	if not VehicleAccess.canUse(definition) then
-		return { ok = false, error = "NotOwned" }
 	end
 	local baseModel = baseModels[vehicleId]
 	if not baseModel then
@@ -167,6 +166,19 @@ function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteR
 	active[player] = { model = model, bay = bay, definition = definition }
 	model.Parent = vehiclesFolder
 	return { ok = true, value = true }
+end
+
+function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteResult<boolean>
+	local definition = if type(vehicleId) == "string" then VehicleConfig[vehicleId] else nil
+	if definition and not VehicleAccess.canUse(definition) then
+		return { ok = false, error = "NotOwned" }
+	end
+	return VehicleService.bringOut(player, vehicleId)
+end
+
+-- The vehicle the player has out, if any.
+function VehicleService.get(player: Player): ActiveVehicle?
+	return active[player]
 end
 
 -- Replaces the whole build of the caller's own vehicle, or refuses and changes nothing.
