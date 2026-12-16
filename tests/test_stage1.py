@@ -112,11 +112,11 @@ def test_every_opening_has_a_marker(plan):
 def test_luau_manifest_is_up_to_date():
     # The committed manifests describe the latest stage (cumulative).
     import tools.export_roblox_layout as exp
-    assert exp.OUT.read_text() == exp.generate(), "run: python tools/export_roblox_layout.py"
-    assert exp.OUT_DETAIL.read_text() == exp.generate_detail(), "run: python tools/export_roblox_layout.py"
+    assert exp.OUT.read_text(encoding="utf-8") == exp.generate(), "run: python tools/export_roblox_layout.py"
+    assert exp.OUT_DETAIL.read_text(encoding="utf-8") == exp.generate_detail(), "run: python tools/export_roblox_layout.py"
 
 
 def test_stage1_plan_svg_is_up_to_date():
     import tools.plan_svg as svg
-    committed = (svg.ROOT / "docs/plans/stage1_plan.svg").read_text()
+    committed = (svg.ROOT / "docs/plans/stage1_plan.svg").read_text(encoding="utf-8")
     assert committed == svg.generate(1), "run: python tools/plan_svg.py"

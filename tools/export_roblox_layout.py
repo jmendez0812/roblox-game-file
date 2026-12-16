@@ -441,7 +441,7 @@ def main() -> int:
         files.append((OUT_PROPS, generate_props(args.stage)))
     files.append((OUT_MESHMAP, generate_meshmap(args.stage)))
     if args.check:
-        stale = [p for p, text in files if (p.read_text() if p.exists() else "") != text]
+        stale = [p for p, text in files if (p.read_text(encoding="utf-8") if p.exists() else "") != text]
         for p in stale:
             print(f"{p.relative_to(ROOT)} is stale — run: python tools/export_roblox_layout.py")
         if not stale:
@@ -449,7 +449,7 @@ def main() -> int:
         return 1 if stale else 0
     for p, text in files:
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
+        p.write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {p.relative_to(ROOT)} ({text.count(chr(10))} lines, {len(text) // 1024} KB)")
     return 0
 

@@ -1,0 +1,30 @@
+# Runs the game's checks on GitHub. Not active here: to turn it on, put this file in
+# .github/workflows/, on github.com or with a sign-in that may change workflows
+# (gh auth refresh -s workflow).
+name: game-checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache
+            ~/.rokit
+          key: game-tools-${{ runner.os }}-${{ hashFiles('rokit.toml') }}
+      - name: Install the pinned tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
+          echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+          "$HOME/.rokit/bin/rokit" install --no-trust-check
+      - name: Secrets, remotes, settings, format, lint, types, tests, place
+        run: lune run scripts/health-check quick
