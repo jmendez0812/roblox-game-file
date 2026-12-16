@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | Static | StyLua, Selene, luau-lsp | Formatting, common mistakes, types, module references | Behaviour |
 | Automated | Lune | Rules, configuration, built place structure | Physics, rendering, replication, input |
+| Studio, automatic | `lune run scripts/studio-test` | Every car in the garage and on the track, the toolkit, two players | Real input devices, internet delay, saving, how it looks |
 | Studio solo | Test mode | Interface, camera, spawning, one client | Multiplayer timing |
 | Studio multiplayer | Server & Clients mode, player count above 0 | Replication, voting, disconnects | Real latency, devices |
 | Published test place | Real devices | DataStores, teleports, purchases, performance | |

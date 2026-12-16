@@ -68,6 +68,9 @@ Reports are saved in the `PlaytestReports_v1` DataStore. The player is told if s
 report only lasts until that server closes. Saving needs a **published** game. In Studio, it also needs
 **Game Settings > Security > Enable Studio Access to API Services**.
 
+A report holds the player's name and id. If Roblox asks you to erase a player's data, delete their
+reports from that DataStore too.
+
 ### Sending reports to a webhook
 
 Optional. Without it, reports are still saved.

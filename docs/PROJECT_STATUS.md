@@ -1,11 +1,13 @@
 # Project status
 
-Updated 2026-12-15. Version 0.6.0, plus the unified place.
+Updated 2026-12-16. Version 0.6.0, plus the unified place.
 
 ## Now
 
 - **Done:** foundation, three customizable cars, parts, body kits, stance, asset pipeline, and one place
   with the garage lobby, the test track and driving.
+- **Also done:** a [developer and playtest toolkit](DEVELOPER_TOOLKIT.md), with tests that play the game
+  in Studio. All three cars drive every lift, the dyno, the rack, all three exits and a full lap.
 - **Now:** the rest of the [Studio checklist](TESTING_STRATEGY.md#studio-checklist-unified-place), then a
   [private playtest](PLAYTEST_GUIDE.md). One player on a PC has spawned and driven every car from the
   lobby to the track.
@@ -20,9 +22,9 @@ Updated 2026-12-15. Version 0.6.0, plus the unified place.
 | Model, orientation and scale | Done |
 | Wheel positions | Done |
 | Spawning, paint, parts, data, manifest | Done |
-| Collision | A single box for a parked car. Not tested while driving |
-| Physics, driving, driving camera | Implemented on `feature/asset-pipeline`; Studio high-latency checks are in progress |
-| Multiplayer test | Current driving security pass still needs a two-client Studio run; the 3G single-client run covers reset/exit handoff |
+| Collision | One box for each car. Tested against walls, cones, lifts and doorways |
+| Physics, driving, driving camera | Done, and tested in Studio without internet delay |
+| Multiplayer test | Two players pass in Studio on one PC. Not tested over the internet, or with more players |
 | Performance targets | Over both; never measured on a phone |
 
 ## Waiting for the owner
