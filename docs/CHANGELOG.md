@@ -8,6 +8,10 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Added
 
+- A [developer and playtest toolkit](DEVELOPER_TOOLKIT.md): the F4 panel for developers and the F6 bug
+  reporter for every player. The server decides who is a developer. `PROTOCOL_VERSION` is 6.
+- `lune run scripts/studio-test`, which plays the game in Roblox Studio by itself and reports what works.
+- `lune run scripts/health-check`, which checks the whole project without Studio.
 - The Stage 4 garage lobby as the game's garage, with its gate joined to the test track. Cars come out
   on its spawn pads, and there is ground around it.
 - A car picker. Playtests unlock every car, through `PlaytestConfig`.
@@ -26,6 +30,10 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Fixed
 
+- Someone put out of a driver's seat, for example another player's, could not drive any car until they
+  respawned.
+- Cars trembled while standing still, by up to 3 degrees. Their hidden weight was a thin slab, so their
+  springs overcorrected. It is now as tall and wide as the body.
 - Lobby sign text was tiny, because Roblox ignores `TextScaled` when wrapping is off.
 - Cars could not climb a scissor lift or the alignment rack, and one behind a lift was trapped. Slow
   cars now get help up steep slopes, and their bodies pass through these ramps. See `climbAssist` and
@@ -33,6 +41,8 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Changed
 
+- `build-place` checks a new place before it replaces the old one, and keeps the old one in
+  `build/backups`.
 - The game is lit as daytime instead of night, to suit the lobby.
 - Lifts, the dyno and other furniture can be driven on: their collision shapes now answer raycasts,
   which is how car wheels find the ground.

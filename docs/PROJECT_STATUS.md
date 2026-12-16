@@ -48,5 +48,6 @@ Topics with nothing decided yet have no document.
 | Daily work, Git, GitHub, Figma | [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) |
 | Building the place, private playtests, bug hunt | [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md) |
 | Tests and Studio results | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) |
+| Developer panel, bug reports, Studio tests, health check | [DEVELOPER_TOOLKIT.md](DEVELOPER_TOOLKIT.md) |
 | Plan and risks | [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) |
 | Starting point of this plan | [PROJECT_AUDIT.md](PROJECT_AUDIT.md) |

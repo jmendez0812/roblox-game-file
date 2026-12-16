@@ -15,10 +15,12 @@ Hoshi RS, the Solvane GT and the Boulderjack 4x4.
 
    It writes `build/place.rbxl`, then checks it: nothing is missing or duplicated, the lobby's gate
    meets the track, and every car fits on every pad and can drive out. Only open the place if it ends
-   with `Ready`.
+   with `Ready`. The place that was there before is kept in `build/backups`.
 2. Open `build/place.rbxl` in Roblox Studio.
 3. Press Play. You arrive in the entrance. Choose a car with the **Car** button (G, or D-pad right),
    then **Bring out**. A "Your car" label shows where it stands.
+
+To let the computer play through it first: `lune run scripts/studio-test`.
 
 If the build says Rojo could not write the file, close the place in Studio first.
 
@@ -156,7 +158,12 @@ Go in this order: an early failure often explains later ones. Press F9 in the ga
 
 ### Reporting a bug
 
-Copy this for each one:
+In the game, press **F6** or the **Report Bug** button, or D-pad left on a gamepad. It sends the place,
+the car and the last seconds of driving, so the tester only has to say what happened. As a developer,
+read the reports with **F4 > Reports**, which can take you to the spot. See the
+[toolkit guide](DEVELOPER_TOOLKIT.md).
+
+If the game cannot be opened, copy this instead:
 
 ```text
 What happened:
@@ -176,6 +183,7 @@ Red text in the console (F9):
 
 - Turn off `unlockAllVehicles` in `src/shared/Config/PlaytestConfig.luau`.
 - Turn off the allowlist.
+- Decide whether `EnableDevToolkit` and `EnablePlaytestFeedback` in `DevToolsConfig.luau` stay on.
 
 Roblox changes these screens often. Its current rules:
 [publishing and audience](https://create.roblox.com/docs/production/publishing/publish-games-and-places),

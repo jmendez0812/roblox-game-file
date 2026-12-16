@@ -58,6 +58,12 @@ with 10-12 players per match.
   `docs/VEHICLE_ARCHITECTURE.md`.
 - `py tools/asset_pipeline/vehicle_pipeline.py selftest`: check the vehicle asset pipeline. Run it after
   changing `tools` or `art`. Commands and states: `docs/ASSET_PIPELINE.md`.
+- `lune run scripts/health-check`: everything `check` does, plus secrets, remotes, the built place and
+  the garage. Run it before a pull request.
+- `lune run scripts/studio-test [garage|track|toolkit|multiplayer|switches|<vehicle id>|<test id>]`:
+  plays the game in Roblox Studio and writes `build/studio-test/report.md`. Run the matching part after
+  changing driving, cars, the garage or remotes. It opens Studio on the owner's PC, so it does not work
+  in cloud sessions, and `track` takes several minutes for each car.
 - `rojo serve`: live sync to Studio. Edits to `Lighting` in `default.project.json` do not sync
   live; rebuild and reopen the place.
 
@@ -83,6 +89,11 @@ state: `docs/PROJECT_STATUS.md`. Plan: `docs/DEVELOPMENT_ROADMAP.md`. Decisions 
 - Create a module only when something uses it. Do not add placeholder services.
 - No real manufacturer names, logos or recognisable body designs. Reference images often show them:
   see `docs/ART_DIRECTION.md`.
+- Developer commands go in `src/server/DevTools/DevCommands.luau` and act only on the caller, their own
+  car or the shared world. Permission is checked only by `DevPermissions`, on the server. Never send
+  player input to code that runs it, and never put a secret or webhook address in the repository. See
+  `docs/DEVELOPER_TOOLKIT.md`.
+- Test code stays in `tests/`. It must never be in the built game.
 - Monetization is never allowed to affect competition results.
 
 ## Code conventions
@@ -104,7 +115,7 @@ frameworks; new external dependencies; removing features; destructive Git operat
 ## Reporting
 
 Say what was verified and how. Passing checks do not prove behaviour in Studio, so list what
-still needs a Studio playtest. After a major task, update the affected docs and
+still needs a Studio playtest. A Studio test that did not run is `NOT TESTED`, never passed. After a major task, update the affected docs and
 `docs/CHANGELOG.md`, and keep `docs/PROJECT_STATUS.md` current.
 
 ---

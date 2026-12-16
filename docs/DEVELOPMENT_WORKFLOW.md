@@ -8,6 +8,8 @@
 | Sync to Studio | `rojo serve`, or double-click `start-sync.cmd` |
 | Build and check the place | `lune run scripts/build-place`, then open `build/place.rbxl` |
 | All checks: format, lint, build, types, tests | `lune run scripts/check` |
+| Everything that can be checked without Studio | `lune run scripts/health-check` |
+| Play the game in Studio automatically | `lune run scripts/studio-test`. See [DEVELOPER_TOOLKIT.md](DEVELOPER_TOOLKIT.md#studio-tests) |
 | Tests only | `lune run tests/run` |
 | Fix formatting | `stylua src tests scripts` |
 | Rebuild the garage | `lune run scripts/build-blockouts` |
@@ -45,6 +47,10 @@ The private repository is `jmendez0812/roblox-game-file`. Use it like this:
   criteria, tests and links to the relevant document and Figma frame.
 - Board columns: Backlog, Ready, In progress, Review, Done, Blocked.
 - A pull request names its issue and says what was tested in Studio.
+
+`docs/ci/game-checks.yml` runs the game's checks for every push and pull request, but it is not active.
+Claude Code's GitHub sign-in may not add workflows. To turn it on, the owner copies the file to
+`.github/workflows/game-checks.yml` on github.com. It has not run there yet, so check its first run.
 
 Until the issues exist, the [roadmap](DEVELOPMENT_ROADMAP.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) track work.
 
