@@ -29,6 +29,18 @@ function RemoteRegistry.bind(name: string, handler: Handler)
 	handlers[name] = handler
 end
 
+-- Gives each of these remotes a handler that refuses, unless it already has one. For optional
+-- features, whose remotes must still exist when the feature is off or could not start.
+function RemoteRegistry.refuseUnbound(names: { string })
+	for _, name in names do
+		if not handlers[name] then
+			RemoteRegistry.bind(name, function()
+				return { ok = false, error = "Disabled" }
+			end)
+		end
+	end
+end
+
 function RemoteRegistry.publish()
 	assert(not published, "RemoteRegistry.publish was called twice")
 

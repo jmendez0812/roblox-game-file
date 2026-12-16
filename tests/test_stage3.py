@@ -197,8 +197,8 @@ def test_roblox_yaw_matches_blender(plan):
 
 def test_luau_props_manifest_is_up_to_date(plan):
     import tools.export_roblox_layout as exp
-    assert exp.OUT_PROPS.read_text() == exp.generate_props(), "run: python tools/export_roblox_layout.py"
-    layout = exp.OUT.read_text()
+    assert exp.OUT_PROPS.read_text(encoding="utf-8") == exp.generate_props(), "run: python tools/export_roblox_layout.py"
+    layout = exp.OUT.read_text(encoding="utf-8")
     # the manifest is generated at the LATEST stage: every Stage 3 prop / zone is in it
     latest = build_plan(LATEST)
     assert layout.count('name = "PRP_') == len(latest.props)
@@ -210,4 +210,4 @@ def test_luau_props_manifest_is_up_to_date(plan):
 def test_stage3_svg_is_up_to_date():
     import tools.plan_svg as svg
     text = svg.generate(3)
-    assert "clearance" in text and (svg.ROOT / "docs/plans/stage3_plan.svg").read_text() == text
+    assert "clearance" in text and (svg.ROOT / "docs/plans/stage3_plan.svg").read_text(encoding="utf-8") == text

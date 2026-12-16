@@ -53,6 +53,10 @@ Modules under "Built" exist today. Everything else is the design to build toward
 | `client/Controllers/CustomizationController` | Customization session: preview, confirm, revert |
 | `client/UI/Elements`, `Hud` | Interface look, main button |
 | `client/UI/CustomizationPanel`, `TabBar`, `PaintPage`, `OptionPage` | Customization panel, its scrolling tab row and its pages |
+| `shared/Config/DevToolsConfig` | Switches and limits of the developer toolkit and bug reports |
+| `shared/DevTools` | Rules of the toolkit, without Roblox services, so Lune tests them |
+| `server/DevTools` | Permissions, developer commands, teleports, reports and their storage |
+| `client/DevTools` | The F4 panel, the F6 reporter, the overlay and the visualizers |
 
 `GameConfig` and `ThemeConfig` are validated but nothing plays from them until Phase 3.
 

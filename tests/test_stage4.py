@@ -276,21 +276,21 @@ def test_luau_manifests_up_to_date():
     import tools.export_roblox_layout as exp
     for path, text in ((exp.OUT, exp.generate()), (exp.OUT_DETAIL, exp.generate_detail()),
                        (exp.OUT_PROPS, exp.generate_props()), (exp.OUT_MESHMAP, exp.generate_meshmap())):
-        assert path.read_text() == text, f"{path.name} stale: run python tools/export_roblox_layout.py"
+        assert path.read_text(encoding="utf-8") == text, f"{path.name} stale: run python tools/export_roblox_layout.py"
 
 
 def test_luau_layout_has_stage4_tables(plan):
     import tools.export_roblox_layout as exp
-    layout = exp.OUT.read_text()
+    layout = exp.OUT.read_text(encoding="utf-8")
     for key in ("Layout.signs", "Layout.carSpawns", "Layout.carSpawnEnvelope", "Layout.lights"):
         assert key + " = " in layout
     assert layout.count("kind = \"hanging\"") == sum(s.kind == "hanging" for s in plan.signs)
-    assert "Props.collision = {" in exp.OUT_PROPS.read_text()
+    assert "Props.collision = {" in exp.OUT_PROPS.read_text(encoding="utf-8")
 
 
 def test_meshmap_covers_every_exported_mesh(plan):
     import tools.export_roblox_layout as exp
-    text = exp.OUT_MESHMAP.read_text()
+    text = exp.OUT_MESHMAP.read_text(encoding="utf-8")
     names = [b.name for b in plan.boxes if b.kind != "pivot"] + [w.name for w in plan.walls] \
         + [a.name for a in plan.assemblies]
     for n in names:
@@ -305,7 +305,7 @@ def test_stage4_svg_up_to_date():
     import tools.plan_svg as svg
     text = svg.generate(4)
     assert "ANC_CarSpawn_" in text and "hanging arrow boards" in text
-    assert (svg.ROOT / "docs/plans/stage4_plan.svg").read_text() == text
+    assert (svg.ROOT / "docs/plans/stage4_plan.svg").read_text(encoding="utf-8") == text
 
 
 def test_preview_text_never_exported():

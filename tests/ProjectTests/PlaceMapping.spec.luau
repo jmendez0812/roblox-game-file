@@ -37,11 +37,28 @@ return {
 				["ReplicatedStorage.Shared.Types"] = "ModuleScript",
 				["ReplicatedStorage.Shared.Config.VehicleConfig"] = "ModuleScript",
 				["ReplicatedStorage.Shared.Network.RemoteDefinitions"] = "ModuleScript",
+				["ServerScriptService.Server.DevTools.DevUserIds"] = "ModuleScript",
+				["StarterPlayer.StarterPlayerScripts.Client.DevTools.ToolkitController"] = "ModuleScript",
 				["ServerStorage.Assets"] = "Folder",
 			}
 			for path, className in expected do
 				TestKit.equal(find(path).ClassName, className, path)
 			end
+		end,
+	},
+	{
+		name = "the Studio tests are not part of the game",
+		run = function()
+			for _, service in { "ServerScriptService", "StarterPlayer", "ReplicatedStorage" } do
+				for _, descendant in find(service):GetDescendants() do
+					TestKit.isTrue(
+						not string.find(descendant.Name, "StudioTest", 1, true),
+						`{descendant:GetFullName()} is not a Studio test`
+					)
+				end
+			end
+			local workspace = find("Workspace")
+			TestKit.equal(workspace:GetAttribute("StudioTest"), nil, "the test request")
 		end,
 	},
 	{

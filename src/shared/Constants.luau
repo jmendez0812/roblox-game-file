@@ -8,7 +8,7 @@ return table.freeze({
 
 	-- Increase when a remote's name, arguments or result shape changes. The client
 	-- compares this against the server to detect mismatched code.
-	PROTOCOL_VERSION = 5,
+	PROTOCOL_VERSION = 6,
 
 	REMOTES_FOLDER_NAME = "Remotes",
 

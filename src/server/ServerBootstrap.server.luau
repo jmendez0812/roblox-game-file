@@ -56,6 +56,16 @@ TestTrackService.start()
 DrivingService.start()
 VehicleService.start()
 
+-- The game must start even if the developer tools cannot, so they are also loaded in here. Their
+-- remotes refuse every call until something handles them.
+local hasToolkit, toolkitProblem = pcall(function()
+	require("./DevTools/DevToolkit").start()
+end)
+if not hasToolkit then
+	warn(`[Server] The developer toolkit and feedback are off: {toolkitProblem}`)
+end
+RemoteRegistry.refuseUnbound({ "GetToolkitInfo", "DevCommand", "SubmitReport" })
+
 RemoteRegistry.publish()
 
 print(`[Server] Automotive Showdown {Constants.GAME_VERSION} ready`)

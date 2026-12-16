@@ -236,4 +236,4 @@ def test_stage2_svg_shows_lanes_and_mezzanine():
         if room not in ("Concourse", "TrackLink"):
             assert MATERIALS[mat]["plan"] in text, room      # lane paint drawn
     assert "RES_Mezzanine (deck +18)" in text and "Lanes" in text
-    assert (svg.ROOT / "docs/plans/stage2_plan.svg").read_text() == text, "run: python tools/plan_svg.py"
+    assert (svg.ROOT / "docs/plans/stage2_plan.svg").read_text(encoding="utf-8") == text, "run: python tools/plan_svg.py"

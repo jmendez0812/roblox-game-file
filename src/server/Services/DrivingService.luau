@@ -19,6 +19,8 @@ local Constants = require(Shared.Constants)
 local DriveRules = require(Shared.Driving.DriveRules)
 local DrivingConfig = require(Shared.Config.DrivingConfig)
 local HandlingConfig = require(Shared.Config.HandlingConfig)
+local ModelContract = require(Shared.Vehicles.ModelContract)
+local TuningRules = require(Shared.DevTools.TuningRules)
 local Types = require(Shared.Types)
 local VehicleSimulator = require(Shared.Driving.VehicleSimulator)
 local Chassis = require("../Vehicles/Chassis")
@@ -230,27 +232,62 @@ local function fits(car: Car, pivot: CFrame): boolean
 	return isClear(car, pivot * CFrame.new(0, (low + high) / 2, 0), box)
 end
 
--- The nearest free place to where the car is, standing on the road and facing the same way.
-local function findPlaceNearby(car: Car): CFrame?
+type Span = { low: number, high: number }
+
+-- How far a car at `pivot` must be lifted for its wheels to stand on what is under them, which can be
+-- a lift with a gap under the car's middle. Returns nil where it would lean or hang: with a wheel on
+-- the edge of a lift, or with only its middle on something.
+local function riseUnderWheels(car: Car, pivot: CFrame): number?
 	local root = car.chassis.root
-	if not isInWorld(root.Position) then
+	local rootAt = car.model:GetPivot():ToObjectSpace(root.CFrame)
+	local reach = DrivingConfig.driveOnHeight
+	local front: Span = { low = math.huge, high = -math.huge }
+	local rear: Span = { low = math.huge, high = -math.huge }
+	for _, name in ModelContract.attachmentsFor("Wheels") do
+		local wheel = rootAt * (root:FindFirstChild(name) :: Attachment).Position
+		local axle: Span = if wheel.Z < 0 then front else rear
+		for aside = -1, 1 do
+			local x = wheel.X + aside * DrivingConfig.resetWheelMargin
+			local top = pivot * Vector3.new(x, reach, wheel.Z)
+			local hit = castAtWorld(top, -pivot.UpVector * reach * 2)
+			local height = if hit and hit.Normal.Y > 0.7 then reach - hit.Distance else -reach
+			axle.low = math.min(axle.low, height)
+			axle.high = math.max(axle.high, height)
+		end
+	end
+	local limit = DrivingConfig.resetMaxLean
+	local rise = math.max(front.high, rear.high)
+	if front.high - front.low > limit or rear.high - rear.low > limit or rise < -limit then
+		return nil
+	end
+	return math.max(rise, 0)
+end
+
+-- The nearest free place to `target`, standing on the ground and facing the same way.
+local function findPlace(
+	car: Car,
+	target: CFrame,
+	offsets: { { right: number, forward: number } }
+): CFrame?
+	if not isInWorld(target.Position) then
 		return nil
 	end
 	local firstResetPoint = resetPoints[1]
 	if not firstResetPoint then
 		return nil
 	end
-	local heading = flatten(root.CFrame.LookVector, firstResetPoint.LookVector)
-	local flat = CFrame.lookAlong(root.Position, heading)
-	for _, offset in DrivingConfig.resetOffsets do
+	local heading = flatten(target.LookVector, firstResetPoint.LookVector)
+	local flat = CFrame.lookAlong(target.Position, heading)
+	for _, offset in offsets do
 		local spot = flat * Vector3.new(offset.right, 3, -offset.forward)
 		local ground = groundBelow(spot, DrivingConfig.resetReach)
 		if ground and ground.Normal.Y > 0.7 then
 			-- Laid along a slope, or the nose would start inside it.
 			local along = heading - ground.Normal * heading:Dot(ground.Normal)
 			local pivot = CFrame.lookAlong(ground.Position, along, ground.Normal)
-			if fits(car, pivot) then
-				return pivot
+			local rise = riseUnderWheels(car, pivot)
+			if rise and fits(car, pivot + ground.Normal * rise) then
+				return pivot + ground.Normal * rise
 			end
 		end
 	end
@@ -259,7 +296,9 @@ end
 
 -- Puts the car upright and at rest, close to where it is or in the track's recovery area.
 local function placeUpright(car: Car, forceStart: boolean): boolean
-	local place = if forceStart then nil else findPlaceNearby(car)
+	local place = if forceStart
+		then nil
+		else findPlace(car, car.chassis.root.CFrame, DrivingConfig.resetOffsets)
 	if not place then
 		for _, point in resetPoints do
 			if fits(car, point) then
@@ -304,7 +343,9 @@ local function enter(player: Player, car: Car)
 	if not character or not humanoid or not characterRoot then
 		return
 	end
-	if humanoid.Health <= 0 or humanoid.SeatPart then
+	-- SeatPart can still name a seat the player was put out of, so ask the seat who is in it.
+	local seatPart = humanoid.SeatPart :: any
+	if humanoid.Health <= 0 or (seatPart and seatPart.Occupant == humanoid) then
 		return
 	end
 	local root = car.chassis.root
@@ -462,6 +503,33 @@ function DrivingService.leave(player: Player): Types.RemoteResult<Types.ExitSpot
 	}
 end
 
+-- Holds a car that was just moved until its driver's client has seen the new place, then gives it
+-- back. `velocity` sets it rolling again.
+local function returnToDriver(player: Player, car: Car, velocity: Vector3?)
+	-- Scale the replication hold to the driver's round-trip latency so its client does not resume
+	-- physics from a stale pre-reset transform. The configured cap prevents a delayed client from
+	-- keeping its own car locked for an unbounded time.
+	local holdSeconds = DriveRules.resetHoldSeconds(
+		player:GetNetworkPing(),
+		DrivingConfig.resetHoldBaseSeconds,
+		DrivingConfig.resetHoldPingMultiplier,
+		DrivingConfig.resetHoldMaxSeconds
+	)
+	task.wait(holdSeconds)
+	car.isBusy = false
+	if cars[player] == car and car.driver then
+		if car.chassis.seat.Occupant == car.driver then
+			if velocity then
+				car.chassis.root.Anchored = false
+				car.chassis.root.AssemblyLinearVelocity = velocity
+			end
+			giveControl(player, car)
+		else
+			release(car)
+		end
+	end
+end
+
 -- Puts the caller's own car upright and at rest, then gives it back.
 function DrivingService.reset(player: Player, forceStart: boolean?): Types.RemoteResult<boolean>
 	local car = cars[player]
@@ -476,25 +544,63 @@ function DrivingService.reset(player: Player, forceStart: boolean?): Types.Remot
 		car.isBusy = false
 		return { ok = false, error = "NoResetSpace" }
 	end
-	-- Scale the replication hold to the driver's round-trip latency so its client does not resume
-	-- physics from a stale pre-reset transform. The configured cap prevents a delayed client from
-	-- keeping its own car locked for an unbounded time.
-	local holdSeconds = DriveRules.resetHoldSeconds(
-		player:GetNetworkPing(),
-		DrivingConfig.resetHoldBaseSeconds,
-		DrivingConfig.resetHoldPingMultiplier,
-		DrivingConfig.resetHoldMaxSeconds
-	)
-	task.wait(holdSeconds)
-	car.isBusy = false
-	if cars[player] == car and car.driver then
-		if car.chassis.seat.Occupant == car.driver then
-			giveControl(player, car)
-		else
-			release(car)
-		end
+	returnToDriver(player, car, nil)
+	return { ok = true, value = true }
+end
+
+-- Moves the player's car to the nearest free place to `target`, whether or not they are driving it.
+-- Only developer tools may call this: it skips the checks on how far a car can travel.
+function DrivingService.moveTo(
+	player: Player,
+	target: CFrame,
+	offsets: { { right: number, forward: number } },
+	keepsSpeed: boolean?
+): Types.RemoteResult<boolean>
+	local car = cars[player]
+	if not car then
+		return { ok = false, error = "NoVehicle" }
+	end
+	if car.isBusy then
+		return { ok = false, error = "VehicleInUse" }
+	end
+	local place = findPlace(car, target, offsets)
+	if not place then
+		return { ok = false, error = "NoRoom" }
+	end
+	local speed = car.chassis.root.AssemblyLinearVelocity.Magnitude
+	car.isBusy = true
+	anchor(car)
+	car.model:PivotTo(place)
+	car.model:SetAttribute(Constants.IN_BAY_ATTRIBUTE, nil)
+	if car.driver then
+		returnToDriver(player, car, if keepsSpeed then place.LookVector * speed else nil)
+	else
+		car.isBusy = false
 	end
 	return { ok = true, value = true }
+end
+
+-- Seats the player in their own car, under the same checks as its prompt.
+function DrivingService.enter(player: Player): boolean
+	local car = cars[player]
+	if car then
+		enter(player, car)
+	end
+	return car ~= nil and car.driver ~= nil
+end
+
+-- Reads the car's temporary tuning again, after the developer tools changed its attributes. The
+-- speed check uses it too, so a car that was made faster is not taken for a cheat.
+function DrivingService.refreshTuning(player: Player)
+	local car = cars[player]
+	local normal = car and HandlingConfig[car.definition.id]
+	if car and normal then
+		local model = car.model
+		local values = TuningRules.read(function(name)
+			return model:GetAttribute(name)
+		end)
+		car.handling = TuningRules.apply(normal, values)
+	end
 end
 
 function DrivingService.isDriven(player: Player): boolean
