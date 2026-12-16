@@ -15,9 +15,9 @@ export type Chassis = {
 	headlight: SpotLight,
 }
 
--- The weight is a flat slab, about where a real car carries it. Its shape sets how readily the
--- car turns, and its position sets the center of mass.
-local BALLAST_SIZE = Vector3.new(5, 1, 12)
+-- The weight is one hidden block. Its shape sets how readily the car turns and rolls, and its
+-- position sets the center of mass.
+local BALLAST_LENGTH = 12
 local MIN_DENSITY = 0.01
 -- Low, so a scrape slides along a wall instead of spinning the car.
 local BODY_FRICTION = 0.15
@@ -57,8 +57,10 @@ function Chassis.build(
 
 	local ballast = Instance.new("Part")
 	ballast.Name = "Ballast"
-	ballast.Size = BALLAST_SIZE
-	local volume = BALLAST_SIZE.X * BALLAST_SIZE.Y * BALLAST_SIZE.Z
+	-- As wide and tall as the body. In a thinner one the car has so little resistance to rolling that
+	-- its springs overcorrect every frame, and it trembles from side to side while standing.
+	ballast.Size = Vector3.new(root.Size.X, root.Size.Y, BALLAST_LENGTH)
+	local volume = ballast.Size.X * ballast.Size.Y * ballast.Size.Z
 	ballast.CustomPhysicalProperties = PhysicalProperties.new(handling.mass / volume, 0, 0)
 	-- The nose points toward -Z.
 	local balance = definition.dimensions.wheelbase * (0.5 - handling.frontWeight)
