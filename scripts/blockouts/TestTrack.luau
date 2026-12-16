@@ -429,6 +429,36 @@ local function addRecovery(track: any, markings: any, signs: any)
 	addSign(signs, "RECOVERY AREA", RECOVERY.x[2] - 12, -14, -1, RED)
 end
 
+-- Invisible, named spots for the developer panel and the Studio tests, so neither repeats the track's
+-- coordinates. Each sits on the ground and faces the way to drive.
+local function addLocations(track: any)
+	local locations = Kit.folder("Locations", track)
+	local function add(id: string, label: string, at: { number }, toward: { number }, y: number?)
+		local point = Kit.block(id, { 0, 1 }, { 0, 1 }, { 0, 1 }, DARK)
+		point.Transparency = 1
+		local from = Vector3.new(at[1], y or 0, at[2])
+		point.CFrame = CFrame.lookAt(from, from + Vector3.new(toward[1], 0, toward[2]))
+		point:SetAttribute("Label", label)
+		point:SetAttribute("Order", #locations:GetChildren() + 1)
+		decor(locations, point)
+	end
+	local east, west = { 1, 0 }, { -1, 0 }
+	add("StartFinish", "Start / Finish", { START_X + 10, 0 }, east)
+	add("BrakingZone", "Braking zone", { FAR_X - 300, 0 }, east)
+	add("FarTurnEntry", "Far turn, entry", { FAR_X, 0 }, east)
+	add("FarTurnMiddle", "Far turn, middle", turnPoint(FAR_X, 1, TURN_RADIUS, 0.5), { 0, 1 })
+	add("Hills", "Hills, approach", { 930, RETURN_Z }, west)
+	add("HillCrest", "Hills, on the crest", { 840, RETURN_Z }, west, 6)
+	add("Bumps", "Bumps, approach", { 540, RETURN_Z }, west)
+	add("NearTurnMiddle", "Near turn, middle", turnPoint(NEAR_X, -1, TURN_RADIUS, 0.5), { 0, -1 })
+	add("Ramp", "Ramp, approach", { 540, 145 }, east)
+	add("Slalom", "Slalom, start", { 315, 75 }, east)
+	add("TightTurns", "Tight turns, start", { TIGHT.x[1] - 38, TIGHT.lanes[1] }, east)
+	add("Hairpin", "Tight turns, hairpin", { TIGHT.x[2], TIGHT.lanes[1] }, east)
+	add("BarrierEdge", "Beside the outer wall", { 500, -ROAD_HALF_WIDTH }, east)
+	add("Recovery", "Recovery area", { RECOVERY.x[2], RECOVERY.z[3] }, east)
+end
+
 local function addCone(parent: any, index: number, x: number, z: number)
 	local cone: any = Instance.new("Model")
 	cone.Name = string.format("Cone%02d", index)
@@ -527,6 +557,7 @@ local function build(): any
 	addSign(signs, "SLALOM", 315, 60, 1, DARK)
 	addTightTurns(markings, signs)
 	addRecovery(track, markings, signs)
+	addLocations(track)
 
 	-- Where the lobby's gate joins the track: see GarageLobby. Its front is the way out of the garage.
 	local link = Kit.block("GarageLink", { 0, 4 }, { 0, 1 }, { 0, 1 }, ACCENT)
