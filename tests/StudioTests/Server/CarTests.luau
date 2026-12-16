@@ -279,11 +279,33 @@ return function()
 		add("recovery", `{id} recovers inside the garage`, function(player, test)
 			Harness.bringOut(player, test, id, true)
 			local east = toDirection({ 1, 0, 0 })
+			-- A low car on its side soon falls back on its wheels, so those are reset at once.
 			for _, case in
 				{
-					{ label = "on its roof in the aisle", at = { 0, 0, -50 }, roll = 1 },
-					{ label = "on its side on a lift", at = { -47, 1.31, 0 }, roll = 0.5 },
-					{ label = "on its side against a wall", at = { 60, 0, 86 }, roll = 0.5 },
+					{
+						label = "on its roof in the aisle",
+						at = { 0, 0, -50 },
+						roll = 1,
+						seconds = 1.5,
+					},
+					{
+						label = "on its roof on a lift",
+						at = { -47, 1.31, 0 },
+						roll = 1,
+						seconds = 1.5,
+					},
+					{
+						label = "on its side on a lift",
+						at = { -47, 1.31, 0 },
+						roll = 0.5,
+						seconds = 0.3,
+					},
+					{
+						label = "on its side against a wall",
+						at = { 60, 0, 86 },
+						roll = 0.5,
+						seconds = 0.3,
+					},
 				} :: { any }
 			do
 				Harness.client(player, test, 40, "garage.recover", {
@@ -291,6 +313,7 @@ return function()
 					at = toWorld(case.at),
 					heading = east,
 					roll = case.roll,
+					seconds = case.seconds,
 				})
 				task.wait(1)
 			end

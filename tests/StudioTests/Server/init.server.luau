@@ -18,6 +18,7 @@ local Harness = require("@self/Harness")
 
 local SUITES = { "CarTests", "GarageTests", "ToolkitTests", "MultiplayerTests", "SwitchTests" }
 local JOIN_SECONDS = 60
+local PLAN_PART = 12
 local ALIVE_SECONDS = 15
 -- Studio cuts lines of about 1000 characters, and a cut line cannot be read back.
 local DETAIL_LENGTH = 600
@@ -43,7 +44,10 @@ local ids: { string } = {}
 for _, test in chosen do
 	table.insert(ids, test.id)
 end
-say({ kind = "plan", tests = ids })
+-- In parts, because Studio cuts long lines.
+for first = 1, #ids, PLAN_PART do
+	say({ kind = "plan", tests = table.move(ids, first, first + PLAN_PART - 1, 1, {}) })
+end
 -- So the script can tell a long test from a Studio that hangs.
 task.spawn(function()
 	while task.wait(ALIVE_SECONDS) do

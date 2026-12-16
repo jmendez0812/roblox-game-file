@@ -122,7 +122,7 @@ function GarageDriving.recover(test: any, options: any)
 	Car.model:PivotTo(frame * CFrame.Angles(0, 0, math.pi * options.roll))
 	Car.root.AssemblyLinearVelocity = Vector3.zero
 	Car.root.AssemblyAngularVelocity = Vector3.zero
-	Car.watch(1.5)
+	Car.watch(options.seconds)
 	local before = Car.tilt()
 	test.check(before > 30, `{options.label}: it lies at {f(before)} degrees`)
 	local result = Car.reset()
