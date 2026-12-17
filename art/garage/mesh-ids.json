@@ -1,0 +1,106 @@
+{
+  "BumperSport": {
+    "id": "rbxassetid://100838269904951",
+    "shape": "3f4c07ddbfb0"
+  },
+  "BumperStand": {
+    "id": "rbxassetid://118740444330654",
+    "shape": "94c23feb270a"
+  },
+  "BumperStreet": {
+    "id": "rbxassetid://76909382081383",
+    "shape": "469934ab9729"
+  },
+  "Diffuser": {
+    "id": "rbxassetid://139622966680846",
+    "shape": "ad2036b1dc01"
+  },
+  "Duct": {
+    "id": "rbxassetid://76637769120764",
+    "shape": "0cf324934ccd"
+  },
+  "FenderBoard": {
+    "id": "rbxassetid://107415062776980",
+    "shape": "7ce45676693e"
+  },
+  "FenderBoardGlow": {
+    "id": "rbxassetid://94224439512586",
+    "shape": "92cb121c554d"
+  },
+  "FenderFront": {
+    "id": "rbxassetid://92998600730435",
+    "shape": "fec17789e908"
+  },
+  "FenderRear": {
+    "id": "rbxassetid://129096861522196",
+    "shape": "cafee3139211"
+  },
+  "HexLight": {
+    "id": "rbxassetid://114684791177982",
+    "shape": "d26f213a31f8"
+  },
+  "HexLightGlow": {
+    "id": "rbxassetid://89751679169308",
+    "shape": "50f5c3f4d9b7"
+  },
+  "HoodScoop": {
+    "id": "rbxassetid://92773854888698",
+    "shape": "fe9aa4d03a29"
+  },
+  "HoodVented": {
+    "id": "rbxassetid://135566752377155",
+    "shape": "6bde2fe73136"
+  },
+  "Rack": {
+    "id": "rbxassetid://115252112732448",
+    "shape": "4933dd52ad47"
+  },
+  "RackGlow": {
+    "id": "rbxassetid://103413325058070",
+    "shape": "9e5e0e3870ae"
+  },
+  "Splitter": {
+    "id": "rbxassetid://105097556630035",
+    "shape": "aad7503cf975"
+  },
+  "TapeCorner": {
+    "id": "rbxassetid://114827906252720",
+    "shape": "c0fd837017cb"
+  },
+  "TapeLong": {
+    "id": "rbxassetid://112009308187792",
+    "shape": "e11ee5253b1d"
+  },
+  "TapeShort": {
+    "id": "rbxassetid://105457046962972",
+    "shape": "6bb88c60ce2e"
+  },
+  "ToolCabinet": {
+    "id": "rbxassetid://97440507852378",
+    "shape": "cfb6ddd447d2"
+  },
+  "ToolCart": {
+    "id": "rbxassetid://84447611181599",
+    "shape": "86dbe20e5dee"
+  },
+  "Truss": {
+    "id": "rbxassetid://77884332164569",
+    "shape": "8494f0b44d96"
+  },
+  "WingGT": {
+    "id": "rbxassetid://102727426358989",
+    "shape": "163815d22ec2"
+  },
+  "WingTwin": {
+    "id": "rbxassetid://113115462215023",
+    "shape": "3e713b3e26ce"
+  },
+  "Workbench": {
+    "id": "rbxassetid://81170058472850",
+    "shape": "7ccd6c3472fb"
+  },
+  "WorkbenchGlow": {
+    "id": "rbxassetid://114259699018067",
+    "shape": "720ff071e4cf"
+  }
+}
