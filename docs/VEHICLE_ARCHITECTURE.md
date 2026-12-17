@@ -236,8 +236,10 @@ Each step uploads to the owner's Roblox account, so ask first.
    [Making models](#making-models), save the place, then run
    `lune run scripts/read-mesh-ids <place> art/export/cars_manifest.json`. With that manifest it adds
    the new ids and keeps every id already in `art/mesh-ids.json`.
-2. Upload the PNGs named in `art/texture-ids.json` (Asset Manager, or the Open Cloud Assets API with a
-   key that has `asset:write`) and record each id there. Without ids the cars still build, with plain
+2. Upload the PNGs named in `art/texture-ids.json`: `python tools/upload_textures.py --user-id <id>`
+   with an Open Cloud key (`asset:read`, `asset:write`) in `ROBLOX_OPEN_CLOUD_KEY`, or saved as a
+   network secret for `apis.roblox.com` in a cloud session. It records each id as it goes. Upload from
+   the same build as the imported meshes, or the maps will not line up. Without ids the cars still build, with plain
    materials, and `build-models` lists them.
 3. `lune run scripts/build-models art/export/cars_manifest.json`.
 4. Move the entries from `CyberCars.luau` into `VehicleConfig`, `PartConfig` and `HandlingConfig`, and
