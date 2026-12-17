@@ -94,3 +94,19 @@ Against [the reference](../../reference/04_aero_bay_interior.jpg):
 
 Different from the plan: there is no separate `selftest`, `export` or `report` command. Tests do the first job, and
 `build` does the other two. Sign frames and cable trays were not remade.
+
+## In Studio (step 8, partly)
+
+Tested on 2026-12-17 in a playtest of `build/place.rbxl`, built from this branch:
+
+- 18 props show their models: 13 racks, 2 fender walls, 2 bumper stands and the bench, plus 47 other models. Each
+  sits within 0.11 studs of its prop's center. Screenshots: [bay](../../previews/benchmark/aero_studio_bay.jpg),
+  [bench](../../previews/benchmark/aero_studio_bench.jpg).
+- All 168 meshes and 143 surface appearances loaded, with no asset errors from their ids.
+- `GarageSetup` changed none of the new models at run time. The fender walls and bumper stands still block, the
+  racks' and bench's collision shapes are unchanged, and the 18 prompts are where they were.
+- The wing's 12 light bars became 8 lights under the hexagons, with the same total brightness.
+
+**NOT TESTED:** frame rate and draw calls before and after, a phone, walking each doorway, the garage drive test
+(`lune run scripts/studio-test garage`), and the lighting comparison screenshots. The floor, wall and roof textures
+are not in the game.

@@ -1,8 +1,8 @@
 # Garage visual upgrade: audit, architecture and Aero benchmark
 
-Status: **approved on 2026-12-16. Review 1 passed on 2026-12-17. Step 6 is
-prepared and waits for the owner's [uploads](../../BLENDER_WORKFLOW.md#uploading-to-roblox).** Nothing in
-the game has changed. Written against commit `e2a0066`. The audit and "not verified" list describe that day;
+Status: **approved on 2026-12-16. Review 1 passed on 2026-12-17. Steps 6 and 7 are done: the wing's
+models are uploaded and [in the lobby](../../BLENDER_WORKFLOW.md#putting-them-in-the-game), except the floor, wall
+and roof textures. Step 8 is partly done; Review 2 waits for the owner.** Written against commit `e2a0066`. The audit and "not verified" list describe that day;
 results are in the [build plan](../plans/2026-12-16-aero-benchmark-review-1.md#results).
 
 ## Goal

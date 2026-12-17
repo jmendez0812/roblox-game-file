@@ -134,3 +134,20 @@ def test_every_map_to_upload_belongs_to_a_set():
     ids = json.loads((ROOT / "art" / "garage" / "texture-ids.json").read_text("utf-8"))
     assert {name.rsplit("_", 1)[0] for name in ids} == set(recipes.RECIPES)
     assert {name.rsplit("_", 1)[1] for name in ids} <= set(checks.MAPS)
+
+
+def test_placements_for_the_game_are_up_to_date():
+    saved = json.loads((ROOT / "art" / "garage" / "placements.json").read_text("utf-8"))
+    assert saved == json.loads(json.dumps(aero_bay.placements(REPORT))), \
+        "run `py tools/asset_pipeline/garage_pipeline.py place`"
+
+
+def test_every_placed_model_is_measured_and_lit_once_per_hexagon():
+    placed = aero_bay.placements(REPORT)
+    names = {p["asset"] for places in placed["props"].values() for p in places}
+    names |= {p["asset"] for p in placed["scenery"]}
+    assert names <= set(REPORT)
+    hexes = [p for p in placed["scenery"] if p["asset"] == "HexLight"]
+    assert len(placed["lights"]) == len(hexes) <= 12
+    for light, hexagon in zip(placed["lights"], hexes):
+        assert light[:2] == hexagon["at"][:2] and light[2] < hexagon["at"][2]

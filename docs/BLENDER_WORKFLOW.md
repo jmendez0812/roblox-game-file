@@ -4,8 +4,8 @@ Detailed garage models are Blender Python scripts in `art/garage`. There are no 
 running the scripts makes the same models again. The plan is the
 [garage visual upgrade](superpowers/specs/2026-12-16-garage-visual-upgrade-design.md).
 
-**State:** the Aero wing's renders were approved on 2026-12-17 and its files are ready to upload. Nothing is uploaded
-or in the game yet.
+**State:** the Aero wing's 26 models and 25 texture maps are uploaded, and the game's lobby uses them. Review 2,
+in Studio, decides whether other rooms follow.
 
 ## Who decides what
 
@@ -84,3 +84,24 @@ skipped. To replace one, empty its id first.
 
 Each import uploads every mesh in the file again, so import once. `mesh-ids.json` also records the `shape` of each
 uploaded mesh. If it differs from the one in `assets.json`, the model changed after it was uploaded.
+
+## Putting them in the game
+
+`lune run scripts/build-blockouts` bakes the lobby, `world/GarageLobby.rbxm`, and
+`scripts/blockouts/GarageSkins.luau` gives props their models there. It reads `art/garage/placements.json`,
+which `garage_pipeline.py place` writes from `aero_bay.py`, the same data the renders use.
+
+- A prop keeps its place, prompts and collision. Its visible Parts go. Where they also collide, as on the fender
+  wall and the bumper stand, they stay as invisible blockers in a `SkinHitbox` model, which the garage setup does
+  not touch at run time.
+- A prop keeps its Parts while any of its models or maps has no id, or its `shape` in `mesh-ids.json` differs
+  from `assets.json`: the model changed after it was uploaded. The build lists such props.
+- The hexagon lights replace the wing's light bars. The lobby marks this with its `ReplacedFixtures` attribute
+  and a `SkinLights` folder, and `GarageLighting` puts the wing's light under the hexagons, as bright in total.
+- `lune run scripts/build-blockouts --no-skins` builds the old look.
+
+After changing `aero_bay.py`, run `garage_pipeline.py place`, then `build-blockouts`. `pytest` fails while
+`placements.json` is out of date.
+
+Not done yet: the floor, wall and roof textures. `GarageSetup` sets each part's color again at run time, and a
+`MaterialVariant`'s texture is multiplied by that color, so they need a change there first.

@@ -133,6 +133,42 @@ local sl = fx:GetChildren()[1]:FindFirstChild("SurfaceLight")
 check(sl.Face == "Enum.NormalId.Bottom" and sl.Range <= 60 and sl.Shadows == false, "SurfaceLight setup")
 print("PASS lighting (" .. #Layout.lights .. " fixtures)")
 
+-- A lobby with detailed models replaces the Aero light bars with emitters under its hexagon lights.
+local replacedCount = 0
+for _, l in Layout.lights do
+	if string.sub(l.assembly, 1, 8) == "LGT_Aero" then
+		replacedCount += 1
+	end
+end
+model:SetAttribute("ReplacedFixtures", "LGT_Aero")
+local skinLights = Instance.new("Folder")
+skinLights.Name = "SkinLights"
+for i = 1, 4 do
+	local e = Instance.new("Part")
+	e.Name = "SkinLight_0" .. i
+	e.Size = Vector3.new(6, 0.05, 6)
+	e.CFrame = model:GetPivot() * CFrame.new(100, 23, -10 * i)
+	e.Parent = skinLights
+end
+skinLights.Parent = model
+Lighting.addFixtures(model)
+fx = model:FindFirstChild("FixtureLights")
+check(replacedCount > 0, "the layout has Aero lights")
+check(#fx:GetChildren() == #Layout.lights - replacedCount + 4, "Aero bars replaced by the new emitters")
+local scaled = 0
+for _, e in fx:GetChildren() do
+	check(string.sub(e:GetAttribute("Fixture"), 1, 8) ~= "LGT_Aero", "no old Aero light")
+	if string.sub(e.Name, 1, 6) == "Light_" and string.sub(e:GetAttribute("Fixture"), 1, 9) == "SkinLight" then
+		scaled += 1
+		check(e:FindFirstChild("SurfaceLight").Brightness > sl.Brightness, "new lights give the same total")
+	end
+end
+check(scaled == 4, "four new emitters")
+skinLights:Destroy()
+model:SetAttribute("ReplacedFixtures", nil)
+Lighting.addFixtures(model)
+print("PASS lighting with replaced fixtures")
+
 -------------------------------------------------------------------- vehicles
 local V = require(G.GarageVehicles)
 local pads = V.pads(model)

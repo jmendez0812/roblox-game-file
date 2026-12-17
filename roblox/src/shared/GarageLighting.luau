@@ -168,8 +168,50 @@ function GarageLighting.addFixtures(garage: Model, options: Options?): Folder
 	local folder = Instance.new("Folder")
 	folder.Name = "FixtureLights"
 	local origin = garage:GetPivot()
-	for i, l in (Layout :: any).lights or {} do
-		local pos = Vector3.new(l.position[1], l.position[2], l.position[3])
+	-- A lobby built with detailed models replaces some fixtures (ReplacedFixtures: name prefixes,
+	-- separated by commas), and has a SkinLights folder of emitters for the new ones.
+	local replaced: { string } = {}
+	for prefix in string.gmatch(tostring(garage:GetAttribute("ReplacedFixtures") or ""), "[^,]+") do
+		table.insert(replaced, prefix)
+	end
+	local function isReplaced(assembly: string): boolean
+		for _, prefix in replaced do
+			if string.sub(assembly, 1, #prefix) == prefix then
+				return true
+			end
+		end
+		return false
+	end
+	local points: { { position: Vector3, size: Vector3, assembly: string, scale: number } } = {}
+	local skipped = 0
+	for _, l in (Layout :: any).lights or {} do
+		if isReplaced(l.assembly) then
+			skipped += 1
+			continue
+		end
+		table.insert(points, {
+			position = Vector3.new(l.position[1], l.position[2], l.position[3]),
+			size = Vector3.new(l.size[1], l.size[2], l.size[3]),
+			assembly = l.assembly,
+			scale = 1,
+		})
+	end
+	local skinLights = garage:FindFirstChild("SkinLights")
+	local emitters = if skinLights then skinLights:GetChildren() else {}
+	for _, e in emitters do
+		if e:IsA("BasePart") then
+			table.insert(points, {
+				-- In the lobby's own space, like the layout's lights.
+				position = origin:PointToObjectSpace((e :: BasePart).Position + Vector3.new(0, 0.05, 0)),
+				size = (e :: BasePart).Size,
+				assembly = e.Name,
+				-- The new fixtures give as much light in total as the ones they replace.
+				scale = math.clamp(skipped / math.max(#emitters, 1), 1, 3),
+			})
+		end
+	end
+	for i, l in points do
+		local pos = l.position
 		local e = Instance.new("Part")
 		e.Name = string.format("Light_%03d", i)
 		e.Anchored = true
@@ -179,14 +221,14 @@ function GarageLighting.addFixtures(garage: Model, options: Options?): Folder
 		e.CastShadow = false
 		e.Transparency = 1
 		-- a thin plate just under the diffuser; its Bottom face emits downward
-		e.Size = Vector3.new(math.max(l.size[1], 0.5), 0.05, math.max(l.size[3], 0.5))
+		e.Size = Vector3.new(math.max(l.size.X, 0.5), 0.05, math.max(l.size.Z, 0.5))
 		e.CFrame = origin * CFrame.new(pos - Vector3.new(0, 0.05, 0))
 		e:SetAttribute("Fixture", l.assembly)
 		local s = Instance.new("SurfaceLight")
 		s.Face = Enum.NormalId.Bottom
 		s.Angle = 120
 		s.Range = math.clamp(pos.Y + 8, 16, 60) -- reach the floor (lobby fixtures hang ~33 up)
-		s.Brightness = opts.brightness or p.fixture
+		s.Brightness = (opts.brightness or p.fixture) * l.scale
 		s.Color = opts.color or Color3.fromRGB(255, 248, 238)
 		s.Shadows = opts.shadows == true
 		s.Parent = e

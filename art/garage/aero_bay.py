@@ -115,3 +115,34 @@ def box_of(place, bounds):
                for z in (low[2], high[2])]
     return ([min(c[i] for c in corners) for i in range(3)],
             [max(c[i] for c in corners) for i in range(3)])
+
+
+def _entry(place, report):
+    entry = {"asset": place.asset, "at": [round(c, 4) for c in settled(place, (
+        report[place.asset]["low"], report[place.asset]["high"])).at]}
+    for key, default in (("yaw", 0.0), ("tilt", 0.0), ("scale", 1.0)):
+        if getattr(place, key) != default:
+            entry[key] = getattr(place, key)
+    if place.tint != PLAIN:
+        # SurfaceAppearance.Color multiplies the color map as it is stored, in sRGB, while Blender
+        # multiplies linear light, so the tint is converted.
+        entry["tint"] = [round(c ** (1 / 2.2), 4) for c in place.tint]
+    return entry
+
+
+def placements(report):
+    """What the game's lobby build needs, in Blender's axes (up is the third number).
+
+    props: for a prop of the Aero wing, models in the prop's own space. scenery: in the garage's.
+    lights: centers of the light emitters that replace the wing's old ones, under each hexagon.
+    """
+    hexes = [p for p in scenery() if p.asset == "HexLight"]
+    low = report["HexLight"]["low"]
+    return {
+        "room": ROOM,
+        "replaced": list(REPLACED_ASSEMBLIES),
+        "props": {name: [_entry(p, report) for p in places] for name, places in SKINS.items()},
+        "scenery": [_entry(p, report) for p in scenery()],
+        "lights": [[p.at[0], p.at[1], round(p.at[2] + low[2] - 0.2, 4)] for p in hexes],
+        "lightSize": round(2 * (report["HexLight"]["high"][0] - 0.4), 4),
+    }

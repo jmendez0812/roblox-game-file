@@ -1,21 +1,27 @@
 --[[
 	Regenerates the models that are built from code, described in scripts/blockouts.
 
-	Usage: lune run scripts/build-blockouts [--replace-mesh]
+	Usage: lune run scripts/build-blockouts [--replace-mesh] [--no-skins]
 	This overwrites the files listed below. Cars and parts come from Blender instead: see
 	scripts/build-models.luau.
 
 	A lobby saved from Studio with its Blender meshes is left alone, unless --replace-mesh is given.
+	--no-skins builds the lobby without the detailed models from art/garage: the old look.
 ]]
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 
+local buildLobby = require("./blockouts/GarageLobby")
+local skins = table.find(process.args, "--no-skins") == nil
+
 local outputs = {
 	-- The studio the drive tests use. The game itself uses the lobby.
 	["world/Garage.rbxm"] = require("./blockouts/Garage"),
-	["world/GarageLobby.rbxm"] = require("./blockouts/GarageLobby"),
+	["world/GarageLobby.rbxm"] = function()
+		return buildLobby({ skins = skins })
+	end,
 	["world/TestTrack.rbxm"] = require("./blockouts/TestTrack"),
 }
 

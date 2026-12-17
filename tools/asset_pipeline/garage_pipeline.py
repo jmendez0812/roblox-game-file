@@ -6,6 +6,7 @@
   py tools/asset_pipeline/garage_pipeline.py preview [view ...]     renders of the Aero wing
   py tools/asset_pipeline/garage_pipeline.py all                    the four above
   py tools/asset_pipeline/garage_pipeline.py prepare                checks and lists what to upload
+  py tools/asset_pipeline/garage_pipeline.py place                  writes where the game puts them
 
 Needs Blender, Substance 3D Painter for `texture`, and Pillow. Guide: docs/SUBSTANCE_WORKFLOW.md.
 """
@@ -31,6 +32,7 @@ PREVIEW_BYTES = 200_000
 TEXTURES = OUT / "textures"
 MADE_FOR = TEXTURES / "made_for.json"  # {set: fingerprint of the meshes it was painted for}
 TEXTURE_IDS = ROOT / "art" / "garage" / "texture-ids.json"
+PLACEMENTS = ROOT / "art" / "garage" / "placements.json"
 
 
 def blender(*arguments):
@@ -132,6 +134,15 @@ def prepare():
           f"{sum(not i for i in ids.values())} maps to upload, {sum(bool(i) for i in ids.values())} done")
 
 
+def place():
+    """Writes art/garage/placements.json, which scripts/blockouts/GarageSkins.luau reads."""
+    sys.path.insert(0, str(ROOT / "art"))
+    from garage import aero_bay
+
+    write_json(PLACEMENTS, aero_bay.placements(read_json(REPORT)))
+    print(f"Wrote {PLACEMENTS}. Run `lune run scripts/build-blockouts` to put it in the game.")
+
+
 def preview(views):
     blender("render", "--out", str(PREVIEWS), *(["--view", ",".join(views)] if views else []))
     if not views or "bay" in views:
@@ -155,7 +166,7 @@ def shrink(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=["build", "texture", "validate", "preview", "all", "prepare"])
+    parser.add_argument("action", choices=["build", "texture", "validate", "preview", "all", "prepare", "place"])
     parser.add_argument("names", nargs="*", help="texture sets or views; none means all")
     options = parser.parse_args()
     try:
@@ -169,6 +180,8 @@ def main():
             preview(options.names)
         if options.action == "prepare":
             prepare()
+        if options.action == "place":
+            place()
     except (PipelineError, painter.PainterError) as problem:
         print(f"FAILED: {problem}", file=sys.stderr)
         return 1

@@ -12,13 +12,16 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
+local GarageSkins = require("./GarageSkins")
 local Kit = require("./ModelKit")
 local buildTestTrack = require("./TestTrack")
 
 local CFrame, Enum, Instance, Vector3 = roblox.CFrame, roblox.Enum, roblox.Instance, roblox.Vector3
 
 local MODULES = "roblox/src/shared"
+local ART = "art/garage"
 
 -- The outside ground, as seen from the lobby's own origin: X across, Z toward the entrance.
 local SITE = { halfWidth = 222, back = 214, pavedHalfWidth = 186, pavedBack = 176 }
@@ -175,7 +178,29 @@ local function addSite(garage: any, layout: any): any
 	return site
 end
 
-local function build(): any
+local function readJson(path: string): any
+	return if fs.isFile(path) then serde.decode("json", fs.readFile(path)) else {}
+end
+
+-- The detailed models from art/garage, on the props whose uploads are recorded.
+local function addSkins(garage: any)
+	local report = GarageSkins.apply(garage, {
+		placements = readJson(`{ART}/placements.json`),
+		assets = readJson(`{ART}/assets.json`),
+		meshIds = readJson(`{ART}/mesh-ids.json`),
+		textureIds = readJson(`{ART}/texture-ids.json`),
+	})
+	print(
+		`Lobby skins: {#report.skinned} props, {report.scenery} other models, {report.lights} lights`
+	)
+	for _, line in report.keptParts do
+		print(`  kept Parts on {line}`)
+	end
+end
+
+export type Options = { skins: boolean? }
+
+local function build(options: Options?): any
 	addPivotSupport()
 	local layout = load("GarageLayout")
 	local garage = load("GarageBlockout").build({
@@ -184,6 +209,9 @@ local function build(): any
 		markers = false,
 	})
 	garage:SetAttribute("GarageSource", "Parts")
+	if not options or options.skins ~= false then
+		addSkins(garage)
+	end
 
 	local link = buildTestTrack():FindFirstChild("GarageLink")
 	load("GarageAlign").alignToTrack(garage, link)
