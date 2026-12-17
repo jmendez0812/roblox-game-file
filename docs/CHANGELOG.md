@@ -8,6 +8,9 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Added
 
+- Claude Code can see and test the open place through Roblox's official Studio MCP server, next to Rojo. The
+  [workflow guide](DEVELOPMENT_WORKFLOW.md#rojo-and-studio-mcp) says which one owns what.
+- `lune run scripts/save-from-studio`, which copies a model made in Studio into the repository.
 - A [developer and playtest toolkit](DEVELOPER_TOOLKIT.md): the F4 panel for developers and the F6 bug
   reporter for every player. The server decides who is a developer. `PROTOCOL_VERSION` is 6.
 - `lune run scripts/studio-test`, which plays the game in Roblox Studio by itself and reports what works.

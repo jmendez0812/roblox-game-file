@@ -37,6 +37,45 @@ approval to commit and push to the current branch.
 On the PC, a `Stop` hook in `.claude/settings.json` runs `scripts/auto_commit_push.sh` as a safety net. It
 saves what a session forgot, but it does not run the checks, so do not rely on it.
 
+## Rojo and Roblox Studio MCP
+
+On the owner's PC, two connections reach Studio. Use both. Steps, examples and troubleshooting:
+`docs/DEVELOPMENT_WORKFLOW.md`.
+
+- **Rojo** carries files into Studio, one way. The repository is the source of truth for everything in the
+  game: code, configuration, models and the world. Nothing in it is authored only in Studio.
+- **Roblox Studio MCP** lets Claude look at and play the open place: DataModel, scripts, properties, console,
+  screenshots, input, temporary Luau. It comes from Roblox's official `roblox-studio` plugin, and its tools
+  start with `mcp__plugin_roblox-studio_windows__`. Never register a second Studio MCP server, and never
+  install a third-party one. Cloud sessions do not have it.
+
+| Place in Studio | Owner | Permanent changes go in |
+| --- | --- | --- |
+| `ReplicatedStorage.Shared`, `ServerScriptService.Server`, `StarterPlayerScripts.Client` | Rojo | `src/` |
+| `ReplicatedStorage.Garage`, `ServerScriptService.GarageServer` | Rojo | `roblox/src/`, or `garage_kit/` if generated |
+| `ReplicatedStorage.PartModels`, `ServerStorage.Assets.Vehicles` | Rojo | `art/`, then `build-models` |
+| `Workspace.Garage`, `Workspace.TestTrack` | Rojo | `garage_kit/` or `scripts/blockouts`, then `build-blockouts` |
+| Properties of `Workspace` and `Lighting` in `default.project.json` | Rojo | `default.project.json` |
+| Anything else, for example a new model directly in `Workspace` | Studio, until saved | `scripts/save-from-studio`, then map it |
+
+1. Never edit a script with MCP (`multi_edit`, or setting `Source`). Edit the file and let Rojo sync it.
+2. Rojo overwrites its scripts, and deletes anything added inside its folders. After the first connection it
+   does this **without asking**. Put Studio work outside those folders.
+3. Work outside them survives a sync, but the next `build-place` drops it. Keep it with
+   `lune run scripts/save-from-studio`, or tell the owner it is temporary.
+4. Luau run through MCP is for diagnosis. Remove what it made. Code worth keeping goes in `src/`.
+5. Before changing anything, call `list_roblox_studios` and check that the place and the `rojo serve` folder
+   are the checkout you are editing. Pass that `studio_id` in every call.
+6. Free to use: reading, searching, console, screenshots, playtests, input, `execute_luau` for diagnosis, and
+   `save_place` on `build/place.rbxl`. Ask the owner first for anything that uses their Roblox account or
+   sends data out: `generate_*`, `insert_asset`, `upload_image`, `open_cloud_invoke`, `create_skill`,
+   `edit_skill`, `submit_feedback`, `request_permission_change`. Never publish the game.
+7. Check inserted models for scripts before keeping them.
+
+To check a change: edit the file, read it back with `script_read`, `start_stop_play`, `get_console_output`,
+`screen_capture`, stop, fix and repeat. Then run `lune run scripts/check`, and the matching `studio-test`,
+which stays the record of what was tested.
+
 ---
 
 # Part 1: Automotive Showdown
@@ -64,6 +103,7 @@ with 10-12 players per match.
   plays the game in Roblox Studio and writes `build/studio-test/report.md`. Run the matching part after
   changing driving, cars, the garage or remotes. It opens Studio on the owner's PC, so it does not work
   in cloud sessions, and `track` takes several minutes for each car.
+- `lune run scripts/save-from-studio <path> <file.rbxm>`: keep a model made in Studio.
 - `rojo serve`: live sync to Studio. Edits to `Lighting` in `default.project.json` do not sync
   live; rebuild and reopen the place.
 
