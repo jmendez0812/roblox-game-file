@@ -13,9 +13,6 @@ local PartRules = require("../../src/shared/Vehicles/PartRules")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 local VehicleRigs = require("./VehicleRigs")
 
--- The cyber cars are built before they enter the catalogue: see scripts/models/CyberCars.
-local CyberCars = require("./CyberCars")
-
 local CFrame, Enum, Instance, Vector3 = roblox.CFrame, roblox.Enum, roblox.Instance, roblox.Vector3
 
 -- Roblox does not allow a part to be thinner than this.
@@ -77,11 +74,11 @@ end
 local ModelAssembler = {}
 
 local function vehicleFor(id: string): any
-	return VehicleConfig[id] or CyberCars.vehicles[id]
+	return VehicleConfig[id]
 end
 
 local function partFor(id: string): any
-	return PartConfig[id] or CyberCars.parts[id]
+	return PartConfig[id]
 end
 
 local function buildMesh(entry: MeshEntry, meshId: string, textureIds: { [string]: unknown }): any

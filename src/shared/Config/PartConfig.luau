@@ -431,6 +431,44 @@ local parts: { [string]: Types.PartDefinition } = {
 		slot = "Wheels",
 		fits = { "road_wheels" },
 	},
+
+	-- Factory parts of the cyber cars.
+	wheels_hyperion_stock = {
+		id = "wheels_hyperion_stock",
+		displayName = "Aero Disc Seven",
+		slot = "Wheels",
+		fits = { "road_wheels" },
+	},
+	front_hyperion_stock = {
+		id = "front_hyperion_stock",
+		displayName = "Factory",
+		slot = "FrontBumper",
+		fits = { "hypercar_01" },
+	},
+	spoiler_hyperion_stock = {
+		id = "spoiler_hyperion_stock",
+		displayName = "Twin Element",
+		slot = "Spoiler",
+		fits = { "hypercar_01" },
+	},
+	wheels_valkyrie_stock = {
+		id = "wheels_valkyrie_stock",
+		displayName = "Turbine Five",
+		slot = "Wheels",
+		fits = { "road_wheels" },
+	},
+	front_valkyrie_stock = {
+		id = "front_valkyrie_stock",
+		displayName = "Factory",
+		slot = "FrontBumper",
+		fits = { "muscle_coupe_01" },
+	},
+	spoiler_valkyrie_stock = {
+		id = "spoiler_valkyrie_stock",
+		displayName = "GT Wing",
+		slot = "Spoiler",
+		fits = { "muscle_coupe_01" },
+	},
 }
 
 return parts

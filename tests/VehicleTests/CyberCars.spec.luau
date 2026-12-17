@@ -1,27 +1,26 @@
 --[[
-	The cyber cars wait in scripts/models/CyberCars until their meshes are uploaded. These tests
-	prove now that their entries are valid in the real catalogue and match their rigs and export.
+	The cyber cars (art/cars): their catalogue entries match their rigs and their export, and the
+	export assembles into models that meet the contract.
 ]]
 
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
-local ConfigValidator = require("../../src/shared/Config/ConfigValidator")
-local CyberCars = require("../../scripts/models/CyberCars")
 local ModelAssembler = require("../../scripts/models/ModelAssembler")
-local DrivingConfig = require("../../src/shared/Config/DrivingConfig")
-local GameConfig = require("../../src/shared/Config/GameConfig")
-local HandlingConfig = require("../../src/shared/Config/HandlingConfig")
-local PartConfig = require("../../src/shared/Config/PartConfig")
-local PlaytestConfig = require("../../src/shared/Config/PlaytestConfig")
-local SlotConfig = require("../../src/shared/Config/SlotConfig")
-local SuspensionConfig = require("../../src/shared/Config/SuspensionConfig")
 local TestKit = require("../TestKit")
-local ThemeConfig = require("../../src/shared/Config/ThemeConfig")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 local VehicleRigs = require("../../scripts/models/VehicleRigs")
 
 local MANIFEST = "art/export/cars_manifest.json"
+local CARS = { "hypercar_01", "muscle_coupe_01" }
+
+local function cars(): { [string]: any }
+	local result = {}
+	for _, id in CARS do
+		result[id] = assert(VehicleConfig[id], `{id} is not in VehicleConfig`)
+	end
+	return result
+end
 
 local function near(actual: number, expected: number, tolerance: number, context: string)
 	TestKit.isTrue(
@@ -30,37 +29,11 @@ local function near(actual: number, expected: number, tolerance: number, context
 	)
 end
 
-local function merged(live: any, extra: any): any
-	local result = table.clone(live)
-	for key, value in extra do
-		assert(result[key] == nil, `{key} is already in the live catalogue`)
-		result[key] = value
-	end
-	return result
-end
-
 return {
-	{
-		name = "the cyber cars pass ConfigValidator when added to the real catalogue",
-		run = function()
-			local problems = ConfigValidator.validate(
-				GameConfig,
-				merged(VehicleConfig, CyberCars.vehicles),
-				ThemeConfig,
-				merged(PartConfig, CyberCars.parts),
-				SlotConfig,
-				SuspensionConfig,
-				merged(HandlingConfig, CyberCars.handling),
-				DrivingConfig,
-				PlaytestConfig
-			)
-			TestKit.equal(table.concat(problems, "\n"), "")
-		end,
-	},
 	{
 		name = "each cyber car has a rig whose wheels match its wheelbase and wheel size",
 		run = function()
-			for id, vehicle in CyberCars.vehicles do
+			for id, vehicle in cars() do
 				local rig = VehicleRigs.rigs[id]
 				assert(rig, `{id} has no rig`)
 				local front = rig.attachments.FrontLeftWheel
@@ -82,7 +55,7 @@ return {
 				return
 			end
 			local manifest = serde.decode("json", fs.readFile(MANIFEST))
-			for id, vehicle in CyberCars.vehicles do
+			for id, vehicle in cars() do
 				assert(manifest[id], `{id} is not in {MANIFEST}`)
 				for slot, partId in vehicle.stockParts do
 					local asset = manifest[partId]
@@ -119,7 +92,7 @@ return {
 			local result = ModelAssembler.assemble(manifest, ids, {})
 			TestKit.equal(table.concat(result.problems, "\n"), "")
 			TestKit.equal(table.concat(result.unused, ","), "")
-			for id in CyberCars.vehicles do
+			for id in cars() do
 				assert(result.models[`Vehicles/{id}.rbxm`], `{id} was not built as a vehicle`)
 			end
 		end,

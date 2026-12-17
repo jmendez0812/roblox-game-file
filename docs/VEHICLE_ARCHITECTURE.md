@@ -184,8 +184,9 @@ Their meshes were uploaded on 2026-12-15 and the ids are in `art/mesh-ids.json`.
 
 Hyperion Zero (`hypercar_01`, a mid-engine hypercar) and Valkyrie GT (`muscle_coupe_01`, a front-engine
 widebody coupe) are original designs from the owner's two reference images, modelled in code in
-`art/cars`. They are built, baked and rendered, but **not in the game yet**: their meshes have no Roblox
-ids, and the game refuses a catalogue entry without a model.
+`art/cars`. Their meshes were imported on 2026-12-17 and both are in the catalogue as `Purchase` vehicles, so
+`unlockAllVehicles` opens them for playtests. Their texture maps are not uploaded yet, so they show
+plain materials until `art/texture-ids.json` is filled and `build-models` is run again.
 
 | | Hyperion Zero | Valkyrie GT |
 | --- | --- | --- |
@@ -198,9 +199,8 @@ ids, and the game refuses a catalogue entry without a model.
 
 What is ready:
 
-- `scripts/models/CyberCars.luau` holds their `VehicleConfig`, `PartConfig` and `HandlingConfig`
-  entries. `tests/VehicleTests/CyberCars.spec` validates them merged into the real catalogue, checks
-  them against their rigs in `VehicleRigs`, and assembles the exported models with stand-in ids.
+- `tests/VehicleTests/CyberCars.spec` checks them against their rigs in `VehicleRigs` and assembles
+  the exported models with stand-in ids.
 - `art/export/cars_manifest.json` lists every game mesh, each under 10,000 triangles.
 - `art/texture-ids.json` lists every baked map the game uses, with an empty id until uploaded.
 - Previews: `docs/previews/cars/`.

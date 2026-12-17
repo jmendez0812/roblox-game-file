@@ -176,6 +176,116 @@ local handling: { [string]: Types.HandlingDefinition } = {
 			airLevelling = 5,
 		},
 	},
+
+	-- Mid-engine: light, low and the most grip and speed. Weight sits over the rear.
+	hypercar_01 = {
+		mass = 1350,
+		centerOfMassHeight = 1.0,
+		frontWeight = 0.42,
+
+		engine = {
+			maxSpeed = 300,
+			maxReverseSpeed = 40,
+			acceleration = 58,
+			frontDrive = 0,
+			gearRatios = { 3.2, 2.1, 1.55, 1.2, 0.97, 0.8, 0.68 },
+			shiftSeconds = 0.12,
+			idleRpm = 950,
+			peakRpm = 6800,
+			redlineRpm = 9000,
+			throttleResponse = 4,
+			engineBraking = 7,
+		},
+
+		brakes = {
+			force = 84,
+			frontBias = 0.6,
+			handbrakeForce = 26,
+			response = 6.5,
+		},
+
+		steering = {
+			maxAngle = 32,
+			sensitivity = 1,
+			response = 4.4,
+			returnResponse = 6.8,
+		},
+
+		suspension = {
+			stiffness = 4.2,
+			damping = 0.65,
+			bumpTravel = 0.35,
+			antiRoll = 0.45,
+		},
+
+		tires = {
+			frontGrip = 0.46,
+			rearGrip = 0.5,
+			peakSlip = 7,
+			slidingGrip = 0.82,
+			handbrakeGrip = 0.6,
+		},
+
+		stability = {
+			yawDamping = 2.4,
+			airLevelling = 5,
+		},
+	},
+
+	-- Front-engine and heavy, with big torque low down and a rear that likes to step out.
+	muscle_coupe_01 = {
+		mass = 1650,
+		centerOfMassHeight = 1.3,
+		frontWeight = 0.55,
+
+		engine = {
+			maxSpeed = 270,
+			maxReverseSpeed = 40,
+			acceleration = 54,
+			frontDrive = 0,
+			gearRatios = { 3.0, 1.95, 1.42, 1.1, 0.88, 0.72 },
+			shiftSeconds = 0.12,
+			idleRpm = 950,
+			peakRpm = 5000,
+			redlineRpm = 7200,
+			throttleResponse = 4,
+			engineBraking = 7,
+		},
+
+		brakes = {
+			force = 72,
+			frontBias = 0.6,
+			handbrakeForce = 30,
+			response = 6.5,
+		},
+
+		steering = {
+			maxAngle = 35,
+			sensitivity = 1,
+			response = 4.4,
+			returnResponse = 6.8,
+		},
+
+		suspension = {
+			stiffness = 3.4,
+			damping = 0.58,
+			bumpTravel = 0.45,
+			antiRoll = 0.4,
+		},
+
+		tires = {
+			frontGrip = 0.41,
+			rearGrip = 0.42,
+			peakSlip = 7,
+			slidingGrip = 0.78,
+			handbrakeGrip = 0.55,
+		},
+
+		stability = {
+			yawDamping = 2.0,
+			airLevelling = 5,
+		},
+	},
 }
 
 return handling
