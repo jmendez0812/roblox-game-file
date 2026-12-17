@@ -302,6 +302,13 @@ def studio(samples):
     bw.studio(samples=samples)
     scene = bpy.context.scene
     scene.render.film_transparent = False
+    # Speed: stop sampling pixels that have converged, fewer bounces, and let the denoiser
+    # clean up.
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.adaptive_threshold = 0.03
+    scene.cycles.max_bounces = 4
+    scene.cycles.use_denoising = True
+    scene.render.use_persistent_data = True
     floor = bpy.data.objects["studio_floor"]
     floor.is_shadow_catcher = False
     shader = _principled(floor.data.materials[0])
@@ -488,10 +495,13 @@ def build_car(name, module_name, options):
         studio(options.samples)
         folder = REPO / "docs" / "previews" / "cars"
         folder.mkdir(parents=True, exist_ok=True)
-        shoot(folder / f"{name}_front_3q.jpg", 36, 2.4, 25, (0, 0.2, 1.5), 55)
-        shoot(folder / f"{name}_rear_3q.jpg", 146, 3.2, 25, (0, -0.3, 1.6), 55)
-        shoot(folder / f"{name}_detail_closeup.jpg", 22, 1.2, 9.5,
-              (car.WHEEL_X * 0.75, car.FRONT_AXLE + 1.1, 1.3), 45)
+        views = {
+            "front_3q": (36, 2.4, 25, (0, 0.2, 1.5), 55),
+            "rear_3q": (146, 3.2, 25, (0, -0.3, 1.6), 55),
+            "detail_closeup": (22, 1.2, 9.5, (car.WHEEL_X * 0.75, car.FRONT_AXLE + 1.1, 1.3), 45),
+        }
+        for view in options.views.split(","):
+            shoot(folder / f"{name}_{view}.jpg", *views[view])
     return manifest
 
 
@@ -499,9 +509,11 @@ def main():
     arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
     parser.add_argument("--only")
-    parser.add_argument("--samples", type=int, default=48)
+    parser.add_argument("--samples", type=int, default=24)
     parser.add_argument("--size", type=int, default=1024)
     parser.add_argument("--no-render", dest="render", action="store_false")
+    parser.add_argument("--views", default="front_3q,rear_3q,detail_closeup",
+                        help="which previews to render, comma separated")
     parser.add_argument("--no-bake", dest="bake", action="store_false")
     options = parser.parse_args(arguments)
 

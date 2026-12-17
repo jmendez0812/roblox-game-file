@@ -74,11 +74,11 @@
 					-7.72063
 				],
 				"size": [
-					6.84941,
+					6.89443,
 					1.50313,
 					2.05874
 				],
-				"triangles": 824,
+				"triangles": 896,
 				"surface": "ValkyrieGT_FrontBumper"
 			}
 		]
@@ -274,16 +274,16 @@
 				"mesh": "muscle_coupe_01__BodyPaint",
 				"material": "Paint",
 				"center": [
-					-0.034,
+					0.0,
 					2.46643,
 					0.01291
 				],
 				"size": [
-					7.24344,
+					7.31749,
 					3.81285,
 					16.86583
 				],
-				"triangles": 8437,
+				"triangles": 8448,
 				"surface": "ValkyrieGT_Body",
 				"colorMap": false
 			},
@@ -300,7 +300,7 @@
 					3.31152,
 					16.43528
 				],
-				"triangles": 1163,
+				"triangles": 1152,
 				"surface": "ValkyrieGT_Body"
 			},
 			{
@@ -431,12 +431,12 @@
 				"center": [
 					0.0,
 					1.99022,
-					-0.95306
+					-0.90986
 				],
 				"size": [
-					7.2729,
+					7.32749,
 					2.66044,
-					14.85665
+					14.94304
 				],
 				"triangles": 2512,
 				"surface": "ValkyrieGT_Mechanical"

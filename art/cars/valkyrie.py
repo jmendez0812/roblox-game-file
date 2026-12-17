@@ -182,19 +182,24 @@ def build(levels=2):
     # Bolted flares around every arch.
     for side in (-1, 1):
         for axle in (FRONT_AXLE, REAR_AXLE):
-            arc = []
-            bolts = []
-            for k in range(15):
-                a = math.radians(-10 + 200 * k / 14)
-                y = axle + math.cos(a) * (ARCH + 0.06)
-                z = WHEEL_DIAMETER / 2 + math.sin(a) * (ARCH + 0.06)
-                z = max(z, 0.62)
-                x = surface.side(y, z) if z > 0.7 else surface.side(y, 0.75)
-                arc.append((side * (x - 0.02), y, z))
-                if k % 2 == 0:
-                    bolts.append(((side * (x + 0.1), y + math.cos(a) * 0.08,
-                                   z + math.sin(a) * 0.08), (side, 0, 0)))
-            flare = cyber.strip("flare", arc, 0.32, 0.16, "Paint")
+            # A smooth lip at one width: the widest point of the body round the arch, so the
+            # flare stands proud everywhere and its buried inner edge meets the panel.
+            angles = [math.radians(-8 + 196 * k / 24) for k in range(25)]
+            r0 = ARCH + 0.02
+            hub = WHEEL_DIAMETER / 2
+            x0 = max(surface.side(axle + math.cos(a) * r0, max(hub + math.sin(a) * r0, 0.75))
+                     for a in angles) + 0.02
+            rings, bolts = [], []
+            for a in angles:
+                c, s_ = math.cos(a), math.sin(a)
+                section = [(-0.3, r0), (0.12, r0), (0.06, r0 + 0.34), (-0.3, r0 + 0.34)]
+                rings.append([(side * (x0 + dx), axle + c * r, hub + s_ * r) for dx, r in section])
+            for k in range(1, 24, 3):
+                a = angles[k]
+                r = r0 + 0.2
+                bolts.append(((side * (x0 + 0.1), axle + math.cos(a) * r,
+                               hub + math.sin(a) * r), (side, 0, 0)))
+            flare = kit.loft("flare", rings, "Paint")
             g["Body"].append(kit.shade(flare, 40))
             g["Mechanical"] += cyber.bolt_ring("bolt", bolts, 0.045)
 
@@ -242,6 +247,7 @@ def build(levels=2):
     g["FrontBumper"].append(kit.round_edges(kit.prism(
         "splitter", [(-3.1, 7.3), (3.1, 7.3), (3.0, 8.55), (2.4, 8.75), (-2.4, 8.75),
                      (-3.0, 8.55)], "Z", 0.45, 0.55, "Carbon"), 0.03, 1))
+    cx = surface.side(7.6, 1.1)
     for side in (-1, 1):
         for x in (0.9, 2.2):
             g["FrontBumper"].append(kit.shade(bw.tube("rod", [
@@ -250,8 +256,9 @@ def build(levels=2):
         g["CarbonAero"].append(kit.round_edges(kit.prism(
             "skirt", [(3.4, 0.45), (-3.4, 0.45), (-3.4, 0.64), (3.4, 0.68)], "X",
             *sorted((side * 2.85, side * 3.3)), "Carbon"), 0.03, 1))
-        g["FrontBumper"].append(kit.prism("canard", [(7.2, 1.05), (8.1, 1.1), (7.7, 1.28)],
-                                          "X", *sorted((side * 2.85, side * 3.15)), "Carbon"))
+        g["FrontBumper"].append(kit.round_edges(kit.prism(
+            "canard", [(7.15, 1.02), (8.0, 1.16), (8.0, 1.21), (7.15, 1.08)], "X",
+            *sorted((side * (cx - 0.1), side * (cx + 0.22))), "Carbon"), 0.015, 1))
     g["CarbonAero"].append(kit.prism("diffuser", [(-6.3, 0.62), (-8.6, 0.95), (-8.6, 1.12),
                                                   (-6.3, 0.74)], "X", -2.9, 2.9, "Carbon"))
     for x in (-1.8, -0.6, 0.6, 1.8):

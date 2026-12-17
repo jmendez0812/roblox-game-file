@@ -212,7 +212,7 @@ scripts/setup_cloud_env.sh        # cloud only: headless Blender in /tmp/bv
 /tmp/bv/bin/python art/build_cars.py            # or: blender --background --python art/build_cars.py --
 ```
 
-Options: `--only HyperionZero`, `--samples 64`, `--no-bake`, `--no-render`, `--size 1024`. It takes
+Options: `--only HyperionZero`, `--samples 24` (default; adaptive), `--views front_3q`, `--no-bake`, `--no-render`, `--size 1024`. It takes
 about 10 minutes on a CPU. It writes, for each car, `exports/cars/<Name>/` (not in Git):
 
 | File | Contents |

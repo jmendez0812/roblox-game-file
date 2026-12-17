@@ -173,6 +173,7 @@ def build(levels=2):
             [-2.8 + 5.6 * k / 10 for k in range(11)]]
     g["EmissiveLights"].append(cyber.strip("tail", tail, 0.08, 0.03, "Taillight"))
 
+    cx = surface.side(7.4, 1.05)
     # Carbon aero: splitter, skirts, diffuser, canards.
     g["FrontBumper"].append(kit.round_edges(kit.prism(
         "splitter", [(-3.0, 7.0), (3.0, 7.0), (2.9, 8.3), (2.2, 8.45), (-2.2, 8.45),
@@ -181,8 +182,9 @@ def build(levels=2):
         g["CarbonAero"].append(kit.round_edges(kit.prism(
             "skirt", [(3.3, 0.42), (-3.4, 0.42), (-3.4, 0.6), (3.3, 0.66)], "X",
             *sorted((side * 2.75, side * 3.2)), "Carbon"), 0.03, 1))
-        g["FrontBumper"].append(kit.prism("canard", [(7.0, 1.0), (7.9, 1.05), (7.5, 1.22)],
-                                          "X", *sorted((side * 2.75, side * 3.05)), "Carbon"))
+        g["FrontBumper"].append(kit.round_edges(kit.prism(
+            "canard", [(7.0, 0.98), (7.85, 1.1), (7.85, 1.15), (7.0, 1.04)], "X",
+            *sorted((side * (cx - 0.1), side * (cx + 0.22))), "Carbon"), 0.015, 1))
     diffuser = kit.prism("diffuser", [(-6.0, 0.6), (-8.5, 0.95), (-8.5, 1.15), (-6.0, 0.72)],
                          "X", -2.9, 2.9, "Carbon")
     g["CarbonAero"].append(diffuser)
