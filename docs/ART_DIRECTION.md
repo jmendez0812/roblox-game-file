@@ -29,6 +29,15 @@ the car, so nobody has to walk to change a part.
 The garage built today has the hexagon lights, dark bays and roller doors. It lacks the trusses, bay
 screens, lounge, yellow markings and departments. Those are the goal for the garage milestone.
 
+### Detailed models
+
+The Aero wing is the benchmark for the rest of the garage: [results](superpowers/plans/2026-12-16-aero-benchmark-review-1.md#results).
+
+- Dark painted steel with light wear, concrete with visible joints, and a floor polished enough to mirror the lights.
+- White LEDs light the goods. Each department keeps its own sign color. Nothing else glows.
+- Red is for one or two parts on a rack. The rest are silver, white, graphite or black.
+- Models follow the [limits](PERFORMANCE_STANDARDS.md) and have no real brands.
+
 ## Interface
 
 Dark charcoal, white text and a restrained cyan accent, as built. Shelf prompts in the references use

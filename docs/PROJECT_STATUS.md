@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-16. Version 0.6.0, plus the unified place.
+Updated 2026-12-17. Version 0.6.0, plus the unified place.
 
 ## Now
 
@@ -13,6 +13,8 @@ Updated 2026-12-16. Version 0.6.0, plus the unified place.
   lobby to the track.
 - **Next:** [drive the Hoshi RS](DEVELOPMENT_ROADMAP.md#next-milestone-drive-the-hoshi-rs), the last
   piece of the first complete vehicle.
+- **Also in progress:** the [garage visual upgrade](superpowers/specs/2026-12-16-garage-visual-upgrade-design.md). The
+  Aero wing is modelled, textured and rendered in Blender. The game still shows the old garage.
 - **After that:** phone profiling, then Showdown matches.
 
 ## First vehicle
@@ -31,6 +33,7 @@ Updated 2026-12-16. Version 0.6.0, plus the unified place.
 
 | Decision | Why it matters |
 | --- | --- |
+| Review the [Aero wing renders](superpowers/plans/2026-12-16-aero-benchmark-review-1.md#results) | Nothing is uploaded or placed in the game before this |
 | Publish a private test place, following the [playtest guide](PLAYTEST_GUIDE.md) | The only way to measure on a real phone. The new cars are about 41,000 triangles each, twice the target, and the lobby has about 8,500 parts |
 | Import the [cyber cars](VEHICLE_ARCHITECTURE.md#the-cyber-cars) in Studio and upload their textures | Hyperion Zero and Valkyrie GT are modelled, baked and validated, but cannot enter the catalogue without mesh ids |
 | [ADR-007](TECHNICAL_ARCHITECTURE.md#adr-007-world-layout-needs-approval-before-phase-3) and [ADR-008](TECHNICAL_ARCHITECTURE.md#adr-008-loaner-vehicles-in-showdown-needs-approval-before-phase-3) | Needed before Showdown, not before driving |
@@ -48,6 +51,7 @@ Topics with nothing decided yet have no document.
 | Vehicles, customization, performance targets | [VEHICLE_ARCHITECTURE.md](VEHICLE_ARCHITECTURE.md) |
 | Model requirements and manifest | [VEHICLE_ASSET_SPEC.md](VEHICLE_ASSET_SPEC.md) |
 | Blender and Roblox import | [ASSET_PIPELINE.md](ASSET_PIPELINE.md) |
+| Garage models, textures and limits | [BLENDER_WORKFLOW.md](BLENDER_WORKFLOW.md), [SUBSTANCE_WORKFLOW.md](SUBSTANCE_WORKFLOW.md), [PERFORMANCE_STANDARDS.md](PERFORMANCE_STANDARDS.md) |
 | Daily work, Rojo, Studio MCP, Git, GitHub, Figma | [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) |
 | Building the place, private playtests, bug hunt | [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md) |
 | Tests and Studio results | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) |

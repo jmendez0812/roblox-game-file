@@ -1,5 +1,8 @@
 # Asset pipeline
 
+This page covers cars. For garage models, see [Blender](BLENDER_WORKFLOW.md) and
+[Painter](SUBSTANCE_WORKFLOW.md).
+
 `tools/asset_pipeline/vehicle_pipeline.py` takes a car from a reference or generated model to an
 approved model that can be imported in Studio. It works with files from any generator. It never calls
 an online service, spends money or uploads anything.

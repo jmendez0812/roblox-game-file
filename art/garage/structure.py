@@ -1,4 +1,7 @@
-"""Workshop furniture and building steel for the garage. Sizes match the props they replace."""
+"""Workshop furniture and building steel for the garage. Sizes match the props they replace.
+
+Each function returns (textured objects, glowing objects). Glowing objects are Neon parts in game.
+"""
 
 import math
 
@@ -113,6 +116,16 @@ def workbench():
     for k in range(5):
         x = 2.28 + 0.5 * k
         objs.append(p.box((x - 0.21, x + 0.21), (1.25, 1.8), (4.98, 5.35), "rubber", 0.03))
+    # The bench stands in the open, so its back is seen too: spanners and grinding discs.
+    for x, length in ((3.6, 1.6), (3.15, 1.4), (2.7, 1.2), (2.3, 1.05)):
+        for piece in _spanner(x, 0, 6.4, length):
+            objs.append(kit.transform(piece, Matrix.Translation((0, 1.98, 0))
+                                      @ Matrix.Rotation(math.pi, 4, "Z")))
+    for x, z, size in ((-0.2, 5.75, 0.55), (1.15, 5.8, 0.45), (2.2, 5.85, 0.35)):
+        objs.append(p.rod((x, 1.98, z), (x, 2.04, z), size, "rubber", 20))
+        objs.append(p.rod((x, 2.04, z), (x, 2.07, z), size * 0.35, "metal", 12))
+    for x in (-3.35, 3.35):
+        objs.append(p.box((x - 1.3, x + 1.3), (1.85, 1.9), (0.55, 2.7), "steel", 0.02, rows=2))
     # Vise.
     objs.append(p.box((3.4, 4.3), (-1.7, -0.7), (3.2, 3.34), "steel", 0.02))
     objs.append(p.box((3.55, 4.15), (-1.25, -0.8), (3.34, 4.0), "metal", 0.05))
@@ -185,27 +198,6 @@ def truss():
     return objs, []
 
 
-def beam():
-    """One I-beam segment along X, top at Z 0."""
-    return [p.centered(0, 0, -0.06, TRUSS_LENGTH, 0.5, 0.12, "steel", 0),
-            p.centered(0, 0, -0.64, TRUSS_LENGTH, 0.5, 0.12, "steel", 0),
-            p.centered(0, 0, -0.35, TRUSS_LENGTH, 0.1, 0.46, "beam", 0)], []
-
-
-def column():
-    """A steel column, 1 x 1 x 24, with a bolted base."""
-    objs = [p.centered(0, sy * 0.42, 12, 1.0, 0.14, 24, "steel", 0) for sy in (-1, 1)]
-    objs.append(p.centered(0, 0, 12, 0.14, 0.7, 24, "beam", 0))
-    objs.append(p.centered(0, 0, 0.06, 1.5, 1.5, 0.12, "steel"))
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            objs.append(p.rod((sx * 0.58, sy * 0.58, 0.12), (sx * 0.58, sy * 0.58, 0.26), 0.09,
-                              "metal", 6))
-            objs.append(p.strut((sx * 0.14, sy * 0.2, 0.9), (sx * 0.7, sy * 0.2, 0.14), 0.3, 0.08,
-                                "steel"))
-    return objs, []
-
-
 DUCT_LENGTH = 11.6
 
 
@@ -213,8 +205,8 @@ def duct():
     """One air duct segment along X, hanging from Z 0, with a grille underneath."""
     half, objs = DUCT_LENGTH / 2, []
     body = p.box((-half, half), (-1.0, 1.0), (-2.2, -0.6), "deck", 0.03)
-    # The duct uses plain galvanized color: the tread pattern would look wrong on it.
-    p._uv_strip(body, "metal")
+    # The duct uses plain painted steel: the tread pattern would look wrong on it.
+    p._uv_strip(body, "steel")
     objs.append(body)
     for x in (-half + 0.08, 0, half - 0.08):
         objs.append(p.box((x - 0.08, x + 0.08), (-1.1, 1.1), (-2.3, -0.5), "steel", 0))
@@ -229,10 +221,11 @@ def duct():
 
 
 HEX_RADIUS = 3.6
+HEX_DROP = 4.6
 
 
 def hex_light():
-    """A hexagon light hanging from Z 0. The ring is at Z -3."""
+    """A hexagon light hanging from Z 0 on three cables."""
     def ring(radius, width, low, high, mat):
         loops = []
         for r, z in ((radius - width, low), (radius + width, low), (radius + width, high),
@@ -247,18 +240,23 @@ def hex_light():
     frame = []
     for k in range(6):  # Six straight channels, so each lies along the trim sheet.
         a, b = (Vector((HEX_RADIUS * math.cos(math.radians(60 * q)),
-                        HEX_RADIUS * math.sin(math.radians(60 * q)), -3.0)) for q in (k, k + 1))
+                        HEX_RADIUS * math.sin(math.radians(60 * q)), -HEX_DROP)) for q in (k, k + 1))
         frame.append(p.strut(a, b, 0.3, 0.42, "steel"))
-        frame.append(p.centered(a.x, a.y, -3.0, 0.5, 0.5, 0.34, "steel", 0.04))
+        frame.append(p.centered(a.x, a.y, -HEX_DROP, 0.5, 0.5, 0.34, "steel", 0.04))
     for k in (0, 2, 4):
         x, y = (HEX_RADIUS * f(math.radians(60 * k)) for f in (math.cos, math.sin))
-        frame.append(p.rod((x, y, -2.85), (x * 0.5, y * 0.5, 0), 0.03, "steel", 4))
-    return frame, [ring(HEX_RADIUS, 0.13, -3.24, -3.14, "Light")]
+        frame.append(p.rod((x, y, 0.15 - HEX_DROP), (x * 0.5, y * 0.5, 0), 0.03, "steel", 4))
+    return frame, [ring(HEX_RADIUS, 0.13, -0.24 - HEX_DROP, -0.14 - HEX_DROP, "Light")]
 
 
-def tape():
-    """A strip of floor tape, 8 studs along X."""
-    return [p.box((-4, 4), (-0.2, 0.2), (0.0, 0.02), "tape", 0)], []
+def _tape_run(length):
+    """Striped floor tape along X. Pieces of 8 studs keep the stripes at their real size."""
+    objs, x = [], -length / 2
+    while x < length / 2 - 0.01:
+        end = min(x + 8.0, length / 2)
+        objs.append(p.box((x, end), (-0.2, 0.2), (0.0, 0.02), "tape", 0))
+        x = end
+    return objs, []
 
 
 def tape_corner():
@@ -274,10 +272,9 @@ ASSETS = {
     "ToolCabinet": tool_cabinet,
     "ToolCart": tool_cart,
     "Truss": truss,
-    "Beam": beam,
-    "Column": column,
     "Duct": duct,
     "HexLight": hex_light,
-    "Tape": tape,
+    "TapeLong": lambda: _tape_run(32.0),
+    "TapeShort": lambda: _tape_run(20.0),
     "TapeCorner": tape_corner,
 }

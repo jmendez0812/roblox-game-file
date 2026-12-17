@@ -97,6 +97,9 @@ with 10-12 players per match.
   `docs/VEHICLE_ARCHITECTURE.md`.
 - `py tools/asset_pipeline/vehicle_pipeline.py selftest`: check the vehicle asset pipeline. Run it after
   changing `tools` or `art`. Commands and states: `docs/ASSET_PIPELINE.md`.
+- `py tools/asset_pipeline/garage_pipeline.py build|texture|validate|preview`: detailed garage models and their
+  Painter textures, from `art/garage`. After changing them, run `build` and `pytest tests/test_garage_assets.py`.
+  Guides: `docs/BLENDER_WORKFLOW.md`, `docs/SUBSTANCE_WORKFLOW.md`, `docs/PERFORMANCE_STANDARDS.md`.
 - `lune run scripts/health-check`: everything `check` does, plus secrets, remotes, the built place and
   the garage. Run it before a pull request.
 - `lune run scripts/studio-test [garage|track|toolkit|multiplayer|switches|<vehicle id>|<test id>]`:

@@ -13,8 +13,10 @@ Job (JSON):
               smart      name of a smart material, or
               fill       name of a base material, or neither for plain values
               meshes     patterns of object names it covers; missing means all
+              optional   true if it is fine that no object matches
               scale      repeats across the UV square (fills only)
-              color, color_blend, roughness, metallic, height, opacity
+              color, color_blend, roughness, roughness_blend, metallic, opacity
+              ao         alone: multiplies the baked shading into the color, with this opacity
   answer    where to write {"ok": bool, "maps": [...], "log": [...]}
 """
 
@@ -30,6 +32,7 @@ LIBRARY_WAIT_MS = 1500
 LIBRARY_TRIES = 60
 
 job = {}
+library = {}
 answer = {"ok": False, "maps": [], "log": []}
 started = time.time()
 
@@ -66,7 +69,7 @@ def open_project():
     import substance_painter.event
     import substance_painter.project
 
-    sp.event.DISPATCHER.connect_strong(sp.event.ProjectEditionEntered, guarded(bake))
+    sp.event.DISPATCHER.connect_strong(sp.event.ProjectEditionEntered, guarded(paint))
     settings = sp.project.Settings(
         normal_map_format=sp.project.NormalMapFormat.OpenGL,
         default_texture_resolution=job["size"],
@@ -91,7 +94,7 @@ def bake():
     else:
         values[common["LowAsHigh"]] = True
     sp.baking.BakingParameters.set(values)
-    sp.event.DISPATCHER.connect_strong(sp.event.BakingProcessEnded, guarded(wait_for_library))
+    sp.event.DISPATCHER.connect_strong(sp.event.BakingProcessEnded, guarded(shade))
     sp.baking.bake_async(texture_set)
 
 
@@ -111,9 +114,8 @@ def named_resources(usage):
 
 
 def wait_for_library(tries=[0]):  # noqa: B006  the list keeps the count between calls
-    """Painter opens before it has finished reading its material library."""
+    """Painter runs plugins before it has finished reading its material library."""
     import substance_painter as sp
-    import substance_painter.project
     import substance_painter.resource
     from PySide6 import QtCore
 
@@ -129,9 +131,44 @@ def wait_for_library(tries=[0]):  # noqa: B006  the list keeps the count between
         QtCore.QTimer.singleShot(LIBRARY_WAIT_MS, guarded(wait_for_library))
         return
     note("library ready")
+    library.update(smart=smart, base=base)
+    open_project()
+
+
+def paint():
+    """Everything but the shading. After a bake, Painter's API refuses colors, so this comes first."""
     for layer in job["layers"]:
-        add_layer(layer, smart, base)
+        if "ao" not in layer:
+            add_layer(layer, library["smart"], library["base"])
+    bake()
+
+
+def shade():
+    import substance_painter as sp
+    import substance_painter.project
+
+    for layer in job["layers"]:
+        if "ao" in layer:
+            add_shading(layer["ao"])
     sp.project.execute_when_not_busy(guarded(export))
+
+
+def add_shading(opacity):
+    import substance_painter as sp
+    import substance_painter.layerstack as stack_api
+    import substance_painter.textureset
+
+    texture_set = sp.textureset.all_texture_sets()[0]
+    color = sp.textureset.ChannelType.BaseColor
+    shading = texture_set.get_mesh_map_resource(sp.textureset.MeshMapUsage.AO)
+    if shading is None:
+        raise RuntimeError("the shading map was not baked")
+    node = stack_api.insert_fill(
+        stack_api.InsertPosition.from_textureset_stack(texture_set.get_stack()))
+    node.active_channels = {color}
+    node.set_source(color, shading)
+    node.set_blending_mode(stack_api.BlendingMode.Multiply, color)
+    node.set_opacity(opacity, color)
 
 
 def add_layer(layer, smart, base):
@@ -173,14 +210,19 @@ def add_layer(layer, smart, base):
                 rgb = [value] * 3
             node.set_source(channel, sp.colormanagement.Color(*rgb))
             node.set_opacity(layer.get("opacity", 1.0), channel)
-        if layer.get("color") and layer.get("color_blend"):
-            node.set_blending_mode(
-                getattr(stack_api.BlendingMode, layer["color_blend"]), channels.BaseColor)
+        for channel, key in ((channels.BaseColor, "color"), (channels.Roughness, "roughness")):
+            if channel in values and layer.get(f"{key}_blend"):
+                node.set_blending_mode(
+                    getattr(stack_api.BlendingMode, layer[f"{key}_blend"]), channel)
         added.append(node)
     if layer.get("meshes"):
         names = [n for n in texture_set.all_mesh_names()
                  if any(fnmatch.fnmatch(n, pattern) for pattern in layer["meshes"])]
         if not names:
+            if layer.get("optional"):
+                for node in added:
+                    stack_api.delete_node(node)
+                return
             raise RuntimeError(f"no object matches {layer['meshes']}: {texture_set.all_mesh_names()}")
         for node in added:
             node.set_geometry_mask(stack_api.GeometryMaskMeshParams(inclusion_list=True, meshes=names))
@@ -216,8 +258,7 @@ def start_plugin():
 
     with open(JOB_PATH, encoding="utf-8") as file:
         job.update(json.load(file))
-    # Painter is not ready to open a project while it is still loading plugins.
-    QtCore.QTimer.singleShot(4000, guarded(open_project))
+    QtCore.QTimer.singleShot(5000, guarded(wait_for_library))
 
 
 def close_plugin():

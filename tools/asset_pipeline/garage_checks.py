@@ -1,0 +1,148 @@
+"""Rules for the garage's models, as plain functions over the measured report. No Blender here.
+
+Each check returns a list of problems in plain words. An empty list means it passed.
+"""
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "art")]
+from garage import aero_bay  # noqa: E402
+
+MAX_TRIANGLES = 10000  # For one mesh. Roblox allows 20,000.
+WING_UNIQUE = 45000
+WING_DRAWN = 110000
+WING_INSTANCES = 180
+MAX_LIGHTS = 12
+OVERHANG = 0.3  # Studs a part on display may stick out of its prop's collision box.
+HEAD = 6.5  # Scenery above this height blocks nobody.
+MAPS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
+
+
+def check_asset(name, entry):
+    problems = []
+    if not 0 < entry["triangles"] <= MAX_TRIANGLES:
+        problems.append(f"{name} has {entry['triangles']} triangles; the limit is {MAX_TRIANGLES}")
+    if "set" in entry:
+        low_u, low_v, high_u, high_v = entry["uv"]
+        if min(low_u, low_v) < -0.001 or max(high_u, high_v) > 1.001:
+            problems.append(f"{name} has UVs outside the texture: {entry['uv']}")
+    return problems
+
+
+def _bounds(report, asset):
+    return report[asset]["low"], report[asset]["high"]
+
+
+def check_skin(prop, places, box, report):
+    """`box` is the (low, high) of the prop that the skin replaces."""
+    problems = []
+    for place in places:
+        if place.asset not in report:
+            problems.append(f"{prop} uses {place.asset}, which was not built")
+            continue
+        bounds = _bounds(report, place.asset)
+        low, high = aero_bay.box_of(aero_bay.settled(place, bounds), bounds)
+        out = max(*(box[0][i] - low[i] for i in range(3)), *(high[i] - box[1][i] for i in range(3)))
+        if out > OVERHANG:
+            problems.append(f"{place.asset} sticks {out:.2f} studs out of {prop}")
+    return problems
+
+
+def check_scenery(places, zones, solids, report):
+    """`zones` and `solids` map a name to (low, high). Nothing may stand in either."""
+    problems = []
+    for place in places:
+        if place.asset not in report:
+            problems.append(f"the scenery uses {place.asset}, which was not built")
+            continue
+        low, high = aero_bay.box_of(place, _bounds(report, place.asset))
+        if high[2] < 0.1:  # Floor paint.
+            continue
+        for name, (a, b) in (*zones.items(), *solids.items()):
+            if name in zones and low[2] >= HEAD:
+                continue
+            if all(low[i] < b[i] - 0.05 and high[i] > a[i] + 0.05 for i in range(3)):
+                problems.append(f"{place.asset} at {place.at} stands in {name}")
+    return problems
+
+
+def check_wing(used, report):
+    """`used` is the asset name of every mesh in the wing, repeats included."""
+    problems, drawn = [], sum(report[name]["triangles"] for name in used)
+    unique = sum(report[name]["triangles"] for name in set(used))
+    for label, value, limit in (("unique triangles", unique, WING_UNIQUE),
+                                ("drawn triangles", drawn, WING_DRAWN),
+                                ("mesh parts", len(used), WING_INSTANCES),
+                                ("ceiling lights", used.count("HexLightGlow"), MAX_LIGHTS)):
+        if value > limit:
+            problems.append(f"the wing has {value} {label}; the limit is {limit}")
+    return problems
+
+
+def wing_parts(plan):
+    """The asset name of every mesh in the wing."""
+    used = [place.asset for place in aero_bay.scenery()]
+    for inst in plan.props:
+        if inst.room == aero_bay.ROOM:
+            used += [place.asset for place in aero_bay.SKINS.get(inst.prop, ())]
+    return used
+
+
+def check_all(plan, report):
+    problems = [line for name, entry in report.items() for line in check_asset(name, entry)]
+    for prop, places in aero_bay.SKINS.items():
+        problems += check_skin(prop, places, plan.prop_defs[prop].aabb(), report)
+    from garage_kit.validate import placed_aabb
+
+    zones = {}
+    for marker in plan.markers:
+        if marker.kind == "clearance":
+            x, y, z = marker.position
+            w, d, h = marker.size
+            zones[marker.name] = ((x - w / 2, y - d / 2, z), (x + w / 2, y + d / 2, z + h))
+    solids = {i.name: placed_aabb(plan.prop_defs[i.prop], i) for i in plan.props
+              if i.room == aero_bay.ROOM}
+    problems += check_scenery(aero_bay.scenery(), zones, solids, report)
+    return problems + check_wing(wing_parts(plan), report)
+
+
+def check_map(path, size):
+    """A map must exist, have the right size, and not be one flat color by mistake."""
+    from PIL import Image
+
+    if not path.is_file():
+        return [f"{path.name} is missing"]
+    with Image.open(path) as image:
+        if image.size != (size, size):
+            return [f"{path.name} is {image.size}, not {size} px"]
+        bands = image.convert("RGB").getextrema()
+        if "ColorMap" in path.name and all(low == high for low, high in bands):
+            return [f"{path.name} is a single flat color"]
+        if "NormalMap" in path.name:
+            blue = image.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0))[2]
+            if blue < 200:
+                return [f"{path.name} does not look like a tangent space normal map"]
+    return []
+
+
+def check_normal_direction(path, strip, sheet):
+    """A DirectX map would light every groove from the wrong side. OpenGL is bright in green where a
+    slope faces up, and the beam strip has such a slope in a known place.
+
+    `strip` is the beam's (bottom, top) and `sheet` the sheet's size, both in studs.
+    """
+    from PIL import Image
+
+    with Image.open(path) as image:
+        pixels = image.convert("RGB")
+        size = pixels.size[1]
+        bottom, top = strip
+        # The raised rim of the beam ends at 22 to 30 % of its height: a slope that faces up.
+        rows = range(int(size * (1 - (bottom + 0.3 * (top - bottom)) / sheet)),
+                     int(size * (1 - (bottom + 0.22 * (top - bottom)) / sheet)) + 1)
+        green = [pixels.getpixel((size // 2, y))[1] for y in rows]
+    if max(green) - 128 < 128 - min(green):
+        return [f"{path.name} is a DirectX normal map. Roblox needs OpenGL"]
+    return []

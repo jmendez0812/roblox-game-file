@@ -1,0 +1,101 @@
+"""The garage's new models: trim sheet, placements and the checks on them. No Blender needed."""
+
+import json
+import pathlib
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools" / "asset_pipeline")]
+import garage_checks as checks  # noqa: E402
+import painter  # noqa: E402
+from garage import aero_bay  # noqa: E402
+from garage.aero_bay import Place  # noqa: E402
+from garage.sheet import SHEET, STRIPS  # noqa: E402
+from painter import recipes  # noqa: E402
+
+from garage_kit.stages import LATEST, build_plan  # noqa: E402
+
+REPORT = json.loads((ROOT / "art" / "garage" / "assets.json").read_text("utf-8"))
+CUBE = {"triangles": 12, "low": [-1, -1, 0], "high": [1, 1, 2], "set": "Workshop",
+        "uv": [0, 0, 1, 1]}
+
+
+@pytest.fixture(scope="module")
+def plan():
+    return build_plan(LATEST)
+
+
+def test_strips_fill_the_sheet_without_overlap():
+    edges = sorted(STRIPS.values())
+    assert edges[0][0] == 0 and edges[-1][1] == SHEET
+    assert all(a[1] == b[0] for a, b in zip(edges, edges[1:]))
+
+
+def test_the_wing_passes_every_check(plan):
+    assert checks.check_all(plan, REPORT) == []
+
+
+def test_every_mesh_is_used_and_every_set_has_a_recipe(plan):
+    assert set(REPORT) == set(checks.wing_parts(plan))
+    assert {e["set"] for e in REPORT.values() if "set" in e} <= set(recipes.RECIPES)
+
+
+def test_skins_replace_props_that_exist(plan):
+    placed = {i.prop for i in plan.props if i.room == aero_bay.ROOM}
+    assert set(aero_bay.SKINS) <= placed
+
+
+def test_too_many_triangles_and_uvs_outside_the_texture_are_reported():
+    assert checks.check_asset("A", CUBE) == []
+    assert "triangles" in checks.check_asset("A", CUBE | {"triangles": 10001})[0]
+    assert "UVs" in checks.check_asset("A", CUBE | {"uv": [0, -0.2, 1, 1]})[0]
+
+
+def test_a_part_outside_its_prop_is_reported():
+    box = ((-1, -1, 0), (1, 1, 2))
+    assert checks.check_skin("P", [Place("A")], box, {"A": CUBE}) == []
+    assert "sticks" in checks.check_skin("P", [Place("A", (1, 0, 0))], box, {"A": CUBE})[0]
+    assert "not built" in checks.check_skin("P", [Place("B")], box, {"A": CUBE})[0]
+
+
+def test_scenery_in_a_walkway_is_reported_unless_it_hangs_above():
+    zones = {"CLR_Path": ((0, 0, 0), (10, 10, 12))}
+    assert checks.check_scenery([Place("A", (5, 5, 0))], zones, {}, {"A": CUBE})
+    assert checks.check_scenery([Place("A", (5, 5, 9))], zones, {}, {"A": CUBE}) == []
+    assert checks.check_scenery([Place("A", (20, 5, 0))], zones, {}, {"A": CUBE}) == []
+
+
+def test_a_tilted_part_rests_on_its_shelf():
+    bounds = ([-2, -2, 0], [2, 2, 0.5])
+    place = aero_bay.settled(Place("Hood", (0, 0, 4.4), tilt=36), bounds)
+    assert aero_bay.box_of(place, bounds)[0][2] == pytest.approx(4.4)
+
+
+def test_maps_of_the_wrong_size_or_kind_are_reported(tmp_path):
+    image = pytest.importorskip("PIL.Image")
+    path = tmp_path / "Set_NormalMap.png"
+    assert "missing" in checks.check_map(path, 64)[0]
+    image.new("RGB", (64, 64), (128, 128, 255)).save(path)
+    assert checks.check_map(path, 64) == []
+    assert "not 128 px" in checks.check_map(path, 128)[0]
+    image.new("RGB", (64, 64), (90, 90, 90)).save(path)
+    assert "normal map" in checks.check_map(path, 64)[0]
+
+
+def test_a_directx_normal_map_is_reported(tmp_path):
+    image = pytest.importorskip("PIL.Image")
+    for green, bad in ((200, False), (56, True)):
+        path = tmp_path / f"{green}_NormalMap.png"
+        image.new("RGB", (64, 64), (128, green, 240)).save(path)
+        assert bool(checks.check_normal_direction(path, STRIPS["beam"], SHEET)) == bad
+
+
+def test_painter_failing_leaves_no_old_maps(tmp_path, monkeypatch):
+    old = tmp_path / "Workshop_ColorMap.png"
+    old.write_bytes(b"old")
+    monkeypatch.setattr(painter, "find_painter", lambda: pathlib.Path(sys.executable))
+    with pytest.raises(painter.PainterError):
+        painter.run({"out": str(tmp_path), "layers": []})
+    assert not old.exists()
