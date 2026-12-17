@@ -41,11 +41,20 @@ Never call `InvokeClient`. A client can refuse to answer and hold the server thr
 | `SetBuild` | `{ paint = { colorHex, finish }, parts = { [slot]: part id }, suspension }` | The build as accepted | Burst 4, then one per second | Changes only the caller's own car; the request cannot name another. All parts are free to use until inventory exists |
 | `LeaveVehicle` | None | `ExitSpot` (`x`, `y`, `z`, `facingX`, `facingZ`) | Burst 3, then one per second | Only the caller's current car; the server takes physics ownership, checks the exit space, and returns a server-selected stand position |
 | `ResetVehicle` | None | `true` | Burst 2, then one per 2 s | Only the caller's current car; server checks driving state and safe placement, and refuses if no clear reset point exists |
+| `GetToolkitInfo` | None | Whether this player is a developer, and which tools are on | Burst 3, then one per 2 s | The answer only decides what to show. The server checks again on every command |
+| `DevCommand` | Command name, and a table | Depends on the command | Burst 20, then eight per second | The most powerful remote. Refuses everyone who is not a developer, and everyone while the toolkit is off. Runs only commands listed in `DevCommands`, on the caller and their own car, or on shared doors, light and gravity |
+| `SubmitReport` | A report: category, severity, text, and device readings | `{ id, isSaved }` | Burst 2, then one per 20 s | Open to every player. `ReportRules.parse` keeps only known fields within set sizes. The server adds its own measurements, kept apart from the client's |
 
 Refusals: `InvalidVehicle`, `NotOwned`, `VehicleUnavailable`, `NoFreeBay`, `PlayerLeft`,
 `NoVehicle`, `InvalidPaint`, `InvalidColor`, `InvalidFinish`,
 `InvalidBuild`, `InvalidParts`, `InvalidSlot`, `InvalidPart`, `PartDoesNotFit`, `InvalidSuspension`, plus
 `TooFast`, `NoRoom`, `NoResetSpace`, `NotDriving`, `RateLimited` and `InternalError` from the registry.
+
+Toolkit refusals: `Disabled`, `NotAllowed`, `UnknownCommand`, `InvalidPlace`, `NotForCars`,
+`NoCharacter`, `CouldNotEnter`, `InvalidTuning`, `InvalidDoor`, `InvalidDoorState`, `DoorIsMoving`,
+`InvalidTime`, `InvalidPreset`, `InvalidTest`, `TestIsRunning`, `InvalidReport`, `InvalidCategory`,
+`InvalidSeverity`, `DescriptionTooShort`, `InvalidStatus` and `ReportNotFound`. Someone who is not a
+developer always gets the same refusal, so they cannot find out which commands exist.
 
 A build is accepted or refused as a whole, so a car never ends up half changed.
 
@@ -63,4 +72,6 @@ Defences for systems that are not built yet are requirements, not existing featu
 | Movement | Spoofed speed, teleporting, vertical movement | Server checks sampled speed and 3D displacement, and resets cars outside world bounds or after repeated implausible motion |
 | Data | Server hopping to duplicate items | Session lock and `UpdateAsync` |
 | Purchases | Faking a purchase message | Grant only inside `ProcessReceipt`, once per `PurchaseId`, after the save succeeds |
+| Developer tools | Calling a command without permission, or claiming to be a developer | `DevPermissions` decides on the server for every call, from a list clients cannot read. Anything but `true` in a switch means off |
+| Reports | Flooding, huge or false reports, reading the webhook address | Rate and size limits; server measurements kept separately; the address is a Roblox secret that scripts cannot read, and is never in the code |
 | Text | Offensive build names | Filter with `TextService` before anyone else sees it |

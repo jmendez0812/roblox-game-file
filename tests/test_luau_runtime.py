@@ -40,9 +40,9 @@ def _long(s: str) -> str:
 
 
 def harness() -> str:
-    mods = {p.stem: p.read_text() for p in sorted((SRC / "shared").glob("*.luau"))}
+    mods = {p.stem: p.read_text(encoding="utf-8") for p in sorted((SRC / "shared").glob("*.luau"))}
     lines = [
-        "local mock = (function()", (HERE / "mock_roblox.luau").read_text(), "end)()",
+        "local mock = (function()", (HERE / "mock_roblox.luau").read_text(encoding="utf-8"), "end)()",
         "local SRC = {}",
     ]
     for name, text in mods.items():
@@ -83,7 +83,7 @@ function envFor(name)
 	}
 	return setmetatable(env, { __index = base })
 end
-local test = assert(loadstring(''' + _long((HERE / "smoke.luau").read_text()) + ''', "smoke"))
+local test = assert(loadstring(''' + _long((HERE / "smoke.luau").read_text(encoding="utf-8")) + ''', "smoke"))
 setfenv(test, envFor("smoke"))
 test()
 print("ALL OK")

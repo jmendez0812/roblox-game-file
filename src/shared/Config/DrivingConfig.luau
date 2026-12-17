@@ -33,6 +33,10 @@ local DrivingConfig = {
 	resetReach = 60,
 	-- Anything higher than this above the road counts as being in the way of a reset car.
 	resetClearance = 1.6,
+	-- A reset car may stand on a lift, but not with one side this much higher than the other.
+	resetMaxLean = 0.6,
+	-- How far to each side of a wheel's middle the ground must be level too.
+	resetWheelMargin = 0.6,
 	-- Places to try, from the car's own outward, until one is free.
 	resetOffsets = {
 		{ right = 0, forward = 0 },

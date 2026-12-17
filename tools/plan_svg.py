@@ -270,7 +270,7 @@ def main() -> int:
     for n in ([args.stage] if args.stage else sorted(STAGES)):
         out = ROOT / "docs" / "plans" / f"stage{n}_plan.svg"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(generate(n))
+        out.write_text(generate(n), encoding="utf-8", newline="\n")
         print(f"wrote {out.relative_to(ROOT)}")
     return 0
 

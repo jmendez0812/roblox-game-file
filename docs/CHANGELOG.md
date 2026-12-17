@@ -10,10 +10,17 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 - Two cyber cars from the owner's references, modelled in code in `art/cars`: Hyperion Zero, a
   mid-engine hypercar, and Valkyrie GT, a widebody muscle coupe. `art/build_cars.py` bakes 1024 px PBR
-  maps, exports review and game bundles and renders previews into `docs/previews/cars`. Their
-  catalogue and handling entries wait in `scripts/models/CyberCars.luau` until their meshes are
-  uploaded. See [the cyber cars](VEHICLE_ARCHITECTURE.md#the-cyber-cars).
+  maps, exports review and game bundles and renders previews into `docs/previews/cars`. Both are in
+  the catalogue with their factory parts, handling and uploaded textures. See [the cyber cars](VEHICLE_ARCHITECTURE.md#the-cyber-cars).
 - `build-models` can give meshes a `SurfaceAppearance` from `art/texture-ids.json`.
+- Claude Code can see and test the open place through Roblox's official Studio MCP server, next to Rojo. The
+  [workflow guide](DEVELOPMENT_WORKFLOW.md#rojo-and-studio-mcp) says which one owns what.
+- `lune run scripts/save-from-studio`, which copies a model made in Studio into the repository.
+- A [developer and playtest toolkit](DEVELOPER_TOOLKIT.md): the F4 panel for developers and the F6 bug
+  reporter for every player. The server decides who is a developer. `PROTOCOL_VERSION` is 6.
+- `lune run scripts/studio-test`, which plays the game in Roblox Studio by itself and reports what works.
+  It waits while another window is active, because Studio then runs at about 5 frames a second.
+- `lune run scripts/health-check`, which checks the whole project without Studio.
 - The Stage 4 garage lobby as the game's garage, with its gate joined to the test track. Cars come out
   on its spawn pads, and there is ground around it.
 - A car picker. Playtests unlock every car, through `PlaytestConfig`.
@@ -32,6 +39,13 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Fixed
 
+- Someone put out of a driver's seat, for example another player's, could not drive any car until they
+  respawned.
+- Reset could leave a car wedged and tilted inside a lift. It looked for ground under the car's middle,
+  where a lift has a gap. It now puts all four wheels on the
+  deck, or the car beside the lift.
+- Cars trembled while standing still, by up to 3 degrees. Their hidden weight was a thin slab, so their
+  springs overcorrected. It is now as tall and wide as the body.
 - Lobby sign text was tiny, because Roblox ignores `TextScaled` when wrapping is off.
 - Cars could not climb a scissor lift or the alignment rack, and one behind a lift was trapped. Slow
   cars now get help up steep slopes, and their bodies pass through these ramps. See `climbAssist` and
@@ -39,6 +53,8 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Changed
 
+- `build-place` checks a new place before it replaces the old one, and keeps the old one in
+  `build/backups`.
 - The game is lit as daytime instead of night, to suit the lobby.
 - Lifts, the dyno and other furniture can be driven on: their collision shapes now answer raycasts,
   which is how car wheels find the ground.

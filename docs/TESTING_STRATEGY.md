@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | Static | StyLua, Selene, luau-lsp | Formatting, common mistakes, types, module references | Behaviour |
 | Automated | Lune | Rules, configuration, built place structure | Physics, rendering, replication, input |
+| Studio, automatic | `lune run scripts/studio-test` | Every car in the garage and on the track, the toolkit, two players | Real input devices, internet delay, saving, how it looks |
 | Studio solo | Test mode | Interface, camera, spawning, one client | Multiplayer timing |
 | Studio multiplayer | Server & Clients mode, player count above 0 | Replication, voting, disconnects | Real latency, devices |
 | Published test place | Real devices | DataStores, teleports, purchases, performance | |
@@ -124,6 +125,24 @@ Run on 2026-12-15 in Studio on a PC with one player. Use the
 
 `scripts/build-place`
 measures boxes, so it cannot show how cars feel, how the lobby looks, or how fast it runs.
+
+## Automatic Studio tests
+
+Run on 2026-12-16 on a PC, with `lune run scripts/studio-test`.
+
+| Part | Result |
+| --- | --- |
+| Everything, in one run | 119 of 121 passed, at `01c17ee`. Both failures were mistakes in the tests |
+| `track.tuner_coupe_01.reset` | The server reset the teleported car three times, but the test moved it again before looking. Fixed, then passed 3 of 3, and once with each other car |
+| `broken.driving` | One long frame made the standing car dip just as its height was read. The test now takes the middle of a second of readings. A 0.12 s freeze failed the old test and passes the new one |
+
+The whole suite was not run again after those two fixes.
+
+The Boulderjack and the Solvane cannot take the track's tightest hairpins inside the lane: their turning
+circle is wider than the bend. The test allows for that.
+
+Not tested: real phones and gamepads, internet delay, more than two players, saving reports, the webhook,
+and how the panel looks.
 
 ## Device coverage
 

@@ -27,6 +27,7 @@ export type Wheel = {
 	isFront: boolean,
 	opposite: number, -- index of the wheel on the same axle
 	compression: number,
+	contact: RaycastResult?, -- what the wheel stands on
 	isGrounded: boolean,
 	isSliding: boolean,
 	steer: number, -- radians
@@ -41,6 +42,8 @@ export type Simulator = {
 	label: string, -- P, R, N or D
 	groundedWheels: number,
 	step: (input: Input, deltaTime: number) -> (),
+	-- Replaces how the car drives, without stopping it. Only the developer tools do this.
+	retune: (handling: Types.HandlingDefinition, climbAssistScale: number) -> (),
 }
 
 -- Where the ray starts, above the wheel's center. High enough to start above a steep bump.
@@ -66,6 +69,7 @@ function VehicleSimulator.new(
 	local wheelbase = definition.dimensions.wheelbase
 	local engine, brakes, tires = handling.engine, handling.brakes, handling.tires
 	local peakSlip = math.rad(tires.peakSlip)
+	local climbAssist = DrivingConfig.climbAssist
 
 	local rayParameters = RaycastParams.new()
 	rayParameters.FilterType = Enum.RaycastFilterType.Exclude
@@ -80,6 +84,7 @@ function VehicleSimulator.new(
 			isFront = string.match(name, "^Front") ~= nil,
 			opposite = 0,
 			compression = 0,
+			contact = nil,
 			isGrounded = false,
 			isSliding = false,
 			steer = 0,
@@ -113,6 +118,7 @@ function VehicleSimulator.new(
 			else
 				wheel.compression = -droop
 			end
+			wheel.contact = hits[index]
 			wheel.isGrounded = hits[index] ~= nil
 			wheel.isSliding = false
 		end
@@ -189,7 +195,7 @@ function VehicleSimulator.new(
 			{ direction = direction, throttle = throttle, brake = brake },
 			-frame.gravity * forward.Y,
 			forwardSpeed,
-			DrivingConfig.climbAssist,
+			climbAssist,
 			DrivingConfig.climbAssistSpeed
 		)
 		along += assist * share
@@ -286,6 +292,13 @@ function VehicleSimulator.new(
 		simulator.groundedWheels = grounded
 	end
 
+	local function retune(tuned: Types.HandlingDefinition, climbAssistScale: number)
+		handling = tuned
+		engine, brakes, tires = tuned.engine, tuned.brakes, tuned.tires
+		peakSlip = math.rad(tires.peakSlip)
+		climbAssist = DrivingConfig.climbAssist * climbAssistScale
+	end
+
 	simulator = {
 		wheels = wheels,
 		speed = 0,
@@ -294,6 +307,7 @@ function VehicleSimulator.new(
 		label = "P",
 		groundedWheels = 0,
 		step = step,
+		retune = retune,
 	}
 	return simulator
 end

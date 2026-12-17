@@ -14,6 +14,7 @@ type Slots = { Types.SlotDefinition }
 type Suspensions = { [string]: Types.SuspensionDefinition }
 type Handlings = { [string]: Types.HandlingDefinition }
 type Themes = { [string]: Types.ThemeDefinition }
+type DevTools = typeof(require("./DevToolsConfig"))
 type Playtest = { unlockAllVehicles: boolean }
 type Driving = {
 	maxExitStepUp: number,
@@ -445,6 +446,64 @@ function ConfigValidator.validate(
 	validateDriving(driving, report)
 
 	table.sort(problems)
+	return problems
+end
+
+-- Separate from `validate`, because a mistake here must switch off the developer tools, not the game.
+function ConfigValidator.validateDevTools(tools: DevTools): { string }
+	local problems: { string } = {}
+	local function check(name: string, value: unknown, low: number, high: number)
+		if type(value) ~= "number" or value ~= value or value < low or value > high then
+			table.insert(problems, `devTools.{name} must be from {low} to {high}`)
+		end
+	end
+
+	for _, name in
+		{
+			"EnableDevToolkit",
+			"EnableDevOverlay",
+			"EnablePlaytestFeedback",
+			"EnableAutomatedTestTools",
+			"EnableExternalFeedbackWebhook",
+		}
+	do
+		if type((tools :: any)[name]) ~= "boolean" then
+			table.insert(problems, `devTools.{name} must be true or false`)
+		end
+	end
+
+	local recorder, limits = tools.recorder, tools.report
+	check("recorder.seconds", recorder.seconds, 1, 30)
+	check("recorder.samplesPerSecond", recorder.samplesPerSecond, 1, 20)
+	check("report.minDescription", limits.minDescription, 1, 100)
+	check("report.maxDescription", limits.maxDescription, 100, 2000)
+	check("report.maxDetails", limits.maxDetails, 100, 2000)
+	check("report.maxLogLines", limits.maxLogLines, 0, 50)
+	check("report.maxLogLength", limits.maxLogLength, 40, 500)
+	check("report.nearbyRadius", limits.nearbyRadius, 1, 50)
+	check("report.maxNearby", limits.maxNearby, 0, 20)
+	check("report.keptOnServer", limits.keptOnServer, 1, 500)
+	check("report.reviewDays", limits.reviewDays, 1, 30)
+	check("report.saveAttempts", limits.saveAttempts, 1, 6)
+	-- Clients can read this file, so it may hold the secret's name but never an address.
+	if not isText(limits.webhookSecret) or string.find(limits.webhookSecret, "[^%w_]") then
+		table.insert(problems, "devTools.report.webhookSecret must be a secret's name, not a value")
+	end
+
+	local seen: { [string]: boolean } = {}
+	for _, tunable in tools.tunables do
+		local isRange = tunable.min >= 0
+			and tunable.min < 1
+			and tunable.max > 1
+			and tunable.max <= 3
+		if not isRange then
+			table.insert(problems, `devTools.tunables.{tunable.key}: its range must include 1`)
+		end
+		if seen[tunable.key] then
+			table.insert(problems, `devTools.tunables.{tunable.key} is listed twice`)
+		end
+		seen[tunable.key] = true
+	end
 	return problems
 end
 
