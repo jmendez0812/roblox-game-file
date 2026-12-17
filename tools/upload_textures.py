@@ -9,7 +9,7 @@ part way can simply be run again.
 
 The key needs the asset:read and asset:write scopes. It is read from ROBLOX_OPEN_CLOUD_KEY.
 In a Claude Code cloud session where the key is saved as a network secret for apis.roblox.com,
-leave the variable unset: the proxy adds the real key to each request.
+pass --proxy-key instead: the proxy adds the real key to each request.
 
 Upload the PNGs from the same build as the meshes imported in Studio, or the maps will not line
 up with the UVs: art/export/cars_manifest.json must match that build.
@@ -73,8 +73,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--user-id", required=True, help="your Roblox user id (from your profile URL)")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--proxy-key", action="store_true",
+                        help="cloud session only: the proxy adds the key saved as a network secret")
     options = parser.parse_args()
-    key = os.environ.get("ROBLOX_OPEN_CLOUD_KEY", "injected-by-proxy")
+    key = os.environ.get("ROBLOX_OPEN_CLOUD_KEY", "").strip()
+    if options.proxy_key:
+        key = key or "injected-by-proxy"
+    elif not key and not options.dry_run:
+        raise SystemExit(
+            "ROBLOX_OPEN_CLOUD_KEY is not set.\n"
+            "  Command Prompt: set ROBLOX_OPEN_CLOUD_KEY=your-key\n"
+            "  PowerShell:     $env:ROBLOX_OPEN_CLOUD_KEY = \"your-key\"\n"
+            "Then run this again in the same window.")
 
     ids = json.loads(IDS.read_text())
     todo = [name for name, value in sorted(ids.items()) if not value]
