@@ -41,7 +41,9 @@ function Car.waitUntil(seconds: number, check: () -> boolean): boolean
 		end
 		task.wait()
 	end
-	return false
+	-- It may have become true during the last wait. Callers that act in step with the server would
+	-- otherwise miss it every time.
+	return check()
 end
 
 function Car.waitFor(vehicleId: string): boolean
@@ -119,6 +121,19 @@ function Car.watch(seconds: number, isDone: (() -> boolean)?)
 		end
 	end
 	return seen
+end
+
+-- The middle of the heights over `seconds`. One long frame makes a standing car dip for a moment, so
+-- a single reading can be wrong.
+function Car.restingHeight(seconds: number): number
+	local heights: { number } = {}
+	local time = 0
+	while time < seconds do
+		time += RunService.PostSimulation:Wait()
+		table.insert(heights, Car.model:GetPivot().Position.Y)
+	end
+	table.sort(heights)
+	return heights[math.ceil(#heights / 2)]
 end
 
 function Car.stop()
