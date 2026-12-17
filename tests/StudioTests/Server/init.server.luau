@@ -22,6 +22,11 @@ local PLAN_PART = 12
 local ALIVE_SECONDS = 15
 -- Studio cuts lines of about 1000 characters, and a cut line cannot be read back.
 local DETAIL_LENGTH = 600
+-- A slow Studio makes tests fail that would pass. See the agent.
+local QUICK_SECONDS = 2
+local SLOW_SECONDS = 1
+local WAIT_SECONDS = 600
+local ATTEMPTS = 3
 
 Harness.start()
 for _, suite in SUITES do
@@ -55,6 +60,56 @@ task.spawn(function()
 	end
 end)
 
+-- With several players only one window can be the active one, so those tests allow for slow ones.
+local isSpeedChecked = session.players == 1
+
+-- Waits until the game runs at full speed. False if it never does.
+local function waitForSpeed(player: Player): boolean
+	if not isSpeedChecked then
+		return true
+	end
+	local started = os.clock()
+	local isTold = false
+	while Harness.call(player, 30, "speed").quick < QUICK_SECONDS do
+		local waited = os.clock() - started
+		if waited > WAIT_SECONDS then
+			return false
+		elseif waited > QUICK_SECONDS * 2 and not isTold then
+			isTold = true
+			say({ kind = "slow" })
+		end
+		task.wait(0.5)
+	end
+	if isTold then
+		say({ kind = "quick" })
+	end
+	Harness.call(player, 30, "forgetSlow")
+	return true
+end
+
+-- Runs a test, and again if it failed while Studio was slow. Nil if Studio stays slow.
+local function runAtSpeed(player: Player, id: string): any
+	for attempt = 1, ATTEMPTS do
+		if not waitForSpeed(player) then
+			return nil
+		end
+		say({ kind = "begin", id = id })
+		local result = Harness.run(player, id) :: any
+		if not isSpeedChecked or result.status ~= "Failed" then
+			return result
+		end
+		local slow = Harness.call(player, 30, "speed").slow
+		if slow < SLOW_SECONDS then
+			return result
+		elseif attempt == ATTEMPTS then
+			result.status = "NotTested"
+			result.detail = string.format("Studio was slow for %.0f s. ", slow) .. result.detail
+			return result
+		end
+	end
+	return nil
+end
+
 local deadline = os.clock() + JOIN_SECONDS
 while not Harness.areReady(session.players) and os.clock() < deadline do
 	task.wait(0.2)
@@ -62,8 +117,11 @@ end
 if Harness.areReady(session.players) then
 	local first = Harness.players()[1]
 	for _, test in chosen do
-		say({ kind = "begin", id = test.id })
-		local result = Harness.run(first, test.id)
+		local result = runAtSpeed(first, test.id)
+		if not result then
+			say({ kind = "problem", text = "Studio stayed slow, so the rest was not tested" })
+			break
+		end
 		say({
 			kind = "result",
 			id = test.id,

@@ -31,6 +31,7 @@ local POLL_SECONDS = 2
 -- A running test says it is alive every 15 seconds.
 local SILENCE_SECONDS = 150
 local TEST_SECONDS = 900
+local ACTIVATE_SECONDS = 10
 
 type Batch = { name: string, change: string?, sessions: { { name: string, players: number } } }
 local BATCHES: { Batch } = {
@@ -92,6 +93,8 @@ local function take(line: string)
 		if message.status ~= "Passed" then
 			print(`             {message.detail}`)
 		end
+	elseif message.kind == "slow" then
+		print("  WAITING    Studio is slow: click the test window, or leave the PC alone")
 	elseif message.kind == "problem" then
 		print(`  PROBLEM    {message.text}`)
 	end
@@ -103,9 +106,10 @@ local function runBatch(batch: Batch, sessions: { any })
 		session.run = run
 	end
 	local path = TestPlace.build(batch.name, batch.change, { run = run, sessions = sessions })
-	state.isDone, state.current = false, nil
+	state.isDone, state.isSlow, state.current = false, false, nil
 	local app = StudioApp.open(path, run)
 	local lastWord, testStarted, current = os.clock(), os.clock(), nil :: string?
+	local activated = 0
 	while not state.isDone do
 		task.wait(POLL_SECONDS)
 		local lines = app.read()
@@ -118,6 +122,10 @@ local function runBatch(batch: Batch, sessions: { any })
 		end
 		if state.current ~= current then
 			current, testStarted = state.current, now
+		end
+		if state.isSlow and now - activated > ACTIVATE_SECONDS then
+			activated = now
+			app.activate()
 		end
 		local problem = nil
 		if now - lastWord > SILENCE_SECONDS then

@@ -52,6 +52,19 @@ return {
 		end,
 	},
 	{
+		name = "waiting for a slow Studio does not count as testing",
+		run = function()
+			local state = planned("a")
+			TestReport.add(state, { kind = "begin", id = "a" })
+			TestReport.add(state, { kind = "slow" })
+			TestKit.equal(state.isSlow, true, "it waits")
+			TestKit.equal(state.current, nil, "no test is running")
+			TestReport.add(state, { kind = "quick" })
+			TestKit.equal(state.isSlow, false, "it goes on")
+			TestKit.equal(TestReport.isGood(state), false, "a still has to run")
+		end,
+	},
+	{
 		name = "failures and unknown states are never shown as passes",
 		run = function()
 			local state = planned("a", "b")

@@ -14,6 +14,7 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 - A [developer and playtest toolkit](DEVELOPER_TOOLKIT.md): the F4 panel for developers and the F6 bug
   reporter for every player. The server decides who is a developer. `PROTOCOL_VERSION` is 6.
 - `lune run scripts/studio-test`, which plays the game in Roblox Studio by itself and reports what works.
+  It waits while another window is active, because Studio then runs at about 5 frames a second.
 - `lune run scripts/health-check`, which checks the whole project without Studio.
 - The Stage 4 garage lobby as the game's garage, with its gate joined to the test track. Cars come out
   on its spawn pads, and there is ground around it.

@@ -100,7 +100,11 @@ lune run scripts/studio-test
 | `track.tuner_coupe_01.full_lap` | One test, or every test whose id starts like this |
 | `place` | Nothing: it builds `build/studio-test/manual.rbxl`, whose Tests tab has every test |
 
-- It needs Windows and a Studio that is signed in. Leave its windows alone while it runs.
+- It needs Windows and a Studio that is signed in. Leave the PC alone while it runs: Studio drops to
+  about 5 frames a second when another window is active, and cars cannot be tested like that.
+- If that happens, the run prints `WAITING` and goes on when the test window is active again. Click it,
+  or leave the PC alone for 20 seconds and the script does it. A test that failed meanwhile runs again.
+  After 10 minutes of waiting the rest is `NOT TESTED`.
 - `track` takes several minutes for each car.
 - The report is `build/studio-test/report.md`. The command fails unless every test passed or was skipped.
 - It installs a small plugin for the run and removes it. If a run was stopped by force, delete
