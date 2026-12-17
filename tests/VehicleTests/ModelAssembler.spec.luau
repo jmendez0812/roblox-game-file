@@ -136,4 +136,32 @@ return {
 			TestKit.hasMessage(problems, "sports_coupe_01: has no entry")
 		end,
 	},
+	{
+		name = "adds baked PBR maps once every id is recorded, and keeps paint paintable",
+		run = function()
+			local export = manifest()
+			local paint = export.tuner_coupe_01.meshes[1]
+			paint.surface = "Car_Body"
+			paint.colorMap = false
+			local glass = export.tuner_coupe_01.meshes[2]
+			glass.surface = "Car_Detail"
+			local textures = {
+				Car_Body_NormalMap = "rbxassetid://11",
+				Car_Body_RoughnessMap = "rbxassetid://12",
+				Car_Body_MetalnessMap = "rbxassetid://13",
+				Car_Detail_ColorMap = "rbxassetid://20",
+				Car_Detail_NormalMap = "",
+			}
+			local result = ModelAssembler.assemble(export, idsFor(export), textures)
+			TestKit.equal(table.concat(result.problems, "; "), "")
+			local car = reloaded(result.models["Vehicles/tuner_coupe_01.rbxm"])
+			local appearance = car.Body.Paint:FindFirstChildOfClass("SurfaceAppearance")
+			TestKit.isTrue(appearance ~= nil, "painted mesh has a SurfaceAppearance")
+			TestKit.equal(appearance.NormalMap, "rbxassetid://11")
+			TestKit.equal(appearance.ColorMap, "", "no ColorMap, so the paint color shows")
+			TestKit.isTrue(car.Body.Paint:HasTag("Paintable"), "still paintable")
+			TestKit.equal(car.Body.Glass:FindFirstChildOfClass("SurfaceAppearance"), nil)
+			TestKit.equal(table.concat(result.untextured, ","), "tuner_coupe_01__Glass")
+		end,
+	},
 }

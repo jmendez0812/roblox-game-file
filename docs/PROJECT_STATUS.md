@@ -32,6 +32,7 @@ Updated 2026-12-16. Version 0.6.0, plus the unified place.
 | Decision | Why it matters |
 | --- | --- |
 | Publish a private test place, following the [playtest guide](PLAYTEST_GUIDE.md) | The only way to measure on a real phone. The new cars are about 41,000 triangles each, twice the target, and the lobby has about 8,500 parts |
+| Import the [cyber cars](VEHICLE_ARCHITECTURE.md#the-cyber-cars) in Studio and upload their textures | Hyperion Zero and Valkyrie GT are modelled, baked and validated, but cannot enter the catalogue without mesh ids |
 | [ADR-007](TECHNICAL_ARCHITECTURE.md#adr-007-world-layout-needs-approval-before-phase-3) and [ADR-008](TECHNICAL_ARCHITECTURE.md#adr-008-loaner-vehicles-in-showdown-needs-approval-before-phase-3) | Needed before Showdown, not before driving |
 
 ## Documents

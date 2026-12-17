@@ -92,7 +92,7 @@ return {
 		end,
 	},
 	{
-		name = "MVP content: three vehicles, five themes, twelve players",
+		name = "MVP content: five vehicles, five themes, twelve players",
 		run = function()
 			local vehicleCount, themeCount = 0, 0
 			for _ in VehicleConfig do
@@ -101,7 +101,7 @@ return {
 			for _ in ThemeConfig do
 				themeCount += 1
 			end
-			TestKit.equal(vehicleCount, 3, "vehicles")
+			TestKit.equal(vehicleCount, 5, "vehicles")
 			TestKit.equal(themeCount, 5, "themes")
 			TestKit.equal(GameConfig.match.maxPlayers, 12, "maxPlayers")
 		end,

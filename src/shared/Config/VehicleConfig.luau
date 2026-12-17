@@ -128,6 +128,59 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 		},
 		unlock = { kind = "Purchase", price = 3000, minLevel = 2 },
 	},
+
+	-- The cyber cars, modelled in art/cars and built by art/build_cars.py.
+	hypercar_01 = {
+		id = "hypercar_01",
+		displayName = "Hyperion Zero",
+		description = "A low mid-engine hypercar with cyan LED fangs and a twin-element wing.",
+		category = "Supercar",
+		baseModelName = "hypercar_01",
+		defaultPaint = { colorHex = "#B9BEC4", finish = "Metallic" },
+		defaultSuspension = "Stock",
+		slots = { "FrontBumper", "Spoiler", "Wheels" },
+		stockParts = {
+			Wheels = "wheels_hyperion_stock",
+			FrontBumper = "front_hyperion_stock",
+			Spoiler = "spoiler_hyperion_stock",
+		},
+		suspensionPresets = { "Stock", "Lowered" },
+		fitmentTags = { "hypercar_01", "road_wheels" },
+		dimensions = {
+			length = 16.8,
+			width = 7.3,
+			height = 4.2,
+			wheelbase = 9.9,
+			wheelDiameter = 2.5,
+		},
+		unlock = { kind = "Purchase", price = 9000, minLevel = 8 },
+	},
+
+	muscle_coupe_01 = {
+		id = "muscle_coupe_01",
+		displayName = "Valkyrie GT",
+		description = "A widebody cyber-muscle coupe with an exposed intercooler and side exhausts.",
+		category = "Muscle",
+		baseModelName = "muscle_coupe_01",
+		defaultPaint = { colorHex = "#A9AEB3", finish = "Metallic" },
+		defaultSuspension = "Stock",
+		slots = { "FrontBumper", "Spoiler", "Wheels" },
+		stockParts = {
+			Wheels = "wheels_valkyrie_stock",
+			FrontBumper = "front_valkyrie_stock",
+			Spoiler = "spoiler_valkyrie_stock",
+		},
+		suspensionPresets = { "Stock", "Lowered", "Slammed" },
+		fitmentTags = { "muscle_coupe_01", "coupe", "road_wheels" },
+		dimensions = {
+			length = 17.2,
+			width = 7.4,
+			height = 4.5,
+			wheelbase = 10.2,
+			wheelDiameter = 2.5,
+		},
+		unlock = { kind = "Purchase", price = 6500, minLevel = 5 },
+	},
 }
 
 return vehicles

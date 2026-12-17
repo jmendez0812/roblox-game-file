@@ -8,6 +8,11 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Added
 
+- Two cyber cars from the owner's references, modelled in code in `art/cars`: Hyperion Zero, a
+  mid-engine hypercar, and Valkyrie GT, a widebody muscle coupe. `art/build_cars.py` bakes 1024 px PBR
+  maps, exports review and game bundles and renders previews into `docs/previews/cars`. Both are in
+  the catalogue with their factory parts, handling and uploaded textures. See [the cyber cars](VEHICLE_ARCHITECTURE.md#the-cyber-cars).
+- `build-models` can give meshes a `SurfaceAppearance` from `art/texture-ids.json`.
 - Claude Code can see and test the open place through Roblox's official Studio MCP server, next to Rojo. The
   [workflow guide](DEVELOPMENT_WORKFLOW.md#rojo-and-studio-mcp) says which one owns what.
 - `lune run scripts/save-from-studio`, which copies a model made in Studio into the repository.

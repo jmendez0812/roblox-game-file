@@ -1,8 +1,10 @@
 --[[
 	Writes art/mesh-ids.json from a place that art/export/models.glb was imported into.
 
-	Usage: lune run scripts/read-mesh-ids <saved place.rbxl>
+	Usage: lune run scripts/read-mesh-ids <saved place.rbxl> [manifest]
 	Nothing is written unless every mesh in the manifest was found, at the size it was exported.
+	With the default manifest, mesh-ids.json is replaced. With another one, such as
+	art/export/cars_manifest.json, its ids are added and every id already recorded is kept.
 
 	Studio names each imported part after its Blender mesh and puts it in a model with the
 	object's name, which is the name the manifest uses. A mesh with two materials becomes two
@@ -15,6 +17,7 @@ local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
 local OUTPUT = "art/mesh-ids.json"
+local DEFAULT_MANIFEST = "art/export/manifest.json"
 local SIZE_TOLERANCE = 0.01
 
 local placePath = process.args[1]
@@ -23,7 +26,9 @@ if not placePath then
 	process.exit(1)
 end
 
-local manifest: any = serde.decode("json", fs.readFile("art/export/manifest.json"))
+local manifestPath = process.args[2] or DEFAULT_MANIFEST
+local merging = manifestPath ~= DEFAULT_MANIFEST
+local manifest: any = serde.decode("json", fs.readFile(manifestPath))
 -- The manifest entries made from each Blender object, in material order.
 local expected: { [string]: { any } } = {}
 for _, asset in manifest do
@@ -89,5 +94,12 @@ if #problems > 0 then
 	process.exit(1)
 end
 
+if merging and fs.isFile(OUTPUT) then
+	for name, id in serde.decode("json", fs.readFile(OUTPUT)) do
+		if ids[name] == nil then
+			ids[name] = id
+		end
+	end
+end
 fs.writeFile(OUTPUT, serde.encode("json", ids, true))
 print(`Wrote {count} mesh ids to {OUTPUT}`)
