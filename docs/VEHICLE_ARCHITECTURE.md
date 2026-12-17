@@ -185,8 +185,9 @@ Their meshes were uploaded on 2026-12-15 and the ids are in `art/mesh-ids.json`.
 Hyperion Zero (`hypercar_01`, a mid-engine hypercar) and Valkyrie GT (`muscle_coupe_01`, a front-engine
 widebody coupe) are original designs from the owner's two reference images, modelled in code in
 `art/cars`. Their meshes were imported on 2026-12-17 and both are in the catalogue as `Purchase` vehicles, so
-`unlockAllVehicles` opens them for playtests. Their texture maps are not uploaded yet, so they show
-plain materials until `art/texture-ids.json` is filled and `build-models` is run again.
+`unlockAllVehicles` opens them for playtests. Their 56 texture maps were uploaded the same day and
+are applied as SurfaceAppearances; the painted parts take normal, roughness and metalness maps only, so
+player paint still shows.
 
 | | Hyperion Zero | Valkyrie GT |
 | --- | --- | --- |
