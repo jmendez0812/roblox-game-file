@@ -5,6 +5,7 @@
 
 local LogService = game:GetService("LogService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 -- First, because it has to see every button being made.
 local Buttons = require("@self/Buttons")
@@ -19,6 +20,27 @@ LogService.MessageOut:Connect(function(text, kind)
 	if kind == Enum.MessageType.MessageError and isOurs then
 		table.insert(errors, text)
 	end
+end)
+
+-- Studio drops to about 5 frames a second when its window is not the active one. Cars then move too
+-- little and bounce, so nothing measured meanwhile counts. One long frame alone is only a hitch.
+local SLOW_FRAME = 1 / 20
+local SLOW_FRAMES = 3
+local lastFrame = os.clock()
+local lastQuick, slowUntil = lastFrame, lastFrame
+local slowFrames, longestSlow = 0, 0
+RunService.PreRender:Connect(function()
+	local now = os.clock()
+	if now - lastFrame > SLOW_FRAME then
+		slowFrames += 1
+		slowUntil = now
+		if slowFrames >= SLOW_FRAMES then
+			longestSlow = math.max(longestSlow, now - lastQuick)
+		end
+	else
+		slowFrames, lastQuick = 0, now
+	end
+	lastFrame = now
 end)
 
 local Car = require("@self/Car")
@@ -41,6 +63,15 @@ local actions: { [string]: (...any) -> any } = {
 	forgetErrors = function()
 		table.clear(errors)
 		Car.press({})
+		return true
+	end,
+	-- How long the game has run at full speed, and the longest slow stretch since "forgetSlow".
+	speed = function()
+		local now = os.clock()
+		return { quick = if slowFrames > 0 then 0 else now - slowUntil, slow = longestSlow }
+	end,
+	forgetSlow = function()
+		longestSlow = 0
 		return true
 	end,
 	press = function(controls)

@@ -22,6 +22,8 @@ export type State = {
 	-- The test running now, and whether every session is over.
 	current: string?,
 	isDone: boolean,
+	-- Waiting for Studio to run at full speed. Nothing is tested meanwhile.
+	isSlow: boolean,
 }
 
 local LABELS: { [string]: string } = {
@@ -35,7 +37,15 @@ local ORDER = { "Failed", "NotTested", "Skipped", "Passed" }
 local TestReport = {}
 
 function TestReport.new(): State
-	return { entries = {}, byId = {}, problems = {}, session = "", current = nil, isDone = false }
+	return {
+		entries = {},
+		byId = {},
+		problems = {},
+		session = "",
+		current = nil,
+		isDone = false,
+		isSlow = false,
+	}
 end
 
 function TestReport.label(status: string): string
@@ -73,6 +83,10 @@ function TestReport.add(state: State, message: any)
 			entry.status, entry.detail = message.status, message.detail
 			entry.seconds = message.seconds
 		end
+	elseif message.kind == "slow" then
+		state.current, state.isSlow = nil, true
+	elseif message.kind == "quick" then
+		state.isSlow = false
 	elseif message.kind == "problem" then
 		table.insert(state.problems, `{state.session}: {message.text}`)
 	elseif message.kind == "end" then

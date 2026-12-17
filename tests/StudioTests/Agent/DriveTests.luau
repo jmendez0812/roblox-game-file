@@ -74,11 +74,12 @@ function DriveTests.settling(test: any)
 	local report = reporter(test)
 	place(130, 0, EAST, 0)
 	watch(2)
+	local height = Car.restingHeight(1)
 	local pivot = Car.model:GetPivot().Position
 	report(
-		math.abs(pivot.Y) < 0.1 and math.abs(pivot.X - 130) < 0.3,
+		math.abs(height) < 0.1 and math.abs(pivot.X - 130) < 0.3,
 		"stands still at its modelled height",
-		`height {f(pivot.Y)}, rolled {f(pivot.X - 130)}, {dial("Gear")}`
+		`height {f(height)}, rolled {f(pivot.X - 130)}, {dial("Gear")}`
 	)
 	-- A spring that is too strong for the frame rate throws the car from side to side for ever.
 	local rest = watch(2)

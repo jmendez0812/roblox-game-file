@@ -12,10 +12,24 @@ export type App = {
 	-- Every "[StudioTest]" line printed since the last call.
 	read: () -> { string },
 	isOpen: () -> boolean,
+	-- Makes its window the active one, unless somebody is using the PC.
+	activate: () -> (),
 	close: () -> (),
 }
 
 local MARK = "[StudioTest] "
+
+-- Studio runs slowly unless its window is the active one. Taking the keyboard from somebody who is
+-- typing would be worse, so this waits until nobody has touched the PC for a while.
+local IDLE_SECONDS = 20
+local ACTIVATE = [[
+Add-Type 'using System; using System.Runtime.InteropServices; public class Idle {
+[StructLayout(LayoutKind.Sequential)] struct Info { public uint size; public uint time; }
+[DllImport("user32.dll")] static extern bool GetLastInputInfo(ref Info info);
+public static double Seconds() { var i = new Info(); i.size = 8; GetLastInputInfo(ref i);
+return unchecked((uint)Environment.TickCount - i.time) / 1000.0; } }'
+if ([Idle]::Seconds() -ge %d) { [void](New-Object -ComObject WScript.Shell).AppActivate(%s) }
+]]
 
 local StudioApp = {}
 
@@ -116,6 +130,9 @@ function StudioApp.open(placePath: string, run: string): App
 		end,
 		isOpen = function()
 			return family(id) ~= ""
+		end,
+		activate = function()
+			powershell(string.format(ACTIVATE, IDLE_SECONDS, id))
 		end,
 		close = function()
 			local ids = family(id)

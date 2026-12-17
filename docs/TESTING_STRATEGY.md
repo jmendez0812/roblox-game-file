@@ -128,16 +128,15 @@ measures boxes, so it cannot show how cars feel, how the lobby looks, or how fas
 
 ## Automatic Studio tests
 
-Run on 2026-12-15 and 16 on a PC, with `lune run scripts/studio-test`.
+Run on 2026-12-16 on a PC, with `lune run scripts/studio-test`.
 
 | Part | Result |
 | --- | --- |
-| Garage, toolkit, two players, switches | 63 of 63 passed, at `262488f` |
-| Track, all three cars | 47 of 48 passed, at `b02cfa8`. The Hoshi over the hills failed: the test measured it on the next bumps. The test was fixed and that one then passed twice |
-| Track reset, after the last change to resetting | Passed with all three cars |
+| Everything, in one run | 119 of 121 passed, at `01c17ee`. Both failures were mistakes in the tests |
+| `track.tuner_coupe_01.reset` | The server reset the teleported car three times, but the test moved it again before looking. Fixed, then passed 3 of 3, and once with each other car |
+| `broken.driving` | One long frame made the standing car dip just as its height was read. The test now takes the middle of a second of readings. A 0.12 s freeze failed the old test and passes the new one |
 
-The track was not run again in full after `b02cfa8`. Only where reset and teleported cars are put down
-has changed since.
+The whole suite was not run again after those two fixes.
 
 The Boulderjack and the Solvane cannot take the track's tightest hairpins inside the lane: their turning
 circle is wider than the bend. The test allows for that.
