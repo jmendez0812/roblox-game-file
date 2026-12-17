@@ -64,6 +64,8 @@ checks, textures (Painter) and renders them. The layout still comes from `garage
 
 ## Results
 
+The owner approved these renders on 2026-12-17.
+
 ![Before, with the same camera and the same total light power](../../previews/benchmark/aero_before_bay.jpg)
 ![The Aero benchmark](../../previews/benchmark/aero_bay.jpg)
 

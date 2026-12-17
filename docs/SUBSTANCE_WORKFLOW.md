@@ -31,6 +31,9 @@ plain values, and covers the objects whose names match `meshes`. All fields are 
 
 - Painted steel is not metallic. With high metalness it only mirrors the dark room and looks black.
 - A set's old maps are deleted before it is made again, so a failed run never leaves old maps looking new.
+- Maps are tied to the mesh version they were painted for. If a mesh changes, `validate` asks for `texture` again.
+- A map of one flat value is not uploaded, because Roblox's moderation tends to reject those. An all-black
+  `MetalnessMap` is left out, since no map means not metal. Any other flat map is an error: give it variation.
 - The pipeline rejects maps that are missing, the wrong size or flat, and normal maps in DirectX format.
 
 ## Limits

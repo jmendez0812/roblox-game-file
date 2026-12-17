@@ -4,7 +4,8 @@
   py tools/asset_pipeline/garage_pipeline.py texture [set ...]      maps, in Substance 3D Painter
   py tools/asset_pipeline/garage_pipeline.py validate               the checks alone
   py tools/asset_pipeline/garage_pipeline.py preview [view ...]     renders of the Aero wing
-  py tools/asset_pipeline/garage_pipeline.py all
+  py tools/asset_pipeline/garage_pipeline.py all                    the four above
+  py tools/asset_pipeline/garage_pipeline.py prepare                checks and lists what to upload
 
 Needs Blender, Substance 3D Painter for `texture`, and Pillow. Guide: docs/SUBSTANCE_WORKFLOW.md.
 """
@@ -27,6 +28,9 @@ OUT = ROOT / "exports" / "garage"
 REPORT = ROOT / "art" / "garage" / "assets.json"
 PREVIEWS = ROOT / "docs" / "previews" / "benchmark"
 PREVIEW_BYTES = 200_000
+TEXTURES = OUT / "textures"
+MADE_FOR = TEXTURES / "made_for.json"  # {set: fingerprint of the meshes it was painted for}
+TEXTURE_IDS = ROOT / "art" / "garage" / "texture-ids.json"
 
 
 def blender(*arguments):
@@ -45,8 +49,16 @@ def build():
     validate(maps=False)
 
 
+def read_json(path):
+    return json.loads(path.read_text("utf-8")) if path.is_file() else {}
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent="\t", sort_keys=True) + "\n", "utf-8", newline="\n")
+
+
 def check_maps(texture_set):
-    folder = OUT / "textures"
+    folder = TEXTURES
     size = recipes.SIZES.get(texture_set, 1024)
     problems = [line for name in checks.MAPS
                 for line in checks.check_map(folder / f"{texture_set}_{name}.png", size)]
@@ -55,6 +67,8 @@ def check_maps(texture_set):
 
         problems = checks.check_normal_direction(
             folder / "Workshop_NormalMap.png", STRIPS["beam"], SHEET)
+    if read_json(MADE_FOR).get(texture_set) != checks.fingerprint(texture_set, read_json(REPORT)):
+        problems.append(f"{texture_set} was painted for other meshes. Run `texture {texture_set}`")
     return problems
 
 
@@ -62,7 +76,7 @@ def texture(sets):
     unknown = set(sets) - set(recipes.RECIPES)
     if unknown:
         raise PipelineError(f"no recipe for {sorted(unknown)}. Sets: {sorted(recipes.RECIPES)}")
-    final = OUT / "textures"
+    final = TEXTURES
     final.mkdir(parents=True, exist_ok=True)
     for name in sets or recipes.RECIPES:
         if not (OUT / "painter" / f"{name}_low.fbx").is_file():
@@ -77,6 +91,8 @@ def texture(sets):
                 raise PipelineError(f"{name}: {problem}") from None
             for path in made:
                 shutil.move(path, final / path.name)
+        write_json(MADE_FOR, read_json(MADE_FOR)
+                   | {name: checks.fingerprint(name, read_json(REPORT))})
         problems = check_maps(name)
         if problems:
             raise PipelineError("\n".join(problems))
@@ -99,6 +115,21 @@ def validate(maps=True):
     if problems:
         raise PipelineError("\n".join(problems))
     print("OK")
+
+
+def prepare():
+    """Uploads nothing. Lists the maps in art/garage/texture-ids.json, keeping the ids already there."""
+    validate()
+    if not (OUT / "aero.glb").is_file():
+        raise PipelineError("run `build` first: there is no aero.glb")
+    names, problems = checks.maps_to_upload(TEXTURES, recipes.RECIPES)
+    if problems:
+        raise PipelineError("\n".join(problems))
+    known = read_json(TEXTURE_IDS)
+    ids = {name: known.get(name, "") for name in names}
+    write_json(TEXTURE_IDS, ids)
+    print(f"{len(read_json(REPORT))} meshes in {OUT / 'aero.glb'}\n"
+          f"{sum(not i for i in ids.values())} maps to upload, {sum(bool(i) for i in ids.values())} done")
 
 
 def preview(views):
@@ -124,7 +155,7 @@ def shrink(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=["build", "texture", "validate", "preview", "all"])
+    parser.add_argument("action", choices=["build", "texture", "validate", "preview", "all", "prepare"])
     parser.add_argument("names", nargs="*", help="texture sets or views; none means all")
     options = parser.parse_args()
     try:
@@ -136,6 +167,8 @@ def main():
             validate()
         if options.action in ("preview", "all"):
             preview(options.names)
+        if options.action == "prepare":
+            prepare()
     except (PipelineError, painter.PainterError) as problem:
         print(f"FAILED: {problem}", file=sys.stderr)
         return 1

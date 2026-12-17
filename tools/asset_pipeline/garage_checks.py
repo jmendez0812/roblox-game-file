@@ -3,12 +3,15 @@
 Each check returns a list of problems in plain words. An empty list means it passed.
 """
 
+import hashlib
+import json
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "art")]
 from garage import aero_bay  # noqa: E402
+from garage.sheet import HEIGHTS, STRIPS  # noqa: E402
 
 MAX_TRIANGLES = 10000  # For one mesh. Roblox allows 20,000.
 WING_UNIQUE = 45000
@@ -106,6 +109,42 @@ def check_all(plan, report):
               if i.room == aero_bay.ROOM}
     problems += check_scenery(aero_bay.scenery(), zones, solids, report)
     return problems + check_wing(wing_parts(plan), report)
+
+
+def fingerprint(texture_set, report):
+    """What a texture set was painted for. If this changes, its maps no longer fit the meshes."""
+    if texture_set == "Workshop":
+        made_for = [STRIPS, HEIGHTS]
+    else:  # Floor, wall and roof tiles fit any surface, so they have no meshes here.
+        made_for = [[n, e["shape"]] for n, e in sorted(report.items()) if e.get("set") == texture_set]
+    return hashlib.sha1(json.dumps(made_for).encode()).hexdigest()[:12]
+
+
+def is_flat(path):
+    """A map that is one value everywhere. Roblox's moderation tends to reject such images."""
+    from PIL import Image
+
+    with Image.open(path) as image:
+        return all(low == high for low, high in image.convert("RGB").getextrema())
+
+
+def maps_to_upload(folder, sets):
+    """(names of the maps to upload, problems). An empty metalness map means not metal, so a black
+    one is left out."""
+    from PIL import Image
+
+    names, problems = [], []
+    for texture_set in sets:
+        for kind in MAPS:
+            path = folder / f"{texture_set}_{kind}.png"
+            if not is_flat(path):
+                names.append(path.stem)
+                continue
+            with Image.open(path) as image:
+                black = not any(image.convert("RGB").getpixel((0, 0)))
+            if kind != "MetalnessMap" or not black:
+                problems.append(f"{path.name} is one flat value, which Roblox may reject")
+    return names, problems
 
 
 def check_map(path, size):

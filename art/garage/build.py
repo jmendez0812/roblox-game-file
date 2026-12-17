@@ -14,6 +14,7 @@ and in the repository:
 """
 
 import argparse
+import hashlib
 import json
 import math
 import pathlib
@@ -136,13 +137,16 @@ def build_meshes():
 
 def measure(obj, texture_set):
     points = [v.co for v in obj.data.vertices]
+    uvs = [loop.uv for loop in obj.data.uv_layers["UVMap"].data] if texture_set else []
+    shape = [[round(c, 3) for c in v] for v in (*points, *uvs)]
     entry = {
         "triangles": kit.triangles(obj),
+        # Changes when the mesh or its UVs do, so old uploads and old textures can be told apart.
+        "shape": hashlib.sha1(json.dumps(shape).encode()).hexdigest()[:12],
         "low": [round(min(p[i] for p in points), 4) for i in range(3)],
         "high": [round(max(p[i] for p in points), 4) for i in range(3)],
     }
     if texture_set:
-        uvs = [loop.uv for loop in obj.data.uv_layers["UVMap"].data]
         entry["set"] = texture_set
         entry["uv"] = [round(f(uv[i] for uv in uvs), 4) for f in (min, max) for i in (0, 1)]
     return entry
@@ -158,9 +162,11 @@ def write_meshes():
     meshes = build_meshes()
     report = {name: measure(*entry) for name, entry in sorted(meshes.items())}
     (ART / "garage" / "assets.json").write_text(json.dumps(report, indent="\t") + "\n", "utf-8")
+    for obj, _ in meshes.values():
+        triangulate(obj)  # Tangents cannot be computed for faces with more than 4 corners.
     select([obj for obj, _ in meshes.values()])
     bpy.ops.export_scene.gltf(filepath=str(OUT / "aero.glb"), export_format="GLB",
-                              use_selection=True, export_yup=True)
+                              use_selection=True, export_yup=True, export_tangents=True)
     for name, entry in report.items():
         print(f"MESH {name} {entry['triangles']}")
 

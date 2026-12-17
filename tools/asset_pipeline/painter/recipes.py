@@ -56,7 +56,7 @@ RECIPES = {
     ],
     "AeroCeiling": [
         _fill("metal_galvanized", scale=4, color="#6A6F77", color_blend="Multiply",
-              roughness=0.6, metallic=0.3),
+              roughness=0.4, roughness_blend="Screen", metallic=0.0),
         SHADE,
     ],
 }

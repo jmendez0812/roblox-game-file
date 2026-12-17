@@ -99,3 +99,38 @@ def test_painter_failing_leaves_no_old_maps(tmp_path, monkeypatch):
     with pytest.raises(painter.PainterError):
         painter.run({"out": str(tmp_path), "layers": []})
     assert not old.exists()
+
+
+def test_textures_go_stale_when_their_meshes_change():
+    report = {"Hood": CUBE | {"set": "BodyPanels", "shape": "a"}, "Rack": CUBE | {"shape": "b"}}
+    changed = report | {"Hood": report["Hood"] | {"shape": "c"}}
+    other = report | {"Rack": report["Rack"] | {"shape": "c"}}
+    before = checks.fingerprint("BodyPanels", report)
+    assert checks.fingerprint("BodyPanels", changed) != before
+    assert checks.fingerprint("BodyPanels", other) == before
+    # The trim sheet is shared, so moving a mesh does not repaint it.
+    assert checks.fingerprint("Workshop", other) == checks.fingerprint("Workshop", report)
+
+
+def test_flat_maps_are_not_uploaded(tmp_path):
+    image = pytest.importorskip("PIL.Image")
+
+    def save(kind, *colors):
+        picture = image.new("RGB", (8, 8), colors[0])
+        if len(colors) > 1:
+            picture.putpixel((0, 0), colors[1])
+        picture.save(tmp_path / f"Set_{kind}.png")
+
+    for kind in checks.MAPS:
+        save(kind, (90, 90, 90), (10, 10, 10))
+    save("MetalnessMap", (0, 0, 0))
+    names, problems = checks.maps_to_upload(tmp_path, ["Set"])
+    assert names == ["Set_ColorMap", "Set_NormalMap", "Set_RoughnessMap"] and not problems
+    save("RoughnessMap", (90, 90, 90))
+    assert "flat" in checks.maps_to_upload(tmp_path, ["Set"])[1][0]
+
+
+def test_every_map_to_upload_belongs_to_a_set():
+    ids = json.loads((ROOT / "art" / "garage" / "texture-ids.json").read_text("utf-8"))
+    assert {name.rsplit("_", 1)[0] for name in ids} == set(recipes.RECIPES)
+    assert {name.rsplit("_", 1)[1] for name in ids} <= set(checks.MAPS)
