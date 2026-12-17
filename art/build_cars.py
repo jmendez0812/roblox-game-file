@@ -272,6 +272,9 @@ def split_by(obj, test, name):
     if empty:
         kit.delete(other)
         return None
+    used = {mats[p.material_index].name for p in other.data.polygons}
+    if len(used) == 1:
+        kit.set_material(other, used.pop())
     return other
 
 
@@ -394,7 +397,11 @@ def build_car(name, module_name, options):
             for poly in rest.data.polygons:
                 m = rest.data.materials[poly.material_index].name
                 counts[m] = counts.get(m, 0) + 1
-            entries["meshes"].append(describe(rest, max(counts, key=counts.get), surface))
+            main = max(counts, key=counts.get)
+            # One material slot, or Studio's importer splits the mesh into a part per slot.
+            # Its look comes from the baked maps; the slot only names the fallback style.
+            kit.set_material(rest, main)
+            entries["meshes"].append(describe(rest, main, surface))
             game.append(rest)
 
     for group, obj in bundle.items():

@@ -233,8 +233,9 @@ other cars; the review bundle shows them apart as `BrakeCalipers`.
 Each step uploads to the owner's Roblox account, so ask first.
 
 1. In Studio, import `exports/cars/<Name>/<Name>_roblox.glb` with the settings in
-   [Making models](#making-models), save the place, then run `lune run scripts/read-mesh-ids <place>`
-   and merge the old ids back into `art/mesh-ids.json`.
+   [Making models](#making-models), save the place, then run
+   `lune run scripts/read-mesh-ids <place> art/export/cars_manifest.json`. With that manifest it adds
+   the new ids and keeps every id already in `art/mesh-ids.json`.
 2. Upload the PNGs named in `art/texture-ids.json` (Asset Manager, or the Open Cloud Assets API with a
    key that has `asset:write`) and record each id there. Without ids the cars still build, with plain
    materials, and `build-models` lists them.
