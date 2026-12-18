@@ -1,4 +1,16 @@
 {
+  "BrakeBoard": {
+    "id": "rbxassetid://117659996125646",
+    "shape": "d75d36772f07"
+  },
+  "BrakeBoardGlow": {
+    "id": "rbxassetid://75759224678601",
+    "shape": "915b82dc61a8"
+  },
+  "BrakeSet": {
+    "id": "rbxassetid://115574255221813",
+    "shape": "ef5f25b09239"
+  },
   "BucketSeat": {
     "id": "rbxassetid://136523979102762",
     "shape": "63f8a2f96235"
@@ -147,6 +159,22 @@
     "id": "rbxassetid://105457046962972",
     "shape": "6bb88c60ce2e"
   },
+  "TireChanger": {
+    "id": "rbxassetid://85569716333388",
+    "shape": "2c260a18e5b8"
+  },
+  "TireRack": {
+    "id": "rbxassetid://100026746574206",
+    "shape": "249ea24d31a5"
+  },
+  "TireSet": {
+    "id": "rbxassetid://95149019795952",
+    "shape": "59715ffbffd0"
+  },
+  "TireStack": {
+    "id": "rbxassetid://114496738342034",
+    "shape": "dbe6bbbe1989"
+  },
   "ToolCabinet": {
     "id": "rbxassetid://97440507852378",
     "shape": "cfb6ddd447d2"
@@ -162,6 +190,22 @@
   "Truss": {
     "id": "rbxassetid://77884332164569",
     "shape": "8494f0b44d96"
+  },
+  "WheelBalancer": {
+    "id": "rbxassetid://82201165352023",
+    "shape": "1f6f56229f4b"
+  },
+  "WheelRack": {
+    "id": "rbxassetid://95425234706939",
+    "shape": "a92e1f3d0fc1"
+  },
+  "WheelRackGlow": {
+    "id": "rbxassetid://106515894219258",
+    "shape": "708ebb7fa398"
+  },
+  "WheelSet": {
+    "id": "rbxassetid://123982395006392",
+    "shape": "461d20a505a5"
   },
   "WingGT": {
     "id": "rbxassetid://102727426358989",
