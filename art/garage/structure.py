@@ -81,8 +81,9 @@ def _spanner(x, y, z, length):
             p.rod((x, y - 0.04, z - length + 0.1), (x, y, z - length + 0.1), 0.1, "metal", 6)]
 
 
-def workbench():
-    """Workbench 10 x 4 x 7: drawers on both sides, a beech top, pegboard, tools and a vise."""
+def workbench(width=10.0, depth=4.0):
+    """Workbench 10 x 4 x 7: drawers on both sides, a beech top, pegboard, tools and a vise. Another
+    width or depth resizes the same bench."""
     objs = [p.box((-5, 5), (-2, 2), (2.95, 3.2), "wood", 0.03, rows=1)]
     for low, high, heights in ((-4.85, -1.85, (0.38, 0.38, 0.5, 0.5, 0.64)),
                                (1.85, 4.85, (0.5, 0.8, 1.1))):
@@ -133,11 +134,14 @@ def workbench():
     objs.append(p.rod((3.85, -2.0, 3.62), (3.85, -1.2, 3.62), 0.07))
     objs.append(p.rod((3.55, -1.95, 3.62), (4.15, -1.95, 3.62), 0.035))
     glow = [p.light((-4.5, 4.5), (1.62, 1.76), (6.7, 6.8))]
+    if (width, depth) != (10.0, 4.0):
+        p.resized(objs, width / 10.0, depth / 4.0)
+        p.resized(glow, width / 10.0, depth / 4.0)
     return objs, glow
 
 
-def tool_cabinet():
-    """Rolling tool cabinet, 3.6 x 2 x 4.3."""
+def tool_cabinet(width=3.6, depth=2.0, height=4.3):
+    """Rolling tool cabinet, 3.6 x 2 x 4.3. Another size resizes the same cabinet."""
     objs = [p.box((-1.7, 1.7), (-0.9, 0.95), (0.5, 4.0), "steel", 0.04, rows=2)]
     objs += p.drawers((-1.6, 1.6), (0.6, 3.9), -0.9, (0.36, 0.36, 0.46, 0.46, 0.7, 0.96))
     objs.append(p.box((-1.75, 1.75), (-1.0, 1.0), (4.0, 4.1), "rubber"))
@@ -152,6 +156,8 @@ def tool_cabinet():
     # A socket case and a can left on top.
     objs.append(p.box((-1.3, -0.2), (-0.4, 0.4), (4.1, 4.36), "steel", 0.04))
     objs.append(p.rod((0.8, 0.2, 4.1), (0.8, 0.2, 4.65), 0.16, "metal", 12))
+    if (width, depth, height) != (3.6, 2.0, 4.3):
+        p.resized(objs, width / 3.6, depth / 2.0, height / 4.3)
     return objs, []
 
 

@@ -38,7 +38,7 @@ def test_the_wing_passes_every_check(plan):
 
 
 def test_every_mesh_is_used_and_every_set_has_a_recipe(plan):
-    assert set(REPORT) == set(checks.wing_parts(plan))
+    assert set(REPORT) == {asset for room in rooms.ROOMS for asset in checks.wing_parts(plan, room)}
     assert {e["set"] for e in REPORT.values() if "set" in e} <= set(recipes.RECIPES)
 
 
@@ -132,7 +132,10 @@ def test_flat_maps_are_not_uploaded(tmp_path):
 
 def test_every_map_to_upload_belongs_to_a_set():
     ids = json.loads((ROOT / "art" / "garage" / "texture-ids.json").read_text("utf-8"))
-    assert {name.rsplit("_", 1)[0] for name in ids} == set(recipes.RECIPES)
+    # A set made after the last upload has no maps yet; Aero's sets all do.
+    assert {name.rsplit("_", 1)[0] for name in ids} <= set(recipes.RECIPES)
+    assert {e["set"] for e in REPORT.values() if "set" in e} - {"EngineParts", "Interior"} \
+        <= {name.rsplit("_", 1)[0] for name in ids}
     assert {name.rsplit("_", 1)[1] for name in ids} <= set(checks.MAPS)
 
 
@@ -239,3 +242,38 @@ def test_a_model_through_a_wall_or_outside_the_room_is_reported(plan):
     assert any("WAL_Engine_N" in line for line in checks.check_room(plan, REPORT, fake))
     fake.scenery = lambda: [Place("Duct", (150.0, 60.0, 27.0))]
     assert any("outside" in line for line in checks.check_room(plan, REPORT, fake))
+
+
+def test_aero_meshes_unchanged_by_size_arguments():
+    ids = json.loads((ROOT / "art" / "garage" / "mesh-ids.json").read_text("utf-8"))
+    changed = [name for name, entry in ids.items() if REPORT[name]["shape"] != entry["shape"]]
+    assert changed == []
+
+
+ENGINE_STRUCTURE = {
+    # asset: the Engine prop whose box it must fit, standing at the prop's origin.
+    "Workbench8x3": "Workbench",
+    "ToolChest": "ToolChest",
+    "CoiloverBoard": "CoiloverBoard",
+    "SteeringBoard": "SteeringBoard",
+    "SeatStand": "SeatDisplay",
+    "PalletBase": "EnginePallet",
+    "EngineStandFrame": "EngineStand",
+    "CageFrame": "RollCageDisplay",
+    "CageJig": "RollCageJig",
+}
+
+
+@pytest.mark.parametrize("asset", sorted(ENGINE_STRUCTURE))
+def test_engine_structure_is_built_on_the_trim_sheet_and_fits_its_prop(plan, asset):
+    assert REPORT[asset]["set"] == "Workshop"
+    prop = ENGINE_STRUCTURE[asset]
+    assert checks.check_skin(prop, [Place(asset)], plan.prop_defs[prop].aabb(), REPORT) == []
+
+
+def test_every_engine_prop_is_dressed_and_textured_in_its_own_sets():
+    room = _room("Engine")
+    assert set(room.SKINS) == {"Workbench", "ToolChest", "CoiloverBoard", "SteeringBoard", "SeatDisplay",
+                               "EnginePallet", "EngineStand", "RollCageDisplay", "RollCageJig"}
+    sets = {REPORT[p.asset].get("set") for places in room.SKINS.values() for p in places} - {None}
+    assert sets == {"Workshop", "EngineParts", "Interior"}

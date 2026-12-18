@@ -315,3 +315,21 @@ focus: 55 tests are **NOT TESTED**, including the paint test fix of `dfa0206`. T
 this plan, over everything at once.
 
 **NOT TESTED:** the garage drive test (above), a phone, walking every doorway, and drawn triangles.
+
+### Tasks 6–8: the Engine wing's models, waiting for Review 1
+
+- **Built:** 16 new models.
+  - On the workshop trim sheet: the bench and tool chest, resized from Aero's; coilover and steering boards; the seat
+    stand; the pallet; the engine stand; the roll cage plinth; the welding jig.
+  - With baked textures, in two new 1024 px sets, `EngineParts` and `Interior`: engine block, coilover row, spring,
+    bucket seat, steering wheel, roll cage, half cage.
+- **Placed:** all 9 Engine prop kinds (30 props) have SKINS in `engine_bay.py`.
+- **Limits:** the wing draws 104,568 triangles in 170 parts (limits 110,000 and 180); 47 meshes, 32,591 unique
+  triangles in all. Aero's meshes and textures are unchanged (shape guard test).
+- **Renders:** `docs/previews/benchmark/engine_*.jpg` (5 views, Cycles on the GPU).
+- **Not uploaded.** Until the owner approves and uploads them, the Engine props keep their Parts (`kept Parts ...
+  is not uploaded` in `build-blockouts`), so the game is unchanged.
+- **Checks:** `garage_pipeline validate` OK; garage asset tests 46 passed; `vehicle_pipeline selftest` passed;
+  `lune run scripts/check` passed.
+- **NOT TESTED:** the Engine models in Studio (they need the upload first), the full `studio-test garage` run, a
+  phone.

@@ -1884,7 +1884,379 @@
 					23.03
 				]
 			],
-			"props": {},
+			"props": {
+				"CoiloverBoard": [
+					{
+						"asset": "CoiloverBoard",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "CoiloverBoardGlow",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "CoiloverRow",
+						"at": [
+							0,
+							-0.4,
+							3.8
+						]
+					},
+					{
+						"asset": "Spring",
+						"at": [
+							-3.0,
+							-0.4,
+							5.4
+						],
+						"tint": [
+							0.8047,
+							0.2562,
+							0.2784
+						]
+					},
+					{
+						"asset": "Spring",
+						"at": [
+							-1.8,
+							-0.4,
+							5.4
+						],
+						"tint": [
+							0.9532,
+							0.8613,
+							0.3511
+						]
+					},
+					{
+						"asset": "Spring",
+						"at": [
+							-0.6,
+							-0.4,
+							5.4
+						],
+						"tint": [
+							0.4222,
+							0.5958,
+							0.8932
+						]
+					},
+					{
+						"asset": "Spring",
+						"at": [
+							0.6,
+							-0.4,
+							5.4
+						],
+						"tint": [
+							0.5227,
+							0.5421,
+							0.5697
+						]
+					},
+					{
+						"asset": "Spring",
+						"at": [
+							1.8,
+							-0.4,
+							5.4
+						],
+						"tint": [
+							0.4812,
+							0.762,
+							0.5325
+						]
+					},
+					{
+						"asset": "Spring",
+						"at": [
+							3.0,
+							-0.4,
+							5.4
+						],
+						"tint": [
+							0.9435,
+							0.6442,
+							0.3511
+						]
+					}
+				],
+				"EnginePallet": [
+					{
+						"asset": "PalletBase",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "EngineBlock",
+						"at": [
+							0,
+							0,
+							0.55
+						]
+					}
+				],
+				"EngineStand": [
+					{
+						"asset": "EngineStandFrame",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "EngineBlock",
+						"at": [
+							-0.2,
+							0,
+							1.4
+						]
+					}
+				],
+				"RollCageDisplay": [
+					{
+						"asset": "CageFrame",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "CageFrameGlow",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "RollCage",
+						"at": [
+							0,
+							0.815,
+							0.56
+						],
+						"tint": [
+							0.8047,
+							0.2562,
+							0.2784
+						]
+					}
+				],
+				"RollCageJig": [
+					{
+						"asset": "CageJig",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "HalfCage",
+						"at": [
+							0,
+							0.5,
+							3.7
+						],
+						"tint": [
+							0.5227,
+							0.5421,
+							0.5697
+						]
+					}
+				],
+				"SeatDisplay": [
+					{
+						"asset": "SeatStand",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "SeatStandGlow",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "BucketSeat",
+						"at": [
+							-2.6,
+							0.2,
+							0.95
+						],
+						"tint": [
+							0.8047,
+							0.2562,
+							0.2784
+						]
+					},
+					{
+						"asset": "BucketSeat",
+						"at": [
+							0.0,
+							0.2,
+							0.95
+						],
+						"tint": [
+							0.3511,
+							0.359,
+							0.3741
+						]
+					},
+					{
+						"asset": "BucketSeat",
+						"at": [
+							2.6,
+							0.2,
+							0.95
+						],
+						"tint": [
+							0.4222,
+							0.5958,
+							0.8932
+						]
+					}
+				],
+				"SteeringBoard": [
+					{
+						"asset": "SteeringBoard",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "SteeringBoardGlow",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "SteeringWheel",
+						"at": [
+							-1.7,
+							-0.26,
+							4.68
+						],
+						"scale": 0.85,
+						"tint": [
+							0.8047,
+							0.2562,
+							0.2784
+						]
+					},
+					{
+						"asset": "SteeringWheel",
+						"at": [
+							-1.7,
+							-0.26,
+							6.58
+						],
+						"scale": 0.85,
+						"tint": [
+							0.8047,
+							0.2562,
+							0.2784
+						]
+					},
+					{
+						"asset": "SteeringWheel",
+						"at": [
+							0.0,
+							-0.26,
+							4.68
+						],
+						"scale": 0.85
+					},
+					{
+						"asset": "SteeringWheel",
+						"at": [
+							0.0,
+							-0.26,
+							6.58
+						],
+						"scale": 0.85
+					},
+					{
+						"asset": "SteeringWheel",
+						"at": [
+							1.7,
+							-0.26,
+							4.68
+						],
+						"scale": 0.85,
+						"tint": [
+							0.4222,
+							0.5958,
+							0.8932
+						]
+					},
+					{
+						"asset": "SteeringWheel",
+						"at": [
+							1.7,
+							-0.26,
+							6.58
+						],
+						"scale": 0.85,
+						"tint": [
+							0.4222,
+							0.5958,
+							0.8932
+						]
+					}
+				],
+				"ToolChest": [
+					{
+						"asset": "ToolChest",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					}
+				],
+				"Workbench": [
+					{
+						"asset": "Workbench8x3",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "Workbench8x3Glow",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					}
+				]
+			},
 			"replaced": [
 				"LGT_Engine"
 			],

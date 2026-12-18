@@ -27,6 +27,14 @@ def _body(carbon_scale=8):
     ]
 
 
+def _parts():
+    """Engine parts and interiors: the body recipe, plus rubber for belts, rims and harness slots."""
+    layers = [layer | {"optional": True} for layer in _body()[:-1]]  # A set may lack trim or carbon.
+    covers = {"meshes": ["EngineBlock__Paint*"], "color": "#A3161B", "roughness": 0.35, "metallic": 0.2,
+              "optional": True}  # Painted valve covers; the rest of the engine stays bare metal.
+    return layers + [covers, _smart("Rubber Dry", "*Rubber*", optional=True), SHADE]
+
+
 RECIPES = {
     "Workshop": [
         # Painted steel is not metallic. At full metalness it would only mirror the dark room.
@@ -45,6 +53,8 @@ RECIPES = {
     "BodyBumpers": _body(),
     "BodyAero": _body(),
     "BodyPanels": _body(),
+    "EngineParts": _parts(),
+    "Interior": _parts(),
     "AeroFloor": [
         _fill("concrete_cast", scale=2, color="#7A7F86", color_blend="Multiply", roughness=0.55,
               roughness_blend="Multiply"),

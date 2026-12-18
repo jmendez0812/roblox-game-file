@@ -29,7 +29,7 @@ REPO = ART.parent
 sys.path[:0] = [str(ART), str(REPO)]
 sys.dont_write_bytecode = True
 import kit  # noqa: E402
-from garage import aero_bay, body, rooms, sheet_model, structure  # noqa: E402
+from garage import aero_bay, body, engine_parts, rooms, sheet_model, structure  # noqa: E402
 
 OUT = REPO / "exports" / "garage"
 MAPS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
@@ -125,7 +125,7 @@ def build_body():
 def build_meshes():
     """{mesh name: (object, texture set or None for a Neon part)}"""
     result = build_body()
-    for name, make in structure.ASSETS.items():
+    for name, make in {**structure.ASSETS, **engine_parts.ASSETS}.items():
         objs, glow = make()
         result[name] = (kit.join(objs, name), "Workshop")
         if glow:
@@ -282,6 +282,12 @@ VIEWS = {
     "bench": ((109, -9, 6.0), (124, -20, 3.4), 30),
     "stand": ((89, -13.5, 5.2), (99, -5, 2.6), 34),
     "ceiling": ((80, 10, 6.0), (118, -16, 24), 22),
+    # The Engine wing (render with --room Engine).
+    "engine_bay": ((78, 40, 7.5), (130, 70, 6), 20),
+    "engine_coilovers": ((100, 82, 6.0), (104.5, 95, 5.5), 26),
+    "engine_seats": ((128, 55, 5.5), (142, 60, 3.0), 26),
+    "engine_center": ((104, 40, 6.0), (110, 62, 2.5), 26),
+    "engine_benches": ((100, 40, 6.0), (110, 26, 3.0), 28),
 }
 
 
@@ -366,7 +372,8 @@ def render(options):
         camera.data.lens = lens
         camera.location = eye
         camera.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
-        scene.render.filepath = str(folder / f"aero_{'before_' if options.before else ''}{name}.jpg")
+        prefix = "" if name.startswith("engine_") else "aero_"  # Engine views carry their room's name.
+        scene.render.filepath = str(folder / f"{prefix}{'before_' if options.before else ''}{name}.jpg")
         bpy.ops.render.render(write_still=True)
 
 

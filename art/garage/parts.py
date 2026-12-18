@@ -70,6 +70,7 @@ def box(x, y, z, strip="steel", bevel=BEVEL, rows=None):
     if rows is not None:
         _slice(obj, rows, STRIPS[strip][1] - STRIPS[strip][0])
     _uv_strip(obj, strip)
+    obj["strip"] = strip  # So resized() can map it again at its new size.
     return kit.shade(obj, 50)
 
 
@@ -117,6 +118,17 @@ def rod(a, b, radius, strip="metal", sides=8):
             layer.data[index].uv = (u, min(v, top - INSET) / SHEET)
     turn = Vector((1, 0, 0)).rotation_difference((b - a).normalized()).to_matrix().to_4x4()
     return kit.transform(kit.shade(obj, 40), Matrix.Translation((a + b) / 2) @ turn)
+
+
+def resized(objs, sx, sy, sz=1.0):
+    """The same parts at another size. Boxes are mapped onto their strip again, so the texture keeps its
+    scale; round bars keep their mapping, stretched by the same share."""
+    scale = Matrix.Diagonal((sx, sy, sz, 1.0))
+    for obj in objs:
+        kit.transform(obj, scale)
+        if "strip" in obj:
+            _uv_strip(obj, obj["strip"])
+    return objs
 
 
 def light(x, y, z):
