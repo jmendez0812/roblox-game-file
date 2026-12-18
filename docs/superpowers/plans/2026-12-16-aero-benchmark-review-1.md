@@ -106,6 +106,9 @@ Tested on 2026-12-17 in a playtest of `build/place.rbxl`, built from this branch
 - `GarageSetup` changed none of the new models at run time. The fender walls and bumper stands still block, the
   racks' and bench's collision shapes are unchanged, and the 18 prompts are where they were.
 - The wing's 12 light bars became 8 lights under the hexagons, with the same total brightness.
+- The floor, roof and 15 wall facings show their tiling textures at run time, untinted, with no flicker against
+  the walls. Screenshot: [racks](../../previews/benchmark/aero_studio_racks.jpg).
+- `lune run scripts/studio-test garage`: 57 PASS, 2 FAIL, none in the Aero wing. The sports coupe stood tilted
+  (8.62 degrees) on the alignment rack in the Wheels wing, and the tuner coupe's paint request was rate limited.
 
-**NOT TESTED:** frame rate and draw calls before and after, a phone, walking each doorway, the garage drive test
-and the lighting comparison screenshots.
+**NOT TESTED:** frame rate and draw calls before and after, a phone, walking each doorway, and the lighting comparison screenshots.
