@@ -88,6 +88,65 @@ return {
 		end,
 	},
 	{
+		name = "the showroom is where players arrive, apart from the garage and the track",
+		run = function()
+			local showroom = find("Workspace.Showroom")
+			TestKit.equal(showroom.ModelStreamingMode.Name, "Persistent", "always loaded")
+			local spawn = find("Workspace.Showroom.Spawn")
+			TestKit.equal(spawn.ClassName, "SpawnLocation")
+			TestKit.equal(spawn.Enabled, true, "spawn enabled")
+
+			local bounds = find("Workspace.Showroom.Bounds")
+			local function inside(position: any): boolean
+				local point = bounds.CFrame:PointToObjectSpace(position)
+				local half = bounds.Size / 2
+				return math.abs(point.X) <= half.X
+					and math.abs(point.Y) <= half.Y
+					and math.abs(point.Z) <= half.Z
+			end
+			-- The client reads "in the showroom" from these bounds.
+			TestKit.isTrue(
+				inside(spawn.CFrame.Position + roblox.Vector3.new(0, 3, 0)),
+				"spawn is inside the bounds"
+			)
+			TestKit.isTrue(
+				inside(find("Workspace.Showroom.MenuCamera").CFrame.Position),
+				"menu camera inside"
+			)
+			TestKit.isTrue(
+				inside(find("Workspace.Showroom.Display.CarMount").CFrame.Position),
+				"car mount inside"
+			)
+			TestKit.isTrue(
+				not inside(find("Workspace.Garage.Spawn").CFrame.Position),
+				"garage spawn is outside"
+			)
+			for _, part in find("Workspace.TestTrack"):GetDescendants() do
+				if part:IsA("BasePart") then
+					TestKit.isTrue(
+						not inside(part.CFrame.Position),
+						`{part:GetFullName()} is outside the showroom`
+					)
+				end
+			end
+
+			local actions: { [string]: number } = {}
+			local terminals = 0
+			for _, item in showroom:GetDescendants() do
+				if item:IsA("ProximityPrompt") then
+					local action = item:GetAttribute("LobbyAction")
+					actions[action] = (actions[action] or 0) + 1
+				end
+				if item:HasTag("ShowdownTerminal") then
+					terminals += 1
+				end
+			end
+			TestKit.isTrue((actions.Matchmaking or 0) >= 1, "a matchmaking terminal prompt")
+			TestKit.isTrue((actions.Garage or 0) >= 1, "a garage entrance prompt")
+			TestKit.isTrue(terminals >= 1, "the server can find a terminal to measure reach from")
+		end,
+	},
+	{
 		name = "the test track has ground at the garage's level and a place to reset cars to",
 		run = function()
 			local track = find("Workspace.TestTrack")

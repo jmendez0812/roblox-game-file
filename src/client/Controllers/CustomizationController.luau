@@ -71,8 +71,9 @@ type Session = {
 local session: Session? = nil
 local isSpawning = false
 local isConfirming = false
--- True while driving, when the car cannot be customized.
+-- True while driving or in the showroom, when the car cannot be customized.
 local isBlocked = false
+local blockReasons: { [string]: boolean } = {}
 local choices = VehicleAccess.list()
 local selected = choices[1]
 local marker: CarMarker.CarMarker
@@ -349,13 +350,20 @@ local function bindInput()
 	end, false, Enum.KeyCode.ButtonB)
 end
 
--- Closes the session and hides its button, until called again with false.
-function CustomizationController.setBlocked(blocked: boolean)
-	isBlocked = blocked
+-- Closes the session and hides its button, until called again with false for the same reason.
+-- Several things can block it at once, such as driving and standing in the showroom.
+function CustomizationController.setBlocked(blocked: boolean, reason: string?)
+	local key = reason or "Driving"
 	if blocked then
+		blockReasons[key] = true
+	else
+		blockReasons[key] = nil
+	end
+	isBlocked = next(blockReasons) ~= nil
+	if isBlocked then
 		closeSession()
 	end
-	hud.setVisible(not blocked)
+	hud.setVisible(not isBlocked)
 	refreshAction()
 end
 
@@ -416,7 +424,7 @@ function CustomizationController.start()
 	player.CharacterRemoving:Connect(closeSession)
 	bindInput()
 	task.spawn(listenToGarage)
-	hud.setVisible(true)
+	hud.setVisible(not isBlocked)
 end
 
 return CustomizationController

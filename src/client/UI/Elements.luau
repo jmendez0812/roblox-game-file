@@ -37,7 +37,8 @@ Elements.TOUCH_TARGET = 46
 function Elements.create(
 	className: string,
 	properties: { [string]: any },
-	children: { Instance }?
+	-- Mixed instance types, which Luau would otherwise narrow to the first one's type.
+	children: { any }?
 ): any
 	local instance: any = Instance.new(className :: any)
 	for name, value in properties do
