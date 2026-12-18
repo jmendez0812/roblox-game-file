@@ -52,4 +52,27 @@ return {
 			says(firstProblem(twice), "more than once")
 		end,
 	},
+	{
+		name = "a mesh already uploaded in its current shape keeps its id and need not be imported again",
+		run = function()
+			local assets = {
+				Rack = ASSETS.Rack,
+				Bench = { low = { -1, -1, 0 }, high = { 1, 1, 2 }, shape = "new" },
+			}
+			local uploaded = { Bench = { id = "rbxassetid://7", shape = "new" } }
+			local result = GarageMeshIds.collect(
+				imported(Vector3.new(4, 6, 2), "rbxassetid://12"),
+				assets :: any,
+				uploaded
+			)
+			TestKit.equal(#result.problems, 0, "problems")
+			TestKit.equal(result.ids.Bench.id, "rbxassetid://7", "kept id")
+			TestKit.equal(result.ids.Rack.id, "rbxassetid://12", "new id")
+			local changed = { Rack = { id = "rbxassetid://3", shape = "old" } }
+			says(
+				GarageMeshIds.collect(Instance.new("Folder"), ASSETS :: any, changed).problems[1],
+				"was not found"
+			)
+		end,
+	},
 }

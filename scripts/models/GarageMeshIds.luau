@@ -28,9 +28,21 @@ local function sizeOf(asset: Asset): { number }
 	return { high[1] - low[1], high[3] - low[3], high[2] - low[2] }
 end
 
-function GarageMeshIds.collect(root: any, assets: { [string]: Asset }): Result
+-- `uploaded` is the ids recorded before. A mesh uploaded in its current shape keeps its id, so an import
+-- only needs the meshes that are new or changed.
+function GarageMeshIds.collect(
+	root: any,
+	assets: { [string]: Asset },
+	uploaded: { [string]: Uploaded }?
+): Result
 	local result: Result = { ids = {}, problems = {} }
 	local seen: { [string]: boolean } = {}
+	for name, entry in uploaded or {} do
+		if assets[name] and entry.shape == assets[name].shape then
+			result.ids[name] = entry
+			seen[name] = true
+		end
+	end
 	for _, part in root:GetDescendants() do
 		local name = if part:IsA("MeshPart") then assetOf(part, assets) else nil
 		if not name then

@@ -7,6 +7,7 @@ Use tools/asset_pipeline/garage_pipeline.py instead of running this directly: it
 
 Writes, in exports/garage/ (not in Git):
   aero.glb                   every mesh the game needs, named as in assets.json
+  new.glb                    only those not yet uploaded in their current shape: the one to import
   painter/<Set>_low.fbx      what Painter textures, and <Set>_high.fbx with the detail to bake
 and in the repository:
   art/garage/assets.json     size, triangles, UV range and texture set of every mesh
@@ -167,6 +168,18 @@ def write_meshes():
     select([obj for obj, _ in meshes.values()])
     bpy.ops.export_scene.gltf(filepath=str(OUT / "aero.glb"), export_format="GLB",
                               use_selection=True, export_yup=True, export_tangents=True)
+    # new.glb holds only the meshes not yet uploaded in their current shape: an import uploads every mesh in
+    # its file, so this is the one to import.
+    ids_file = ART / "garage" / "mesh-ids.json"
+    uploaded = json.loads(ids_file.read_text("utf-8")) if ids_file.is_file() else {}
+    pending = [name for name, entry in report.items()
+               if uploaded.get(name, {}).get("shape") != entry["shape"]]
+    (OUT / "new.glb").unlink(missing_ok=True)
+    if pending:
+        select([meshes[name][0] for name in pending])
+        bpy.ops.export_scene.gltf(filepath=str(OUT / "new.glb"), export_format="GLB",
+                                  use_selection=True, export_yup=True, export_tangents=True)
+    print(f"NEW {len(pending)} meshes to upload: {', '.join(pending)}")
     for name, entry in report.items():
         print(f"MESH {name} {entry['triangles']}")
 

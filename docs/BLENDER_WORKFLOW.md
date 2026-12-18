@@ -61,7 +61,7 @@ thing once. The two parts can be done in either order.
 Run `garage_pipeline.py prepare` first. It checks everything, refuses textures painted for an older version of a
 mesh, and lists the maps to upload in `art/garage/texture-ids.json`.
 
-**Textures** (25 maps). The owner needs an Open Cloud key from the
+**Textures.** Only maps without an id are uploaded: 25 for Aero, then 8 for the Engine wing's two sets. The owner needs an Open Cloud key from the
 [Creator Dashboard](https://create.roblox.com/dashboard/credentials) with only the Assets API, read and write. Run
 this in your own terminal, with the number from your Roblox profile's address. It asks for the key without
 showing it, and never saves it:
@@ -73,14 +73,16 @@ py tools/upload_textures.py --garage --user-id <your user id>
 Each id is saved as it arrives, so a run that stops can be started again. Textures that already have an id are
 skipped. To replace one, empty its id first.
 
-**Models** (26 meshes).
+**Models.** `build` writes `exports/garage/new.glb` with only the meshes not yet uploaded in their current shape
+(21 for the Engine wing). Import that file, never `aero.glb`, which holds every mesh and would upload them all
+again.
 
 1. `lune run scripts/read-garage-ids new` makes an empty place, `build/garage-import.rbxl`. Open it in Studio.
-2. **Import** `exports/garage/aero.glb`. Set **Scale Unit** to Stud, and turn **Merge Meshes** and **Upload to
+2. **Import** `exports/garage/new.glb`. Set **Scale Unit** to Stud, and turn **Merge Meshes** and **Upload to
    Roblox** off. The last one would also publish all the models as one combined model. The meshes still go to the
    signed-in account.
 3. Save the place with Ctrl+S, then run `lune run scripts/read-garage-ids`. It writes `art/garage/mesh-ids.json`
-   only if every mesh is there once, at the right size.
+   only if every new mesh is there once, at the right size. Meshes recorded before keep their ids.
 
 Each import uploads every mesh in the file again, so import once. `mesh-ids.json` also records the `shape` of each
 uploaded mesh. If it differs from the one in `assets.json`, the model changed after it was uploaded.

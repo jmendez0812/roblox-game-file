@@ -4,7 +4,8 @@
 	Usage: lune run scripts/read-garage-ids new    makes the empty place to import into
 	       lune run scripts/read-garage-ids        reads that place once it is saved
 	The place is build/garage-import.rbxl, and the ids go to art/garage/mesh-ids.json. Nothing is
-	written unless every mesh in art/garage/assets.json was found, once, at the size it was exported.
+	written unless every mesh in art/garage/assets.json was found, once, at the size it was exported, or
+	was already recorded there in its current shape.
 	Steps: docs/BLENDER_WORKFLOW.md, "Uploading to Roblox".
 ]]
 
@@ -38,7 +39,9 @@ if not fs.isFile(PLACE) then
 end
 local place: any = roblox.deserializePlace(fs.readFile(PLACE))
 local assets = serde.decode("json", fs.readFile(ASSETS))
-local result = GarageMeshIds.collect(place:GetService("Workspace"), assets)
+-- Meshes already uploaded in their current shape keep their ids: the import needs only new.glb's.
+local uploaded = if fs.isFile(OUTPUT) then serde.decode("json", fs.readFile(OUTPUT)) else {}
+local result = GarageMeshIds.collect(place:GetService("Workspace"), assets, uploaded)
 if #result.problems > 0 then
 	print(`Nothing was written. Problems:\n  {table.concat(result.problems, "\n  ")}`)
 	process.exit(1)
