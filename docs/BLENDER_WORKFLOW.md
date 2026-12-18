@@ -103,5 +103,8 @@ which `garage_pipeline.py place` writes from `aero_bay.py`, the same data the re
 After changing `aero_bay.py`, run `garage_pipeline.py place`, then `build-blockouts`. `pytest` fails while
 `placements.json` is out of date.
 
-Not done yet: the floor, wall and roof textures. `GarageSetup` sets each part's color again at run time, and a
-`MaterialVariant`'s texture is multiplied by that color, so they need a change there first.
+The floor and roof get the tiling textures as `MaterialVariant`s named `GK_<set>`, which `build-blockouts` writes to
+`world/GarageMaterials.rbxm` and Rojo puts in `MaterialService`. The walls around the wing are shared with the lobby
+and the other wings, so thin facings, 0.02 studs off each wall, cover only their Aero side. A tiled part carries a
+`SkinVariant` attribute, and `GarageSetup` then keeps its texture and white color at run time, because a texture is
+multiplied by the part's color. While any of a set's maps has no id, the parts keep their plain look.

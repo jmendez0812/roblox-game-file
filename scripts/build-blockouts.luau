@@ -13,8 +13,19 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 
+local GarageSkins = require("./blockouts/GarageSkins")
 local buildLobby = require("./blockouts/GarageLobby")
 local skins = table.find(process.args, "--no-skins") == nil
+
+-- The lobby's tiling materials, for MaterialService. Empty without skins or uploaded maps.
+local function buildMaterials(): any
+	local folder = if skins then GarageSkins.materials(GarageSkins.load()) else nil
+	if not folder then
+		folder = roblox.Instance.new("Folder")
+		folder.Name = "GarageMaterials"
+	end
+	return folder
+end
 
 local outputs = {
 	-- The studio the drive tests use. The game itself uses the lobby.
@@ -22,6 +33,7 @@ local outputs = {
 	["world/GarageLobby.rbxm"] = function()
 		return buildLobby({ skins = skins })
 	end,
+	["world/GarageMaterials.rbxm"] = buildMaterials,
 	["world/TestTrack.rbxm"] = require("./blockouts/TestTrack"),
 }
 

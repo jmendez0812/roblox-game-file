@@ -84,12 +84,21 @@ print("PASS blockout (" .. #model:GetDescendants() .. " instances)")
 for _, s in Layout.signs do
 	local p = signFolder:FindFirstChild(s.name)
 	local lv = p.CFrame.LookVector
-	check(near(lv.X, s.normal[1]) and near(lv.Y, s.normal[2]) and near(lv.Z, s.normal[3]), "plate faces normal " .. s.name)
+	check(
+		near(lv.X, s.normal[1]) and near(lv.Y, s.normal[2]) and near(lv.Z, s.normal[3]),
+		"plate faces normal " .. s.name
+	)
 	local up = p.CFrame.UpVector
-	check(near(up.X, s.up[1]) and near(up.Y, s.up[2]) and near(up.Z, s.up[3]), "plate up " .. s.name)
+	check(
+		near(up.X, s.up[1]) and near(up.Y, s.up[2]) and near(up.Z, s.up[3]),
+		"plate up " .. s.name
+	)
 	if s.backText then
 		local b = signFolder:FindFirstChild(s.name .. "_Back")
-		check(b ~= nil and near(b.CFrame.LookVector.Z, -s.normal[3]), "back plate faces away " .. s.name)
+		check(
+			b ~= nil and near(b.CFrame.LookVector.Z, -s.normal[3]),
+			"back plate faces away " .. s.name
+		)
 	end
 end
 print("PASS sign plates")
@@ -110,12 +119,17 @@ for _, a in pf:GetChildren() do
 	check(pp and pp.ClassName == "ProximityPrompt" and #pp.ActionText > 0, "prompt object")
 	actions[pp.ActionText] = true
 	if pp.ActionText == "Customize Car" then
-		check(pp.KeyboardKeyCode ~= "Enum.KeyCode.E", "Customize Car leaves E to the car's own prompt")
+		check(
+			pp.KeyboardKeyCode ~= "Enum.KeyCode.E",
+			"Customize Car leaves E to the car's own prompt"
+		)
 	end
 	local y = a.CFrame.Position.Y
 	check(y >= 1 and y <= 5, "prompt anchor at reachable height " .. a.Name)
 end
-for _, need in { "Run Dyno Pull", "Order Coffee", "Browse Rims", "Inspect Front Bumper", "Customize Car" } do
+for _, need in
+	{ "Run Dyno Pull", "Order Coffee", "Browse Rims", "Inspect Front Bumper", "Customize Car" }
+do
 	check(actions[need], "prompt action " .. need)
 end
 print("PASS prompts (" .. want .. ")")
@@ -130,7 +144,10 @@ end
 local fx = model:FindFirstChild("FixtureLights")
 check(fx and #fx:GetChildren() == #Layout.lights, "one SurfaceLight emitter per light point")
 local sl = fx:GetChildren()[1]:FindFirstChild("SurfaceLight")
-check(sl.Face == "Enum.NormalId.Bottom" and sl.Range <= 60 and sl.Shadows == false, "SurfaceLight setup")
+check(
+	sl.Face == "Enum.NormalId.Bottom" and sl.Range <= 60 and sl.Shadows == false,
+	"SurfaceLight setup"
+)
 print("PASS lighting (" .. #Layout.lights .. " fixtures)")
 
 -- A lobby with detailed models replaces the Aero light bars with emitters under its hexagon lights.
@@ -154,13 +171,22 @@ skinLights.Parent = model
 Lighting.addFixtures(model)
 fx = model:FindFirstChild("FixtureLights")
 check(replacedCount > 0, "the layout has Aero lights")
-check(#fx:GetChildren() == #Layout.lights - replacedCount + 4, "Aero bars replaced by the new emitters")
+check(
+	#fx:GetChildren() == #Layout.lights - replacedCount + 4,
+	"Aero bars replaced by the new emitters"
+)
 local scaled = 0
 for _, e in fx:GetChildren() do
 	check(string.sub(e:GetAttribute("Fixture"), 1, 8) ~= "LGT_Aero", "no old Aero light")
-	if string.sub(e.Name, 1, 6) == "Light_" and string.sub(e:GetAttribute("Fixture"), 1, 9) == "SkinLight" then
+	if
+		string.sub(e.Name, 1, 6) == "Light_"
+		and string.sub(e:GetAttribute("Fixture"), 1, 9) == "SkinLight"
+	then
 		scaled += 1
-		check(e:FindFirstChild("SurfaceLight").Brightness > sl.Brightness, "new lights give the same total")
+		check(
+			e:FindFirstChild("SurfaceLight").Brightness > sl.Brightness,
+			"new lights give the same total"
+		)
 	end
 end
 check(scaled == 4, "four new emitters")
@@ -230,7 +256,10 @@ require(G.GarageAlign).setPivotFromRoot(imp)
 check(near(imp:GetPivot().Position.Magnitude, 0), "pivot recovered from ROOT_Pivot")
 local Setup = require(G.GarageSetup)
 local rep = Setup.apply(imp)
-check(rep.matched == rep.parts - 1, "every imported part mapped (" .. rep.matched .. "/" .. rep.parts .. ")")
+check(
+	rep.matched == rep.parts - 1,
+	"every imported part mapped (" .. rep.matched .. "/" .. rep.parts .. ")"
+)
 check(rep.proxies == count(Map.proxies), "proxies recognised")
 check(rep.fidelityFailed == 0 and rep.fidelitySet > 0, "CollisionFidelity set (edit mode)")
 for _, d in imp:GetDescendants() do
@@ -264,8 +293,29 @@ mock.fidelityLocked = true
 local rep2 = Setup.apply(imp)
 check(rep2.fidelitySet == 0 and rep2.fidelityFailed > 0, "fidelity failures are caught")
 mock.fidelityLocked = false
+-- A floor the lobby build gave a tiling texture keeps it, untinted, through setup.
+local floor = imp:FindFirstChild("FLR_Aero", true)
+check(floor ~= nil, "the Aero floor is imported")
+local materials = Instance.new("Folder")
+materials.Name = "GarageMaterials"
+local variant = Instance.new("Folder")
+variant.Name = "GK_AeroFloor"
+variant.Parent = materials
+materials.Parent = game:GetService("MaterialService")
+floor:SetAttribute("SkinVariant", "GK_AeroFloor")
+Setup.apply(imp)
+check(floor.MaterialVariant == "GK_AeroFloor", "tiling texture kept")
+check(floor.Color == Color3.new(1, 1, 1), "tiling texture not tinted")
+floor:SetAttribute("SkinVariant", "GK_Missing")
+Setup.apply(imp)
+check(floor.Color ~= Color3.new(1, 1, 1), "a missing texture keeps the plain look")
+floor:SetAttribute("SkinVariant", nil)
+materials:Destroy()
 require(G.GarageSigns).build(imp)
-check(#imp:FindFirstChild("SignText"):GetChildren() == nSigns + nBack, "signs on the imported model")
+check(
+	#imp:FindFirstChild("SignText"):GetChildren() == nSigns + nBack,
+	"signs on the imported model"
+)
 print("PASS imported model (" .. nMeshes .. " meshes, " .. rep.proxies .. " proxies)")
 
 -------------------------------------------------------------------- align
@@ -274,6 +324,9 @@ link.CFrame = CFrame.new(500, 10, -300) * CFrame.Angles(0, math.rad(90), 0)
 link.Size = Vector3.new(4, 2, 4)
 local pivot = require(G.GarageAlign).alignToTrack(imp, link)
 local tl = require(G.GarageAlign).anchorWorldCFrame(imp, "TrackLink")
-check(near(tl.Position.X, 500) and near(tl.Position.Y, 9) and near(tl.Position.Z, -300), "TrackLink lands on GarageLink")
+check(
+	near(tl.Position.X, 500) and near(tl.Position.Y, 9) and near(tl.Position.Z, -300),
+	"TrackLink lands on GarageLink"
+)
 check(pivot ~= nil, "align pivot")
 print("PASS align")

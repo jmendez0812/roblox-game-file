@@ -5,12 +5,16 @@
 	removed, or, when they are also what collides, kept as invisible blockers. A prop whose models
 	are not all uploaded, or were changed after uploading, keeps its Parts.
 
-	It reads no files: scripts/blockouts/GarageLobby.luau passes it art/garage's placements.json
-	(garage_pipeline.py place), assets.json, mesh-ids.json and texture-ids.json. Positions there are
-	in Blender's axes.
+	The wing's floor and roof get tiling textures as MaterialVariants (GarageSkins.materials, saved
+	in MaterialService). Its walls are shared with other rooms, so thin facings cover their Aero side.
+
+	GarageSkins.load reads art/garage's placements.json (garage_pipeline.py place), assets.json,
+	mesh-ids.json and texture-ids.json. Positions there are in Blender's axes.
 ]]
 
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
 local CFrame, Color3, Enum, Instance, Vector3 =
 	roblox.CFrame, roblox.Color3, roblox.Enum, roblox.Instance, roblox.Vector3
@@ -22,6 +26,11 @@ local MAPS = { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" }
 -- The color of a glowing model, the same as the lobby's M_Light_Emissive.
 local GLOW = Color3.fromRGB(236, 244, 255)
 local MIN_SIZE = 0.001
+local ART = "art/garage"
+-- The names of the tiling materials start with this, then the texture set.
+local VARIANT_PREFIX = "GK_"
+-- A wall facing is this thick, and stands this far off the wall, so the two never flicker.
+local FACING_THICKNESS, FACING_GAP = 0.04, 0.02
 
 export type Place = {
 	asset: string,
@@ -38,6 +47,9 @@ export type Placements = {
 	scenery: { Place },
 	lights: { { number } },
 	lightSize: number,
+	surfaces: { [string]: string }?,
+	walls: { tile: string, names: { string }, low: { number }, high: { number } }?,
+	tile: number?,
 }
 export type Asset = { low: { number }, high: { number }, shape: string, set: string? }
 export type Data = {
@@ -51,9 +63,25 @@ export type Report = {
 	keptParts: { string },
 	scenery: number,
 	lights: number,
+	surfaces: number,
+	facings: number,
 }
 
 local GarageSkins = {}
+
+local function readJson(path: string): any
+	return if fs.isFile(path) then serde.decode("json", fs.readFile(path)) else {}
+end
+
+-- What the lobby build needs from art/garage. Missing files read as empty: nothing is skinned.
+function GarageSkins.load(): Data
+	return {
+		placements = readJson(`{ART}/placements.json`),
+		assets = readJson(`{ART}/assets.json`),
+		meshIds = readJson(`{ART}/mesh-ids.json`),
+		textureIds = readJson(`{ART}/texture-ids.json`),
+	}
+end
 
 -- A model's pivot. Lune keeps it in WorldPivotData, which is empty for one never moved.
 local function pivotOf(model: any): any
@@ -168,6 +196,166 @@ local function hideParts(prop: any)
 	end
 end
 
+-- The texture sets the floor, roof and walls use.
+local function tiles(placements: Placements): { string }
+	local list = {}
+	for _, tile in placements.surfaces or {} do
+		if not table.find(list, tile) then
+			table.insert(list, tile)
+		end
+	end
+	if placements.walls and not table.find(list, placements.walls.tile) then
+		table.insert(list, placements.walls.tile)
+	end
+	table.sort(list)
+	return list
+end
+
+local function tileReady(tile: string, data: Data): boolean
+	for _, map in MAPS do
+		local id = data.textureIds[`{tile}_{map}`] or ""
+		if map ~= "MetalnessMap" and not string.match(id, "^rbxassetid://%d+$") then
+			return false
+		end
+	end
+	return true
+end
+
+-- The tiling materials, for MaterialService, or nil while any of their maps has no id.
+function GarageSkins.materials(data: Data): any?
+	local list = tiles(data.placements)
+	if #list == 0 then
+		return nil
+	end
+	local folder: any = Instance.new("Folder")
+	folder.Name = "GarageMaterials"
+	for _, tile in list do
+		if not tileReady(tile, data) then
+			return nil
+		end
+		local variant: any = Instance.new("MaterialVariant")
+		variant.Name = VARIANT_PREFIX .. tile
+		variant.BaseMaterial = Enum.Material.SmoothPlastic
+		variant.StudsPerTile = data.placements.tile or 16
+		for _, map in MAPS do
+			local id = data.textureIds[`{tile}_{map}`]
+			if id and id ~= "" then
+				variant[map] = id
+			end
+		end
+		variant.Parent = folder
+	end
+	return folder
+end
+
+local function startsWithAny(name: string, prefixes: { string }): boolean
+	for _, prefix in prefixes do
+		if string.sub(name, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
+-- Gives a part a tiling material. The attribute tells GarageSetup to keep it at run time.
+local function surface(part: any, tile: string)
+	part.Material = Enum.Material.SmoothPlastic
+	part.MaterialVariant = VARIANT_PREFIX .. tile
+	part.Color = Color3.new(1, 1, 1)
+	part:SetAttribute("SkinVariant", VARIANT_PREFIX .. tile)
+end
+
+-- The facing that covers the room's side of a wall piece, or nil if the piece does not border it.
+-- `piece` is the piece's frame and size in the lobby's own space; low and high bound the room.
+function GarageSkins.facing(frame: any, size: any, low: any, high: any): (any?, any?)
+	local center = frame.Position
+	local pieceLow, pieceHigh = center - size / 2, center + size / 2
+	local room = (low + high) / 2
+	-- A wall is thin across one axis and runs along the other.
+	local across = if size.X < size.Z then "X" else "Z"
+	local along = if across == "X" then "Z" else "X"
+	local sign = if room[across] > center[across] then 1 else -1
+	local face = center[across] + sign * size[across] / 2
+	if face < low[across] - 1 or face > high[across] + 1 then
+		return nil, nil
+	end
+	local from = Vector3.new(
+		math.max(pieceLow.X, low.X),
+		math.max(pieceLow.Y, low.Y),
+		math.max(pieceLow.Z, low.Z)
+	)
+	local to = Vector3.new(
+		math.min(pieceHigh.X, high.X),
+		math.min(pieceHigh.Y, high.Y),
+		math.min(pieceHigh.Z, high.Z)
+	)
+	if to.Y - from.Y < 0.05 or to[along] - from[along] < 0.05 then
+		return nil, nil
+	end
+	local middle = (from + to) / 2
+	local offset = face + sign * (FACING_GAP + FACING_THICKNESS / 2)
+	if across == "X" then
+		return CFrame.new(offset, middle.Y, middle.Z),
+			Vector3.new(FACING_THICKNESS, to.Y - from.Y, to.Z - from.Z)
+	end
+	return CFrame.new(middle.X, middle.Y, offset),
+		Vector3.new(to.X - from.X, to.Y - from.Y, FACING_THICKNESS)
+end
+
+local function addSurfaces(garage: any, data: Data, folder: any, report: Report)
+	local placements = data.placements
+	for _, tile in tiles(placements) do
+		if not tileReady(tile, data) then
+			return
+		end
+	end
+	local origin = pivotOf(garage)
+	local walls = placements.walls
+	local facings: any = Instance.new("Model")
+	facings.Name = "WallFacings"
+	local low, high
+	if walls then
+		local a, b = GarageSkins.toRoblox(walls.low), GarageSkins.toRoblox(walls.high)
+		low = Vector3.new(math.min(a.X, b.X), math.min(a.Y, b.Y), math.min(a.Z, b.Z))
+		high = Vector3.new(math.max(a.X, b.X), math.max(a.Y, b.Y), math.max(a.Z, b.Z))
+	end
+	for _, part in garage:GetDescendants() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local holder = if part.Parent then part.Parent.Name else ""
+		for prefix, tile in placements.surfaces or {} do
+			if startsWithAny(part.Name, { prefix }) or startsWithAny(holder, { prefix }) then
+				surface(part, tile)
+				report.surfaces += 1
+			end
+		end
+		if walls and startsWithAny(part.Name, walls.names) then
+			local frame, size =
+				GarageSkins.facing(origin:ToObjectSpace(part.CFrame), part.Size, low, high)
+			if frame then
+				local facing: any = Instance.new("Part")
+				facing.Name = "WallFacing"
+				facing.Size = size
+				facing.CFrame = origin * frame
+				facing.Anchored = true
+				facing.CanCollide = false
+				facing.CanQuery = false
+				facing.CanTouch = false
+				facing.CastShadow = false
+				facing.TopSurface = Enum.SurfaceType.Smooth
+				facing.BottomSurface = Enum.SurfaceType.Smooth
+				facing.MaterialVariant = VARIANT_PREFIX .. walls.tile
+				facing.Material = Enum.Material.SmoothPlastic
+				facing.Color = Color3.new(1, 1, 1)
+				facing.Parent = facings
+				report.facings += 1
+			end
+		end
+	end
+	facings.Parent = folder
+end
+
 local function firstProblem(places: { Place }, data: Data): string?
 	for _, place in places do
 		local problem = GarageSkins.problemWith(place.asset, data)
@@ -179,7 +367,8 @@ local function firstProblem(places: { Place }, data: Data): string?
 end
 
 function GarageSkins.apply(garage: any, data: Data): Report
-	local report: Report = { skinned = {}, keptParts = {}, scenery = 0, lights = 0 }
+	local report: Report =
+		{ skinned = {}, keptParts = {}, scenery = 0, lights = 0, surfaces = 0, facings = 0 }
 	local placements = data.placements
 	local origin = pivotOf(garage)
 	local folder: any = Instance.new("Folder")
@@ -255,6 +444,7 @@ function GarageSkins.apply(garage: any, data: Data): Report
 		end
 		lights.Parent = garage
 	end
+	addSurfaces(garage, data, folder, report)
 	folder.Parent = garage
 	return report
 end

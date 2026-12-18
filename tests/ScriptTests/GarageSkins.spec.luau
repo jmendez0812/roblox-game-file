@@ -4,6 +4,7 @@ local GarageSkins = require("../../scripts/blockouts/GarageSkins")
 local TestKit = require("../TestKit")
 
 local CFrame, Instance, Vector3 = roblox.CFrame, roblox.Instance, roblox.Vector3
+local LOW, HIGH = Vector3.new(0, 0, -50), Vector3.new(50, 28, 0)
 
 -- 4 wide, 2 deep and 6 high in Blender, standing on its origin.
 local RACK = { low = { -2, -1, 0 }, high = { 2, 1, 6 }, shape = "a", set = "Workshop" }
@@ -123,6 +124,83 @@ return {
 				TestKit.equal(#report.skinned, 0, "not skinned")
 				TestKit.equal(#report.keptParts, 1, "reported")
 				TestKit.isTrue(prop:FindFirstChild("Frame_1") ~= nil, "look kept")
+			end
+		end,
+	},
+	{
+		name = "a wall facing covers only the room's side and stops at its edges",
+		run = function()
+			-- A wall along X at z = 1, 2 thick, running past the room at both ends: its face is z = 0.
+			local frame, size =
+				GarageSkins.facing(CFrame.new(25, 14, 1), Vector3.new(80, 28, 2), LOW, HIGH)
+			TestKit.isTrue(near(size, Vector3.new(50, 28, 0.04)), "clipped to the room")
+			TestKit.isTrue(
+				near(frame.Position, Vector3.new(25, 14, -0.04)),
+				"just off the wall, inside"
+			)
+			-- A wall along Z on the room's far side faces the other way.
+			local side, sideSize =
+				GarageSkins.facing(CFrame.new(51, 10, -25), Vector3.new(2, 20, 10), LOW, HIGH)
+			TestKit.isTrue(near(sideSize, Vector3.new(0.04, 20, 10)), "side wall")
+			TestKit.isTrue(near(side.Position, Vector3.new(49.96, 10, -25)), "faces the room")
+			TestKit.equal(
+				GarageSkins.facing(CFrame.new(25, 14, 30), Vector3.new(80, 28, 2), LOW, HIGH),
+				nil,
+				"a wall elsewhere"
+			)
+			TestKit.equal(
+				GarageSkins.facing(CFrame.new(90, 14, 1), Vector3.new(20, 28, 2), LOW, HIGH),
+				nil,
+				"a piece past the room"
+			)
+		end,
+	},
+	{
+		name = "tiling materials need every map, and only then do the floor and walls change",
+		run = function()
+			local function withTiles(ids: any): any
+				local d = data()
+				d.placements.surfaces = { FLR_Aero = "Workshop" }
+				d.placements.walls = {
+					tile = "Workshop",
+					names = { "WAL_A" },
+					low = { 0, 0, 0 },
+					high = { 50, 50, 28 },
+				}
+				d.placements.tile = 16
+				d.textureIds = ids
+				return d
+			end
+			local folder = GarageSkins.materials(withTiles(IDS))
+			local variant = folder:FindFirstChild("GK_Workshop")
+			TestKit.isTrue(
+				variant ~= nil and variant.ClassName == "MaterialVariant",
+				"variant made"
+			)
+			TestKit.equal(variant.StudsPerTile, 16, "tile size")
+			TestKit.equal(variant.ColorMap, "rbxassetid://1", "color map")
+			TestKit.equal(GarageSkins.materials(withTiles({})), nil, "no variant without its maps")
+			TestKit.equal(GarageSkins.materials(data()), nil, "no variant without tiles")
+
+			for _, ids in { IDS, {} } do
+				local garage = lobby(true)
+				local floor: any = Instance.new("Part")
+				floor.Name = "FLR_Aero"
+				floor.Parent = garage
+				local wall: any = Instance.new("Part")
+				wall.Name = "WAL_A_P01"
+				wall.Size = Vector3.new(80, 28, 2)
+				wall.CFrame = CFrame.new(25, 14, 1)
+				wall.Parent = garage
+				local report = GarageSkins.apply(garage, withTiles(ids))
+				local ready = ids == IDS
+				TestKit.equal(report.surfaces, if ready then 1 else 0, "floor")
+				TestKit.equal(report.facings, if ready then 1 else 0, "wall")
+				TestKit.equal(
+					floor:GetAttribute("SkinVariant"),
+					if ready then "GK_Workshop" else nil,
+					"marked"
+				)
 			end
 		end,
 	},

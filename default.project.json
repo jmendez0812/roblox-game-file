@@ -51,6 +51,11 @@
         "$className": "Folder"
       }
     },
+    "MaterialService": {
+      "GarageMaterials": {
+        "$path": "world/GarageMaterials.rbxm"
+      }
+    },
     "Lighting": {
       "$properties": {
         "Technology": "Future",

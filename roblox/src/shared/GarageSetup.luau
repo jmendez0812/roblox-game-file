@@ -156,6 +156,13 @@ function GarageSetup.applyMaterial(part: BasePart, slot: string, opts: Options?)
 	if o.materialVariants ~= false and MaterialService:FindFirstChild(slot) then
 		part.MaterialVariant = slot
 	end
+	-- A tiling texture from the lobby build (scripts/blockouts/GarageSkins.luau). Its color map is
+	-- the color, so the part is not tinted.
+	local skin = part:GetAttribute("SkinVariant")
+	if typeof(skin) == "string" and MaterialService:FindFirstChild(skin, true) then
+		part.MaterialVariant = skin
+		part.Color = Color3.new(1, 1, 1)
+	end
 	if part:IsA("MeshPart") or part:IsA("Part") then
 		part:SetAttribute("MaterialSlot", slot)
 	end

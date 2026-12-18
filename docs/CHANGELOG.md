@@ -10,8 +10,8 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 - A [garage model pipeline](BLENDER_WORKFLOW.md) and detailed models with PBR textures for the Aero wing, with
   [preview renders](previews/benchmark). The game's lobby uses them on 18 props of the Aero wing, with new ceiling
-  trusses, ducts, hexagon lights, a tool cabinet, carts and floor tape. Prompts, collision and the layout are
-  unchanged, and `build-blockouts --no-skins` restores the old look.
+  trusses, ducts, hexagon lights, a tool cabinet, carts and floor tape, and textured floor, walls and roof.
+  Prompts, collision and the layout are unchanged, and `build-blockouts --no-skins` restores the old look.
 - Two cyber cars from the owner's references, modelled in code in `art/cars`: Hyperion Zero, a
   mid-engine hypercar, and Valkyrie GT, a widebody muscle coupe. `art/build_cars.py` bakes 1024 px PBR
   maps, exports review and game bundles and renders previews into `docs/previews/cars`. Both are in

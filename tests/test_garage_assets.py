@@ -151,3 +151,14 @@ def test_every_placed_model_is_measured_and_lit_once_per_hexagon():
     assert len(placed["lights"]) == len(hexes) <= 12
     for light, hexagon in zip(placed["lights"], hexes):
         assert light[:2] == hexagon["at"][:2] and light[2] < hexagon["at"][2]
+
+
+def test_the_tiles_match_the_painted_sets_and_the_room():
+    import re
+
+    model = (ROOT / "art" / "garage" / "sheet_model.py").read_text("utf-8")  # needs Blender to import
+    assert aero_bay.TILE == float(re.search(r"^TILE = ([\d.]+)", model, re.M).group(1))
+    assert {*aero_bay.SURFACES.values(), aero_bay.WALL_TILE} <= set(recipes.RECIPES)
+    room = next(r for r in __import__("garage_kit.layout", fromlist=["ROOMS"]).ROOMS if r.id == "Aero")
+    (x0, y0, x1, y1), (low, high) = room.rect, aero_bay.INSIDE
+    assert (x0, y0) < (low[0], low[1]) and (high[0], high[1]) < (x1, y1)

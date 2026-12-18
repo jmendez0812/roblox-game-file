@@ -14,7 +14,7 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
 - **Next:** [drive the Hoshi RS](DEVELOPMENT_ROADMAP.md#next-milestone-drive-the-hoshi-rs), the last
   piece of the first complete vehicle.
 - **Also in progress:** the [garage visual upgrade](superpowers/specs/2026-12-16-garage-visual-upgrade-design.md). The
-  Aero wing's detailed models are in the game's lobby. Its floor, walls and roof still have plain materials.
+  Aero wing's detailed models and its floor, wall and roof textures are in the game's lobby.
 - **After that:** phone profiling, then Showdown matches.
 
 ## First vehicle

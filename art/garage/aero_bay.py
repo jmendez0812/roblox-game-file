@@ -62,6 +62,15 @@ SKINS = {
 # Existing lights that the hexagon lights replace.
 REPLACED_ASSEMBLIES = ("LGT_Aero",)
 
+# Tiling textures: {name prefix of a floor or roof: texture set}, as build.finish_building gives them.
+# The walls around the wing are shared with the lobby and the other wings, so in game only their Aero
+# side is covered, inside INSIDE.
+SURFACES = {"FLR_Aero": "AeroFloor", "ROF_Aero": "AeroCeiling"}
+WALL_TILE = "AeroWall"
+WALLS = ("WAL_Aero_Exhaust", "WAL_Engine_Aero", "WAL_Lobby_E", "WAL_East_Outer")
+INSIDE = ((73.0, -47.0, 0.0), (143.0, 23.0, ROOF))  # The wing inside its walls, (low, high).
+TILE = 16.0  # Studs across a tile, as sheet_model.TILE.
+
 
 def scenery():
     """Extra models, in the garage's own coordinates. None of them collide."""
@@ -145,4 +154,8 @@ def placements(report):
         "scenery": [_entry(p, report) for p in scenery()],
         "lights": [[p.at[0], p.at[1], round(p.at[2] + low[2] - 0.2, 4)] for p in hexes],
         "lightSize": round(2 * (report["HexLight"]["high"][0] - 0.4), 4),
+        "surfaces": SURFACES,
+        "walls": {"tile": WALL_TILE, "names": list(WALLS), "low": list(INSIDE[0]),
+                  "high": list(INSIDE[1])},
+        "tile": TILE,
     }

@@ -108,5 +108,4 @@ Tested on 2026-12-17 in a playtest of `build/place.rbxl`, built from this branch
 - The wing's 12 light bars became 8 lights under the hexagons, with the same total brightness.
 
 **NOT TESTED:** frame rate and draw calls before and after, a phone, walking each doorway, the garage drive test
-(`lune run scripts/studio-test garage`), and the lighting comparison screenshots. The floor, wall and roof textures
-are not in the game.
+and the lighting comparison screenshots.
