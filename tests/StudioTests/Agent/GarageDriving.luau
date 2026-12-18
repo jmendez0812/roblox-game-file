@@ -15,6 +15,10 @@ local FLAT = Vector3.new(1, 0, 1)
 -- How far from the wanted spot the teleport may put the car before a test would mean nothing.
 local START_REACH = 5
 local SLOW_DISTANCE = 8
+-- A car counts as settled once it has stopped rocking for this long, and is measured after this at most.
+local SETTLED_SECONDS, SETTLE_LIMIT = 0.5, 3
+-- Below these the car is not rocking: radians and studs a second.
+local STILL_TURN, STILL_RISE = 0.05, 0.1
 local f = Car.format
 
 local GarageDriving = {}
@@ -58,6 +62,20 @@ local function approach(to: Vector3): { Car.Point }
 	return path
 end
 
+-- Waits until the car stops rocking on its suspension. A stop, in reverse above all, can leave it
+-- bouncing for a few seconds, standing still but tilted, so a fixed wait sometimes measures the bounce.
+local function settle()
+	local stillSince = os.clock()
+	Car.watch(SETTLE_LIMIT, function()
+		local isStill = Car.root.AssemblyAngularVelocity.Magnitude < STILL_TURN
+			and math.abs(Car.root.AssemblyLinearVelocity.Y) < STILL_RISE
+		if not isStill then
+			stillSince = os.clock()
+		end
+		return os.clock() - stillSince >= SETTLED_SECONDS
+	end)
+end
+
 -- Up onto a lift, dyno or rack from `from`, a stop on top, and back down the same way.
 -- { label, from, center, deck, isReverse? }
 function GarageDriving.climb(test: any, options: any)
@@ -70,7 +88,7 @@ function GarageDriving.climb(test: any, options: any)
 	local climb = Car.follow(approach(center), 15, options.isReverse)
 	Car.stop()
 	-- Braking dips the nose. Measure once the car is level again.
-	Car.watch(0.7)
+	settle()
 	local height = Car.model:GetPivot().Position.Y - from.Y
 	local isUp = climb.finished and height > options.deck - 0.3
 	local past = (Car.root.Position - center):Dot(toward)

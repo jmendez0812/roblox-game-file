@@ -43,6 +43,10 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Fixed
 
+- The Studio test for driving onto a lift, the dyno or the alignment rack measured the car 0.7 s after it
+  stopped, sometimes while it still rocked on its suspension after stopping in reverse. It failed the sports
+  coupe on the rack at 8.6 degrees, though the car comes to rest level. It now waits until the car has been
+  still for half a second.
 - Someone put out of a driver's seat, for example another player's, could not drive any car until they
   respawned.
 - Reset could leave a car wedged and tilted inside a lift. It looked for ground under the car's middle,
