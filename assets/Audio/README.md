@@ -1,0 +1,69 @@
+# Audio
+
+Sound for Automotive Showdown. **No sound is made yet.** The code that plays each cue is in place,
+and every cue stays silent until it has a real Roblox audio asset id.
+
+## How a sound gets into the game
+
+1. Make or license the sound (see [Sources](#sources)). Keep the source file in the folder for its area,
+   below, so it can be remade or edited later.
+2. Upload it to Roblox from the owner's account (Creator Hub, or Studio's Asset Manager). Roblox
+   moderates audio, so allow time before it can play.
+3. Put the `rbxassetid://…` id in the cue's `assetId` in
+   [`src/shared/Config/AudioConfig.luau`](../../src/shared/Config/AudioConfig.luau). Nothing else changes:
+   `UiSounds.play(cue)` finds it.
+4. Play it in Studio at the volume set in `AudioConfig`, and adjust `volume` there, not in the file.
+
+A cue with an empty `assetId` is silent on purpose. Never fill one with a stand-in sound: an empty id is
+how the game, the Settings screen and this page tell finished sound from missing sound.
+
+## Folders
+
+| Folder | What goes there | Played by |
+| --- | --- | --- |
+| `Lobby/` | Showroom ambience: room tone, distant garage work, a quiet engine idle near the display car | Not wired yet: needs an `AudioEmitter` in the showroom |
+| `UI/` | Hover, select, confirm, back and error clicks | `UiSounds`, from every lobby button |
+| `Matchmaking/` | Joined queue, left queue, match found | `LobbyController`, when the queue state changes |
+| `Showcase/` | Stingers and reveals for the runway and podium | Phase 4 |
+| `Customization/` | Part fitted, paint applied, build confirmed | The garage panel, later |
+| `Music/` | Lobby loop, results, podium | Not wired yet |
+
+Commit source files only if they are small (under 2 MB each) and licensed for the repository. Larger
+masters belong outside Git, with a note here saying where.
+
+## Cues in use
+
+| Cue | Folder | Character | Length | Loudness |
+| --- | --- | --- | --- | --- |
+| `Hover` | UI | Very soft, short tick, high and clean | Under 0.08 s | Quietest of all |
+| `Select` | UI | Firm click, like a switch on a dashboard | Under 0.12 s | Medium |
+| `Confirm` | UI | Two-step rising chime with a light mechanical edge | Under 0.4 s | Medium |
+| `Back` | UI | Short falling click, softer than `Select` | Under 0.12 s | Medium-low |
+| `Error` | UI | Low, muted double buzz, never harsh | Under 0.3 s | Medium |
+| `QueueJoined` | Matchmaking | Turbo spool or rising synth swell that resolves | 0.6–1.0 s | Medium-high |
+| `QueueLeft` | Matchmaking | The same swell reversed and shortened | Under 0.5 s | Medium |
+| `MatchFound` | Matchmaking | A confident hit with a short engine rev | 1.0–1.5 s | Loudest UI cue |
+
+The identity is a premium showroom: clean, mechanical and calm. Avoid arcade sounds, cartoon effects and
+loud bass. Every UI cue must be comfortable to hear a hundred times, so `UiSounds` varies the pitch a
+little on each play.
+
+Volume groups (`group` in `AudioConfig`) become `SoundGroup`s named `LobbyUI`, `LobbyAmbience` and
+`LobbyMusic` in `SoundService`. The Settings screen's sound switch sets their volume.
+
+## Sources
+
+- **ElevenLabs** (sound effects and music). An ElevenLabs connection is available to Claude Code on the
+  owner's PC, but generating spends the owner's credits, so it is only used when the owner asks. The
+  descriptions in the table above are written to be used as prompts.
+- **Roblox's audio library**, for licensed sounds that are free to use on Roblox.
+- Recordings or purchases with a license that allows use in a Roblox game. Record the license here.
+
+No real manufacturer's engine recordings marketed under the manufacturer's name: the same rule as for
+models applies.
+
+## Not done yet
+
+- No cue has a sound.
+- The showroom has no ambience or music, and nothing plays engine sounds in the lobby.
+- Sound for Showcase and Customization waits for those systems.

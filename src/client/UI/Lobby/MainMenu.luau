@@ -206,6 +206,7 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 	local homeTween: Tween? = nil
 
 	local layoutChildren: () -> ()
+	local menu: MainMenu
 	local canvas = Style.canvas(screen, function(size)
 		canvasSize = size
 		isCompact = size.X < COMPACT_WIDTH
@@ -221,7 +222,9 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 		Size = UDim2.fromOffset(Style.TOUCH_TARGET, 72),
 		Text = "",
 		Parent = canvas,
-	}, function() end)
+	}, function()
+		menu.open(if menu.current() == "Settings" then "Home" else "Settings")
+	end)
 	Style.create("ImageLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
@@ -339,6 +342,7 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 		TextSize = 15,
 	}, function()
 		UiSounds.play("Back")
+		menu.back()
 	end)
 	local body = Style.create("Frame", {
 		Name = "Content",
@@ -365,8 +369,6 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 		}, { backButton :: Instance, title }),
 		body,
 	})
-
-	local menu: MainMenu
 
 	local function panelPosition(offset: number): UDim2
 		if isCompact then
@@ -592,14 +594,6 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 			return currentName
 		end,
 	}
-
-	-- Buttons made before `menu` existed.
-	settingsButton.Activated:Connect(function()
-		menu.open(if currentName == "Settings" then "Home" else "Settings")
-	end)
-	backButton.Activated:Connect(function()
-		menu.back()
-	end)
 
 	paintNav()
 	layoutChildren()

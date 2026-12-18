@@ -95,6 +95,7 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 	local function buttonSize(): UDim2
 		return UDim2.new(0.5, -Space.s // 2, 0, Style.TOUCH_TARGET + 4)
 	end
+	local panel: MatchmakingPanel
 	local findButton = Style.button("primary", {
 		Name = "Find",
 		LayoutOrder = 1,
@@ -117,7 +118,10 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 		LayoutOrder = 2,
 		Size = buttonSize(),
 		Text = "CLOSE",
-	}, function() end)
+	}, function()
+		panel.close()
+		actions.onClosed()
+	end)
 
 	local window = Style.panel({
 		Name = "Window",
@@ -192,8 +196,6 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 		Parent = canvas,
 	}, { window })
 	local windowScale = Style.create("UIScale", { Parent = window })
-
-	local panel: MatchmakingPanel
 
 	local function updateTimer(view: View)
 		local now = workspace:GetServerTimeNow()
@@ -312,11 +314,6 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 				else secondary
 		end,
 	}
-
-	secondary.Activated:Connect(function()
-		panel.close()
-		actions.onClosed()
-	end)
 
 	return panel
 end

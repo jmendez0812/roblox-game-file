@@ -44,6 +44,10 @@ Never call `InvokeClient`. A client can refuse to answer and hold the server thr
 | `GetToolkitInfo` | None | Whether this player is a developer, and which tools are on | Burst 3, then one per 2 s | The answer only decides what to show. The server checks again on every command |
 | `DevCommand` | Command name, and a table | Depends on the command | Burst 20, then eight per second | The most powerful remote. Refuses everyone who is not a developer, and everyone while the toolkit is off. Runs only commands listed in `DevCommands`, on the caller and their own car, or on shared doors, light and gravity |
 | `SubmitReport` | A report: category, severity, text, and device readings | `{ id, isSaved }` | Burst 2, then one per 20 s | Open to every player. `ReportRules.parse` keeps only known fields within set sizes. The server adds its own measurements, kept apart from the client's |
+| `JoinQueue` | `"QuickPlay"` or `"Terminal"` | `true` | Burst 3, then one per 2 s | Joins the one Showdown queue. The server decides membership and the caller's party group from `Player.PartyId`. `"Terminal"` is refused unless the server finds the caller's character beside a `ShowdownTerminal` screen |
+| `LeaveQueue` | None | `true` | Burst 3, then one per 2 s | Removes only the caller. Leaving the server removes them as well |
+| `GetProfile` | None | `PlayerProfile` | Burst 3, then one per 2 s | Read only. The numbers are the server's own; `isSaved` is `false` until player saves exist |
+| `Travel` | `"Showroom"` or `"Garage"` | `true` | Burst 2, then one per 2 s | Moves only the caller's own character, on foot, to a spawn the server picks. Refused while driving |
 
 Refusals: `InvalidVehicle`, `NotOwned`, `VehicleUnavailable`, `NoFreeBay`, `PlayerLeft`,
 `NoVehicle`, `InvalidPaint`, `InvalidColor`, `InvalidFinish`,
@@ -56,6 +60,13 @@ Toolkit refusals: `Disabled`, `NotAllowed`, `UnknownCommand`, `InvalidPlace`, `N
 `InvalidSeverity`, `DescriptionTooShort`, `InvalidStatus` and `ReportNotFound`. Someone who is not a
 developer always gets the same refusal, so they cannot find out which commands exist.
 
+Lobby refusals: `InvalidSource`, `AlreadyQueued`, `NotQueued`, `MatchFound`, `TooFar`, `PlayerLeft`,
+`InvalidDestination`, `Unavailable`, `NoCharacter` and `InVehicle`.
+
+Queue state reaches clients as attributes, not remotes: `ReplicatedStorage.MatchmakingState` carries
+`Phase`, `Queued`, `MinPlayers`, `TargetPlayers`, `MaxPlayers` and `StartsAt`, and each player carries
+`QueueStatus`, `QueuedAt` and `MatchId`. Only the server writes them.
+
 A build is accepted or refused as a whole, so a car never ends up half changed.
 
 ## Threats by system
@@ -64,6 +75,8 @@ Defences for systems that are not built yet are requirements, not existing featu
 
 | System | Attack | Defence |
 | --- | --- | --- |
+| Matchmaking | Queueing twice, queueing from afar, flooding, starting a match early | One entry per player; the terminal reach is measured on the server; rate limits; a match only forms from the server's own count, never below `matchmaking.minPlayers` |
+| Matchmaking | Splitting or joining someone else's party | Groups come from `Player.PartyId`, which Roblox sets; a client never names a group |
 | Voting | Self-votes, duplicates, late votes, out-of-range scores | Server checks voter, target, phase and whole number 1-5; one record per pair |
 | Voting | Friends or alternate accounts boosting a player | Results need a minimum number of voters; detect unusual patterns later |
 | Rewards | Triggering a payout twice | Payouts recorded per match id and player |

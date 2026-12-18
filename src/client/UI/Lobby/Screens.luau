@@ -113,6 +113,7 @@ local function garage(context: Context): Screen
 		frame,
 		2,
 		Style.button("primary", {
+			Name = "GoToGarage",
 			Size = UDim2.new(1, 0, 0, Style.TOUCH_TARGET + 8),
 			Text = "GO TO MY GARAGE",
 		}, function()

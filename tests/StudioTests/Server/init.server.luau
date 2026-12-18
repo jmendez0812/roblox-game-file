@@ -16,7 +16,8 @@ end
 
 local Harness = require("@self/Harness")
 
-local SUITES = { "CarTests", "GarageTests", "ToolkitTests", "MultiplayerTests", "SwitchTests" }
+local SUITES =
+	{ "CarTests", "GarageTests", "ToolkitTests", "MultiplayerTests", "SwitchTests", "LobbyTests" }
 local JOIN_SECONDS = 60
 local PLAN_PART = 12
 local ALIVE_SECONDS = 15

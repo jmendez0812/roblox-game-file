@@ -144,6 +144,24 @@ circle is wider than the bend. The test allows for that.
 Not tested: real phones and gamepads, internet delay, more than two players, saving reports, the webhook,
 and how the panel looks.
 
+## Studio checklist: lobby foundation
+
+Run on 2026-12-18 on a PC, with `lune run scripts/studio-test lobby`, one player.
+
+| Test | Result |
+| --- | --- |
+| `lobby.arrival`: a new character starts in the showroom; the garage spawn is off; the featured car has no seats or prompts and is anchored | Passed |
+| `lobby.menu`: every navigation screen and Settings open, and Back returns home | Passed |
+| `lobby.quickplay`: Play Showdown opens the panel; Find Match queues; the panel counts players and states the minimum; Cancel Search leaves; Close hides it | Passed |
+| `lobby.terminal`: the arena terminal's prompt opens the same panel, labelled as the terminal, and queues and leaves the same queue | Passed |
+| `lobby.explore`: Explore Lobby closes the menu and gives the camera back; the menu button reopens it | Passed |
+| `lobby.travel`: My Garage travels to the garage, and Back to Showroom returns | Passed after a fix: the button showed before the trip had finished, and a press then was ignored |
+| `lobby.rules`: duplicate joins, unknown and wrong-type sources, a terminal out of reach, a fourth request at once, leaving twice and an unknown destination are refused; the profile says it is not saved | Passed |
+
+Not tested: how the menu looks on a phone, a tablet and a 1080p screen, a gamepad, six or more players
+forming a match, a player leaving while queued (covered by the `QueueRules` tests and the service's
+`PlayerRemoving` handler, not in Studio), and a Roblox party.
+
 ## Device coverage
 
 Before finishing any interface work, check it in Studio's device emulator as a small phone, a

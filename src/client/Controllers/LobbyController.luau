@@ -173,8 +173,9 @@ end
 
 local function refreshHud()
 	local view = MatchmakingController.getView()
-	menuButton.Visible = location == "Showroom" and not isMenuOpen
-	showroomButton.Visible = location == "Elsewhere"
+	-- Hidden during a trip, because a press then would be ignored.
+	menuButton.Visible = location == "Showroom" and not isMenuOpen and not isTravelling
+	showroomButton.Visible = location == "Elsewhere" and not isTravelling
 	queuePill.Visible = view.status ~= "Idle" and not isMenuOpen and not panel.isOpen()
 end
 
@@ -212,6 +213,7 @@ local function travel(destination: Types.LobbyDestination)
 	end
 	isTravelling = true
 	panel.close()
+	refreshHud()
 	fade.Visible = true
 	Style.tween(fade, TweenInfo.new(FADE_SECONDS), { BackgroundTransparency = 0 })
 	task.wait(FADE_SECONDS)
@@ -226,6 +228,7 @@ local function travel(destination: Types.LobbyDestination)
 	tween.Completed:Wait()
 	fade.Visible = false
 	isTravelling = false
+	refreshHud()
 end
 
 -- Where the player is --------------------------------------------------------------------------

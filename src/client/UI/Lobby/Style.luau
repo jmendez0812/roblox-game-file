@@ -209,23 +209,39 @@ function Style.button(
 ): TextButton
 	local colors = BUTTON_COLORS[kind]
 	local scale = Elements.create("UIScale", {})
-	local button: TextButton = Elements.create("TextButton", {
+	local button: TextButton
+
+	local function isEnabled(): boolean
+		return button:GetAttribute("Disabled") ~= true
+	end
+	-- Made through Elements.button, like every other button in the game, so the Studio tests can
+	-- press it.
+	button = Elements.button({
 		AutoButtonColor = false,
 		BackgroundColor3 = colors[1],
-		BorderSizePixel = 0,
 		Font = Style.Fonts.heavy,
 		TextColor3 = colors[2],
 		TextSize = 17,
 		Selectable = true,
 		SelectionImageObject = selectionOutline(),
-	}, { Style.corner(Style.Radius.medium), scale })
+	}, function()
+		if not isEnabled() then
+			return
+		end
+		UiSounds.play(if kind == "primary" then "Confirm" else "Select")
+		scale.Scale = 0.96
+		Style.tween(scale, Style.Motion.medium, { Scale = 1 })
+		onActivated()
+	end)
+	local corner = button:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner.CornerRadius = UDim.new(0, Style.Radius.medium)
+	end
+	scale.Parent = button
 	for name, value in properties do
 		(button :: any)[name] = value
 	end
 
-	local function isEnabled(): boolean
-		return button:GetAttribute("Disabled") ~= true
-	end
 	button.MouseEnter:Connect(function()
 		if isEnabled() then
 			Style.tween(button, Style.Motion.fast, { BackgroundColor3 = colors[3] })
@@ -236,15 +252,6 @@ function Style.button(
 		if isEnabled() then
 			Style.tween(button, Style.Motion.fast, { BackgroundColor3 = colors[1] })
 		end
-	end)
-	button.Activated:Connect(function()
-		if not isEnabled() then
-			return
-		end
-		UiSounds.play(if kind == "primary" then "Confirm" else "Select")
-		scale.Scale = 0.96
-		Style.tween(scale, Style.Motion.medium, { Scale = 1 })
-		onActivated()
 	end)
 	return button
 end

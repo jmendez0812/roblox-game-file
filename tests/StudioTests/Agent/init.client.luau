@@ -49,6 +49,7 @@ local link = ReplicatedStorage:WaitForChild("StudioTestLink", math.huge) :: any
 local suites: { [string]: { [string]: (test: any, options: any) -> () } } = {
 	drive = require("@self/DriveTests"),
 	garage = require("@self/GarageDriving"),
+	lobby = require("@self/LobbyTests"),
 	toolkit = require("@self/ToolkitTests"),
 }
 
