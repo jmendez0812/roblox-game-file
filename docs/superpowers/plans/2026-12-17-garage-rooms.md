@@ -331,5 +331,11 @@ this plan, over everything at once.
   is not uploaded` in `build-blockouts`), so the game is unchanged.
 - **Checks:** `garage_pipeline validate` OK; garage asset tests 46 passed; `vehicle_pipeline selftest` passed;
   `lune run scripts/check` passed.
-- **NOT TESTED:** the Engine models in Studio (they need the upload first), the full `studio-test garage` run, a
-  phone.
+- **Uploaded by the owner:** 8 texture maps and 21 meshes (from `new.glb`, so Aero's were not uploaded again).
+  `mesh-ids.json` gained 21 ids; no Aero id changed.
+- **Studio playtest** (`build/place.rbxl`): all 170 Engine models loaded (none without its mesh), 142 with textures
+  (the 28 glows have none); 30 props dressed; prompts unchanged at 136; the Engine props' own Parts are hidden,
+  214 of them still colliding; 8 Engine lights. Each model sits on its prop (offsets equal the props' own center
+  offsets). Two unrelated assets failed to load (`rbxassetid://203785492`, `81504106`), not garage ids.
+  Screenshot: `docs/previews/benchmark/engine_studio.jpg`.
+- **NOT TESTED:** the full `studio-test garage` run, frame time with the Engine models, a phone.

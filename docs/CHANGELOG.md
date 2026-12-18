@@ -8,6 +8,9 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Added
 
+- The Engine wing's 30 props show detailed models: engines on pallets and a stand, coilover and steering wheel
+  boards, bucket seats, a roll cage and a welding jig, benches and tool chests. Prompts and collision are
+  unchanged. Builds now export only meshes not yet uploaded (`new.glb`), so imports never upload a mesh twice.
 - A [garage model pipeline](BLENDER_WORKFLOW.md) and detailed models with PBR textures for the Aero wing, with
   [preview renders](previews/benchmark). The game's lobby uses them on 18 props of the Aero wing, with new ceiling
   trusses, ducts, hexagon lights, a tool cabinet, carts and floor tape, and textured floor, walls and roof.

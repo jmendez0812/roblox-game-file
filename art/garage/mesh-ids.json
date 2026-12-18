@@ -1,4 +1,8 @@
 {
+  "BucketSeat": {
+    "id": "rbxassetid://136523979102762",
+    "shape": "63f8a2f96235"
+  },
   "BumperSport": {
     "id": "rbxassetid://100838269904951",
     "shape": "3f4c07ddbfb0"
@@ -11,6 +15,30 @@
     "id": "rbxassetid://76909382081383",
     "shape": "469934ab9729"
   },
+  "CageFrame": {
+    "id": "rbxassetid://116960931928757",
+    "shape": "60b0849b2d8b"
+  },
+  "CageFrameGlow": {
+    "id": "rbxassetid://94009203588737",
+    "shape": "3ef02e328f32"
+  },
+  "CageJig": {
+    "id": "rbxassetid://82556176804156",
+    "shape": "561c46905742"
+  },
+  "CoiloverBoard": {
+    "id": "rbxassetid://94763756141231",
+    "shape": "d7601b3a24be"
+  },
+  "CoiloverBoardGlow": {
+    "id": "rbxassetid://122978781974531",
+    "shape": "1d73c37be20a"
+  },
+  "CoiloverRow": {
+    "id": "rbxassetid://97630931831176",
+    "shape": "4bc6f7b58223"
+  },
   "Diffuser": {
     "id": "rbxassetid://139622966680846",
     "shape": "ad2036b1dc01"
@@ -18,6 +46,14 @@
   "Duct": {
     "id": "rbxassetid://76637769120764",
     "shape": "0cf324934ccd"
+  },
+  "EngineBlock": {
+    "id": "rbxassetid://133056548274892",
+    "shape": "5fe9718730f5"
+  },
+  "EngineStandFrame": {
+    "id": "rbxassetid://81290188403103",
+    "shape": "d8dd79f6b7b4"
   },
   "FenderBoard": {
     "id": "rbxassetid://107415062776980",
@@ -35,6 +71,10 @@
     "id": "rbxassetid://129096861522196",
     "shape": "cafee3139211"
   },
+  "HalfCage": {
+    "id": "rbxassetid://107081335351514",
+    "shape": "24585eab7705"
+  },
   "HexLight": {
     "id": "rbxassetid://114684791177982",
     "shape": "d26f213a31f8"
@@ -51,6 +91,10 @@
     "id": "rbxassetid://135566752377155",
     "shape": "6bde2fe73136"
   },
+  "PalletBase": {
+    "id": "rbxassetid://77789449661831",
+    "shape": "52f3da0251ea"
+  },
   "Rack": {
     "id": "rbxassetid://115252112732448",
     "shape": "4933dd52ad47"
@@ -59,9 +103,37 @@
     "id": "rbxassetid://103413325058070",
     "shape": "9e5e0e3870ae"
   },
+  "RollCage": {
+    "id": "rbxassetid://98756303916074",
+    "shape": "c8315cca9ad4"
+  },
+  "SeatStand": {
+    "id": "rbxassetid://121495397536830",
+    "shape": "96e307ac2c61"
+  },
+  "SeatStandGlow": {
+    "id": "rbxassetid://134372015249487",
+    "shape": "c90687b5f3ff"
+  },
   "Splitter": {
     "id": "rbxassetid://105097556630035",
     "shape": "aad7503cf975"
+  },
+  "Spring": {
+    "id": "rbxassetid://101675792229990",
+    "shape": "67615befca7c"
+  },
+  "SteeringBoard": {
+    "id": "rbxassetid://100800856074315",
+    "shape": "be51607ae891"
+  },
+  "SteeringBoardGlow": {
+    "id": "rbxassetid://112164525346815",
+    "shape": "f79a2e05a249"
+  },
+  "SteeringWheel": {
+    "id": "rbxassetid://88916650962463",
+    "shape": "0284dfa10bc4"
   },
   "TapeCorner": {
     "id": "rbxassetid://114827906252720",
@@ -83,6 +155,10 @@
     "id": "rbxassetid://84447611181599",
     "shape": "86dbe20e5dee"
   },
+  "ToolChest": {
+    "id": "rbxassetid://115750379896521",
+    "shape": "327fc6bf3939"
+  },
   "Truss": {
     "id": "rbxassetid://77884332164569",
     "shape": "8494f0b44d96"
@@ -98,6 +174,14 @@
   "Workbench": {
     "id": "rbxassetid://81170058472850",
     "shape": "7ccd6c3472fb"
+  },
+  "Workbench8x3": {
+    "id": "rbxassetid://138024481712811",
+    "shape": "4caec51cee59"
+  },
+  "Workbench8x3Glow": {
+    "id": "rbxassetid://101650575488539",
+    "shape": "509449dc2012"
   },
   "WorkbenchGlow": {
     "id": "rbxassetid://114259699018067",
