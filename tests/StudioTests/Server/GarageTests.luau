@@ -10,11 +10,16 @@ local Shared = ReplicatedStorage.Shared
 local BuildRules = require(Shared.Vehicles.BuildRules)
 local PartConfig = require(Shared.Config.PartConfig)
 local PartRules = require(Shared.Vehicles.PartRules)
+local RemoteDefinitions = require(Shared.Network.RemoteDefinitions)
 local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local VehicleService = require(ServerScriptService.Server.Services.VehicleService)
 
 local COLOR = "#C81E1E"
+-- How long until the game takes a full burst of build changes again. Each car's paint test sends two,
+-- one car right after another, which would use up a player's allowance by the fifth car.
+local BUILD_LIMIT = RemoteDefinitions.SetBuild
+local BUILD_REFILL_SECONDS = BUILD_LIMIT.burst / BUILD_LIMIT.perSecond
 
 local function modelOf(player: Player): Model
 	return (VehicleService.get(player) :: VehicleService.ActiveVehicle).model
@@ -55,6 +60,7 @@ return function()
 
 		Harness.add("Garage", `car.{id}.build`, `{id} is painted`, function(player, test)
 			Harness.bringOut(player, test, id, false)
+			task.wait(BUILD_REFILL_SECONDS)
 			local build = BuildRules.default(definition)
 			build.paint.colorHex = COLOR
 			local painted = Harness.call(player, 10, "invoke", "SetBuild", build)
@@ -63,7 +69,10 @@ return function()
 			test.check(string.upper(color) == COLOR, `the car is {color}`)
 			build.suspension = "no_such_stance"
 			local refused = Harness.call(player, 10, "invoke", "SetBuild", build)
-			test.check(not refused.ok, `an unknown stance is refused: {refused.error}`)
+			test.check(
+				not refused.ok and refused.error == "InvalidSuspension",
+				`an unknown stance is refused: {refused.error or "it was accepted"}`
+			)
 		end, options)
 	end
 end

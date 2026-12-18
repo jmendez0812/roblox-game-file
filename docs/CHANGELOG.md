@@ -47,6 +47,9 @@ The garage lobby, the test track and all three cars in one place, ready for priv
   stopped, sometimes while it still rocked on its suspension after stopping in reverse. It failed the sports
   coupe on the rack at 8.6 degrees, though the car comes to rest level. It now waits until the car has been
   still for half a second.
+- The Studio paint test sent each car's build changes right after the last car's, so by the fifth car the
+  game's limit of 4 quick changes refused them as `RateLimited`. Its check that an unknown stance is refused
+  then passed on that refusal too. The test now waits for the allowance to refill, and wants `InvalidSuspension`.
 - Someone put out of a driver's seat, for example another player's, could not drive any car until they
   respawned.
 - Reset could leave a car wedged and tilted inside a lift. It looked for ground under the car's middle,
