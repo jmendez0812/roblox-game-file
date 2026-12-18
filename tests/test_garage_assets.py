@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools" / "asset_pipeline")]
 import garage_checks as checks  # noqa: E402
 import painter  # noqa: E402
-from garage import aero_bay, rooms  # noqa: E402
+from garage import aero_bay, rooms, solids, wing_shell  # noqa: E402
 from garage.aero_bay import Place  # noqa: E402
 from garage.sheet import SHEET, STRIPS  # noqa: E402
 from painter import recipes  # noqa: E402
@@ -173,3 +173,69 @@ def test_the_tiles_match_the_painted_sets_and_the_room():
     room = next(r for r in __import__("garage_kit.layout", fromlist=["ROOMS"]).ROOMS if r.id == "Aero")
     (x0, y0, x1, y1), (low, high) = room.rect, aero_bay.INSIDE
     assert (x0, y0) < (low[0], low[1]) and (high[0], high[1]) < (x1, y1)
+
+
+WINGS = ["Paint", "Wheels", "Engine", "Exhaust"]
+
+
+def _room(room_id):
+    return next(r for r in rooms.ROOMS if r.ROOM == room_id)
+
+
+@pytest.mark.parametrize("room_id", WINGS)
+def test_wing_ceiling_is_clear_and_inside(plan, room_id):
+    assert checks.check_room(plan, REPORT, _room(room_id)) == []
+
+
+def test_wings_reuse_the_uploaded_tiles():
+    for module in rooms.ROOMS[1:]:
+        assert set(module.SURFACES.values()) | {module.WALL_TILE} <= {
+            "AeroFloor", "AeroCeiling", "AeroWall"}
+
+
+def test_rooms_follow_aero_and_list_each_wing_once():
+    assert [r.ROOM for r in rooms.ROOMS] == ["Aero", *WINGS]
+
+
+@pytest.mark.parametrize("room_id", WINGS)
+def test_a_wing_has_a_lit_ceiling_and_no_prop_skins_yet(room_id):
+    room = _room(room_id)
+    used = [p.asset for p in room.scenery()]
+    assert used.count("HexLight") == used.count("HexLightGlow") >= 4
+    assert used.count("Truss") >= 3 and used.count("Duct") >= 3
+    assert room.REPLACED_ASSEMBLIES == (f"LGT_{room_id}",)
+    assert room_id != "Engine" or room.SKINS == {} or set(room.SKINS) <= {
+        "Workbench", "ToolChest", "CoiloverBoard", "SteeringBoard", "SeatDisplay", "EnginePallet",
+        "EngineStand", "RollCageDisplay", "RollCageJig"}
+
+
+def test_a_wing_lists_exactly_the_walls_around_it():
+    assert set(wing_shell.room("Engine")["WALLS"]) == {
+        "WAL_Engine_N", "WAL_East_Outer", "WAL_Engine_Aero", "WAL_Lobby_E"}
+    # The same rule gives Aero's hand-written list.
+    assert set(wing_shell.walls_of("Aero")) == set(aero_bay.WALLS)
+
+
+@pytest.mark.parametrize("room_id", WINGS)
+def test_floor_tape_is_left_out_only_where_something_stands(plan, room_id):
+    kept = [p for p in _room(room_id).scenery() if p.asset.startswith("Tape")]
+    left_out = wing_shell.left_out(room_id)
+    tape_out = [p for p in left_out if p.asset.startswith("Tape")]
+    print(f"{room_id}: {len(kept)} tape pieces kept, {len(tape_out)} left out;"
+          f" {len(left_out) - len(tape_out)} ceiling models left out")
+    for place in left_out:
+        assert solids.blocked(plan, room_id, place, REPORT), place
+    for place in kept:
+        assert not solids.blocked(plan, room_id, place, REPORT), place
+
+
+def test_a_model_through_a_wall_or_outside_the_room_is_reported(plan):
+    import types
+
+    fake = types.SimpleNamespace(**wing_shell.room("Engine"))
+    fake.SKINS = {}
+    # A duct across the Engine wing's north wall, 10 studs up, then one past the wing's east side.
+    fake.scenery = lambda: [Place("Duct", (108.0, 96.0, 10.0), 90)]
+    assert any("WAL_Engine_N" in line for line in checks.check_room(plan, REPORT, fake))
+    fake.scenery = lambda: [Place("Duct", (150.0, 60.0, 27.0))]
+    assert any("outside" in line for line in checks.check_room(plan, REPORT, fake))

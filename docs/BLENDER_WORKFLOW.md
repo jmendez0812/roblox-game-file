@@ -92,6 +92,13 @@ uploaded mesh. If it differs from the one in `assets.json`, the model changed af
 which `garage_pipeline.py place` writes from the rooms listed in `art/garage/rooms.py` (one module per room, such as
 `aero_bay.py`), the same data the renders use. Each room's models go in `Skins/<Room>`.
 
+The Paint, Wheels, Engine and Exhaust wings share Aero's floor, wall and roof textures, trusses, ducts and
+hexagon lights through `wing_shell.py`, which spaces them from each wing's rectangle in `garage_kit/layout.py`.
+`solids.py` lists everything solid near a room. A ceiling model or piece of tape that would stand in any of it
+(the paint booth, a door housing, the dyno extraction hood, a prop, a floor lane, or a walkway for tape) is left
+out, and `wing_shell.left_out(room)` lists it. A model may rest in a wall up to its middle, as a truss bears on
+it, but not pass through.
+
 - A prop keeps its place, prompts and collision. Its visible Parts go. Where they also collide, as on the fender
   wall and the bumper stand, they stay as invisible blockers in a `SkinHitbox` model, which the garage setup does
   not touch at run time.

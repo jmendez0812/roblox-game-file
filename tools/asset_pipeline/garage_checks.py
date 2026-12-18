@@ -10,7 +10,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "art")]
-from garage import aero_bay, rooms  # noqa: E402
+from garage import aero_bay, rooms, solids  # noqa: E402
 from garage.sheet import HEIGHTS, STRIPS  # noqa: E402
 
 MAX_TRIANGLES = 10000  # For one mesh. Roblox allows 20,000.
@@ -93,26 +93,24 @@ def wing_parts(plan, room=aero_bay):
     return used
 
 
-def _zones(plan):
-    zones = {}
-    for marker in plan.markers:
-        if marker.kind == "clearance":
-            x, y, z = marker.position
-            w, d, h = marker.size
-            zones[marker.name] = ((x - w / 2, y - d / 2, z), (x + w / 2, y + d / 2, z + h))
-    return zones
-
-
 def check_room(plan, report, room):
-    """Every rule for one room's skins and other models, each problem named after the room."""
-    from garage_kit.validate import placed_aabb
-
+    """Every rule for one room's skins and other models, each problem named after the room. The other
+    models must stay inside the room and clear of every solid near it: door housings, the paint booth,
+    props, floor lanes, clearance zones below head height, and walls past their middle."""
     problems = []
     for prop, places in room.SKINS.items():
         problems += check_skin(prop, places, plan.prop_defs[prop].aabb(), report)
-    solids = {i.name: placed_aabb(plan.prop_defs[i.prop], i) for i in plan.props
-              if i.room == room.ROOM}
-    problems += check_scenery(room.scenery(), _zones(plan), solids, report)
+    x0, y0, x1, y1 = solids.room_of(plan, room.ROOM).rect
+    for place in room.scenery():
+        if place.asset not in report:
+            problems.append(f"the scenery uses {place.asset}, which was not built")
+            continue
+        bounds = _bounds(report, place.asset)
+        low, high = aero_bay.box_of(aero_bay.settled(place, bounds), bounds)
+        if low[0] < x0 - 0.05 or low[1] < y0 - 0.05 or high[0] > x1 + 0.05 or high[1] > y1 + 0.05:
+            problems.append(f"{place.asset} at {place.at} is outside the room")
+        for name in solids.blocked(plan, room.ROOM, place, report, paint_avoids_zones=False):
+            problems.append(f"{place.asset} at {place.at} stands in {name}")
     problems += check_wing(wing_parts(plan, room), report)
     return [f"{room.ROOM}: {line}" for line in problems]
 

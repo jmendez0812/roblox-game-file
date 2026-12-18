@@ -5,6 +5,7 @@ origin on the floor at its center, front toward -Y. The prop's box, collision an
 """
 
 import math
+import sys
 from typing import NamedTuple
 
 ROOM = "Aero"
@@ -139,23 +140,28 @@ def _entry(place, report):
     return entry
 
 
-def placements(report):
-    """What the game's lobby build needs, in Blender's axes (up is the third number).
+def room_placements(room, report):
+    """What the game's lobby build needs for one room module, in Blender's axes (up is the third number).
 
-    props: for a prop of the Aero wing, models in the prop's own space. scenery: in the garage's.
-    lights: centers of the light emitters that replace the wing's old ones, under each hexagon.
+    props: for a prop of the room, models in the prop's own space. scenery: in the garage's.
+    lights: centers of the light emitters that replace the room's old ones, under each hexagon.
     """
-    hexes = [p for p in scenery() if p.asset == "HexLight"]
+    scenery_now = room.scenery()
+    hexes = [p for p in scenery_now if p.asset == "HexLight"]
     low = report["HexLight"]["low"]
     return {
-        "room": ROOM,
-        "replaced": list(REPLACED_ASSEMBLIES),
-        "props": {name: [_entry(p, report) for p in places] for name, places in SKINS.items()},
-        "scenery": [_entry(p, report) for p in scenery()],
+        "room": room.ROOM,
+        "replaced": list(room.REPLACED_ASSEMBLIES),
+        "props": {name: [_entry(p, report) for p in places] for name, places in room.SKINS.items()},
+        "scenery": [_entry(p, report) for p in scenery_now],
         "lights": [[p.at[0], p.at[1], round(p.at[2] + low[2] - 0.2, 4)] for p in hexes],
         "lightSize": round(2 * (report["HexLight"]["high"][0] - 0.4), 4),
-        "surfaces": SURFACES,
-        "walls": {"tile": WALL_TILE, "names": list(WALLS), "low": list(INSIDE[0]),
-                  "high": list(INSIDE[1])},
-        "tile": TILE,
+        "surfaces": room.SURFACES,
+        "walls": {"tile": room.WALL_TILE, "names": list(room.WALLS), "low": list(room.INSIDE[0]),
+                  "high": list(room.INSIDE[1])},
+        "tile": room.TILE,
     }
+
+
+def placements(report):
+    return room_placements(sys.modules[__name__], report)
