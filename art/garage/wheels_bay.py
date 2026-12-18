@@ -19,7 +19,8 @@ def _with_glow(asset):
 SKINS = {
     "WheelRack": _with_glow("WheelRack") + [Place("WheelSet", (0, -0.085, 0.6))],
     "TireRack": [Place("TireRack"), Place("TireSet", (0.015, 0, 0.6))],
-    "BrakeBoard": _with_glow("BrakeBoard") + [Place("BrakeSet", (0.1, -0.425, 4.1))],
+    # The brake sets' shadow dropped Studio to 5 fps in this wing (199 ms a frame); flat on a board it barely shows.
+    "BrakeBoard": _with_glow("BrakeBoard") + [Place("BrakeSet", (0.1, -0.425, 4.1), shadow=False)],
     "TireChanger": [Place("TireChanger", (0, -0.225, 0))],
     "WheelBalancer": [Place("WheelBalancer", (1.1, 0, 0))],
     "TireStack": [Place("TireStack")],

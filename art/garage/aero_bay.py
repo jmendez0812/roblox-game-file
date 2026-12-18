@@ -23,6 +23,7 @@ class Place(NamedTuple):
     tilt: float = 0.0  # Degrees. Lifts the back, as a hood propped on a shelf.
     tint: tuple = PLAIN  # Multiplies the texture: one set gives every paint color.
     scale: float = 1.0
+    shadow: bool = True  # False where the shadow costs too much to draw: the brake sets.
 
 
 def _with_glow(asset):
@@ -137,6 +138,8 @@ def _entry(place, report):
         # SurfaceAppearance.Color multiplies the color map as it is stored, in sRGB, while Blender
         # multiplies linear light, so the tint is converted.
         entry["tint"] = [round(c ** (1 / 2.2), 4) for c in place.tint]
+    if not place.shadow:
+        entry["shadow"] = False
     return entry
 
 

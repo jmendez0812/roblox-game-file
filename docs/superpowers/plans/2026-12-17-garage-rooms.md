@@ -358,3 +358,19 @@ this plan, over everything at once.
 - **Checks:** `validate` OK, garage asset tests pass, `selftest` passed, `lune run scripts/check` passed.
 - **Not uploaded**, so the game is unchanged.
 
+### Wheels wing: in the game, and a frame-rate fix
+
+- **Uploaded by the owner:** 11 meshes and 4 maps. `mesh-ids.json` gained 11 ids, and no old id changed.
+- **Studio playtest:** 34 props dressed, 142 models loaded, prompts at 136, and the alignment rack keeps its Parts.
+- **Drive test:** 57 PASS, 2 FAIL. The hypercar and the muscle coupe overshot the alignment rack.
+- **Cause:** with the Wheels skins in, Studio ran at 5 fps when looking at the wheel racks (199 ms CPU a frame),
+  against 58 fps in the lobby. Hiding the 7 BrakeSet models, or only their shadows, gave 60 fps and 6 ms. At 5 fps
+  the driving test brakes too late.
+  - Bisected: no skins passes; no Wheels prop skins passes; all but the changer and balancer fails.
+  - Why this mesh's shadow costs so much is not known.
+- **Fix:** `Place.shadow`, carried to `placements.json` as `"shadow": false` and to `CastShadow` by
+  `GarageSkins`. Only BrakeSet uses it; a test checks it.
+- **After the fix:** `car.hypercar_01.rack` PASS. Lune tests 132 passed; garage asset tests pass;
+  `lune run scripts/check` passed.
+- **NOT TESTED:** the full `studio-test garage` run after the fix.
+

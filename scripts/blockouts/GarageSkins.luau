@@ -39,6 +39,8 @@ export type Place = {
 	tilt: number?,
 	scale: number?,
 	tint: { number }?,
+	-- False where the model's shadow costs too much to draw (see BLENDER_WORKFLOW.md).
+	shadow: boolean?,
 }
 export type Placements = {
 	room: string,
@@ -150,6 +152,7 @@ local function meshFor(place: Place, data: Data, frame: any): any
 	part.CanTouch = false
 	part.CanQuery = false
 	part.RenderFidelity = Enum.RenderFidelity.Automatic
+	part.CastShadow = place.shadow ~= false
 	if asset.set then
 		part.Material = Enum.Material.SmoothPlastic
 		local appearance: any = Instance.new("SurfaceAppearance")

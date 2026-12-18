@@ -1366,7 +1366,8 @@
 							0.1,
 							-0.425,
 							4.1
-						]
+						],
+						"shadow": false
 					}
 				],
 				"TireChanger": [

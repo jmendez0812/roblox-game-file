@@ -285,3 +285,11 @@ def test_wheels_props_are_dressed_except_what_cars_drive_on():
     assert "AlignmentRack" not in room.SKINS  # Cars drive onto it: its Parts stay.
     sets = {REPORT[p.asset].get("set") for places in room.SKINS.values() for p in places} - {None}
     assert sets == {"Workshop", "WheelsParts"}
+
+
+def test_brake_sets_cast_no_shadow():
+    """Their shadow dropped Studio to 5 fps in the Wheels wing; every other model keeps its shadow."""
+    placed = rooms.placements(REPORT)["rooms"]
+    unshaded = {e["asset"] for room in placed for props in room["props"].values() for e in props
+                if e.get("shadow") is False}
+    assert unshaded == {"BrakeSet"}

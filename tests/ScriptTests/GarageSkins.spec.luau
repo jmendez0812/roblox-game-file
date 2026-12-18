@@ -125,6 +125,23 @@ return {
 		end,
 	},
 	{
+		name = "a model casts a shadow unless its placement turns shadows off",
+		run = function()
+			local room = roomOf("Aero")
+			local garage = lobby(true)
+			GarageSkins.apply(garage, data(nil, { room }))
+			TestKit.equal(garage.Skins.Aero.Skin_PRP_Aero_Shelf_01.Rack.CastShadow, true, "default")
+			room.props.Shelf[1].shadow = false
+			local unshaded = lobby(true)
+			GarageSkins.apply(unshaded, data(nil, { room }))
+			TestKit.equal(
+				unshaded.Skins.Aero.Skin_PRP_Aero_Shelf_01.Rack.CastShadow,
+				false,
+				"turned off"
+			)
+		end,
+	},
+	{
 		name = "a prop keeps its Parts while a model is missing or changed after upload",
 		run = function()
 			for _, ids in { {}, { Rack = { id = "rbxassetid://9", shape = "old" } } } do
