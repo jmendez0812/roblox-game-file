@@ -338,4 +338,6 @@ this plan, over everything at once.
   214 of them still colliding; 8 Engine lights. Each model sits on its prop (offsets equal the props' own center
   offsets). Two unrelated assets failed to load (`rbxassetid://203785492`, `81504106`), not garage ids.
   Screenshot: `docs/previews/benchmark/engine_studio.jpg`.
-- **NOT TESTED:** the full `studio-test garage` run, frame time with the Engine models, a phone.
+- **`lune run scripts/studio-test garage`:** 59 PASS, 0 FAIL, 0 NOT TESTED, with the four wings' shared surfaces
+  and the Engine models in place. This also confirms the alignment rack (`f808304`) and paint test (`dfa0206`) fixes.
+- **NOT TESTED:** frame time with the Engine models, a phone.

@@ -18,7 +18,7 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
   Wheels, Engine and Exhaust wings share its surfaces, ceiling and lights, with no change in frame time on a PC
   ([results](superpowers/plans/2026-12-17-garage-rooms.md#results)). The Engine wing now has its own
   detailed models in the lobby too, uploaded and checked in a Studio playtest ([previews](previews/benchmark)).
-  Next: the full garage drive test, then the Wheels wing.
+  The full garage drive test passes (59 of 59). Next: the Wheels wing.
 - **After that:** phone profiling, then Showdown matches.
 
 ## First vehicle
