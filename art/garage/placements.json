@@ -1342,7 +1342,108 @@
 					23.03
 				]
 			],
-			"props": {},
+			"props": {
+				"BrakeBoard": [
+					{
+						"asset": "BrakeBoard",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "BrakeBoardGlow",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "BrakeSet",
+						"at": [
+							0.1,
+							-0.425,
+							4.1
+						]
+					}
+				],
+				"TireChanger": [
+					{
+						"asset": "TireChanger",
+						"at": [
+							0,
+							-0.225,
+							0
+						]
+					}
+				],
+				"TireRack": [
+					{
+						"asset": "TireRack",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "TireSet",
+						"at": [
+							0.015,
+							0,
+							0.6
+						]
+					}
+				],
+				"TireStack": [
+					{
+						"asset": "TireStack",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					}
+				],
+				"WheelBalancer": [
+					{
+						"asset": "WheelBalancer",
+						"at": [
+							1.1,
+							0,
+							0
+						]
+					}
+				],
+				"WheelRack": [
+					{
+						"asset": "WheelRack",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "WheelRackGlow",
+						"at": [
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					{
+						"asset": "WheelSet",
+						"at": [
+							0,
+							-0.085,
+							0.6
+						]
+					}
+				]
+			},
 			"replaced": [
 				"LGT_Wheels"
 			],

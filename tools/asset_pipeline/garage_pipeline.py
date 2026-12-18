@@ -147,7 +147,7 @@ def preview(views):
     blender("render", "--out", str(PREVIEWS), *(["--view", ",".join(views)] if views else []))
     if not views or "bay" in views:
         blender("render", "--out", str(PREVIEWS), "--view", "bay", "--before")
-    for path in [*PREVIEWS.glob("aero_*.jpg"), *PREVIEWS.glob("engine_*.jpg")]:
+    for path in [*PREVIEWS.glob("aero_*.jpg"), *PREVIEWS.glob("engine_*.jpg"), *PREVIEWS.glob("wheels_*.jpg")]:
         shrink(path)
 
 

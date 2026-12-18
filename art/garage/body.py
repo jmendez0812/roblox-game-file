@@ -9,7 +9,7 @@ import math
 import bmesh
 import bpy
 import kit
-from garage import engine_body
+from garage import engine_body, wheels_body
 from mathutils import Matrix, Vector
 
 # asset: (texture set, module in art/models, part id, share of triangles to keep, turn to face -Y)
@@ -85,6 +85,7 @@ NEW = {
     "Splitter": ("BodyAero", _splitter),
 }
 NEW |= engine_body.NEW  # The Engine wing's parts, in their own texture sets.
+NEW |= wheels_body.NEW
 
 
 def _settle(objs, turn):

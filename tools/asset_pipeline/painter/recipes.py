@@ -55,6 +55,21 @@ RECIPES = {
     "BodyPanels": _body(),
     "EngineParts": _parts(),
     "Interior": _parts(),
+    # Patterns name the material after "__", since asset names such as BrakeSet hold material words.
+    "WheelsParts": [
+        _smart("Rubber Dry", "*__Rubber*", optional=True),
+        {"meshes": ["*__Alloy*", "*__Chrome*"], "color": "#8F9499", "roughness": 0.32, "metallic": 0.9, "optional": True},
+        {"meshes": ["*__Chrome*"], "color": "#C9CED3", "roughness": 0.15, "metallic": 1.0, "optional": True},
+        {"meshes": ["*__AlloyDark*"], "color": "#24272B", "roughness": 0.35, "metallic": 0.8, "optional": True},
+        {"meshes": ["*__Bronze*"], "color": "#9A6A35", "roughness": 0.3, "metallic": 0.9, "optional": True},
+        {"meshes": ["*__Paint*"], "color": "#A3161B", "roughness": 0.35, "metallic": 0.2, "optional": True},
+        {"meshes": ["*__Brake*"], "color": "#B3181E", "roughness": 0.4, "metallic": 0.1, "optional": True},
+        {"meshes": ["*__CaliperYellow*"], "color": "#D9A514", "roughness": 0.4, "metallic": 0.1, "optional": True},
+        {"meshes": ["*__CaliperBlue*"], "color": "#2350B0", "roughness": 0.4, "metallic": 0.1, "optional": True},
+        _smart("Plastic Grainy Soft", "*__Trim*", color="#1B1C1E", roughness=0.62, metallic=0.0, optional=True),
+        {"meshes": ["*__Glass*"], "color": "#0B0F14", "roughness": 0.05, "metallic": 0.0, "optional": True},
+        SHADE,
+    ],
     "AeroFloor": [
         _fill("concrete_cast", scale=2, color="#7A7F86", color_blend="Multiply", roughness=0.55,
               roughness_blend="Multiply"),

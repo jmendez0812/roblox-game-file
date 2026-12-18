@@ -134,7 +134,7 @@ def test_every_map_to_upload_belongs_to_a_set():
     ids = json.loads((ROOT / "art" / "garage" / "texture-ids.json").read_text("utf-8"))
     # A set made after the last upload has no maps yet; Aero's sets all do.
     assert {name.rsplit("_", 1)[0] for name in ids} <= set(recipes.RECIPES)
-    assert {e["set"] for e in REPORT.values() if "set" in e} - {"EngineParts", "Interior"} \
+    assert {e["set"] for e in REPORT.values() if "set" in e} - {"WheelsParts"} \
         <= {name.rsplit("_", 1)[0] for name in ids}
     assert {name.rsplit("_", 1)[1] for name in ids} <= set(checks.MAPS)
 
@@ -277,3 +277,11 @@ def test_every_engine_prop_is_dressed_and_textured_in_its_own_sets():
                                "EnginePallet", "EngineStand", "RollCageDisplay", "RollCageJig"}
     sets = {REPORT[p.asset].get("set") for places in room.SKINS.values() for p in places} - {None}
     assert sets == {"Workshop", "EngineParts", "Interior"}
+
+
+def test_wheels_props_are_dressed_except_what_cars_drive_on():
+    room = _room("Wheels")
+    assert set(room.SKINS) == {"WheelRack", "TireRack", "BrakeBoard", "TireChanger", "WheelBalancer", "TireStack"}
+    assert "AlignmentRack" not in room.SKINS  # Cars drive onto it: its Parts stay.
+    sets = {REPORT[p.asset].get("set") for places in room.SKINS.values() for p in places} - {None}
+    assert sets == {"Workshop", "WheelsParts"}

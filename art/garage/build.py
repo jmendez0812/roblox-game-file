@@ -30,7 +30,7 @@ REPO = ART.parent
 sys.path[:0] = [str(ART), str(REPO)]
 sys.dont_write_bytecode = True
 import kit  # noqa: E402
-from garage import aero_bay, body, engine_parts, rooms, sheet_model, structure  # noqa: E402
+from garage import aero_bay, body, engine_parts, rooms, sheet_model, structure, wheels_parts  # noqa: E402
 
 OUT = REPO / "exports" / "garage"
 MAPS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
@@ -126,7 +126,7 @@ def build_body():
 def build_meshes():
     """{mesh name: (object, texture set or None for a Neon part)}"""
     result = build_body()
-    for name, make in {**structure.ASSETS, **engine_parts.ASSETS}.items():
+    for name, make in {**structure.ASSETS, **engine_parts.ASSETS, **wheels_parts.ASSETS}.items():
         objs, glow = make()
         result[name] = (kit.join(objs, name), "Workshop")
         if glow:
@@ -301,6 +301,12 @@ VIEWS = {
     "engine_seats": ((128, 55, 5.5), (142, 60, 3.0), 26),
     "engine_center": ((104, 40, 6.0), (110, 62, 2.5), 26),
     "engine_benches": ((100, 40, 6.0), (110, 26, 3.0), 28),
+    # The Wheels wing (render with --room Wheels).
+    "wheels_bay": ((-80, -40, 7.5), (-130, -110, 5), 20),
+    "wheels_racks": ((-122, -112, 6.0), (-142, -112, 4.5), 26),
+    "wheels_back": ((-110, -115, 6.0), (-112, -134, 4.5), 24),
+    "wheels_machines": ((-102, -64, 5.5), (-91, -74, 3.0), 30),
+    "wheels_brakes": ((-88, -101, 6.0), (-73, -103, 6.0), 28),
 }
 
 
@@ -385,7 +391,7 @@ def render(options):
         camera.data.lens = lens
         camera.location = eye
         camera.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
-        prefix = "" if name.startswith("engine_") else "aero_"  # Engine views carry their room's name.
+        prefix = "" if name.startswith(("engine_", "wheels_")) else "aero_"  # Other rooms' views carry their name.
         scene.render.filepath = str(folder / f"{prefix}{'before_' if options.before else ''}{name}.jpg")
         bpy.ops.render.render(write_still=True)
 

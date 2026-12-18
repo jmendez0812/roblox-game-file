@@ -341,3 +341,20 @@ this plan, over everything at once.
 - **`lune run scripts/studio-test garage`:** 59 PASS, 0 FAIL, 0 NOT TESTED, with the four wings' shared surfaces
   and the Engine models in place. This also confirms the alignment rack (`f808304`) and paint test (`dfa0206`) fixes.
 - **NOT TESTED:** frame time with the Engine models, a phone.
+
+### Wheels wing: models, waiting for review
+
+- **Built:** 9 models.
+  - On the workshop sheet: the wheel rack, the tire rack and the brake board.
+  - In one new baked set, `WheelsParts`: a nine-wheel set (chrome, black and bronze rims), a sixteen-tire set,
+    a six-brake set (red, yellow and blue calipers), the tire changer, the wheel balancer and a tire stack.
+  - Colors are in the texture, so one model holds several.
+- **Dressed:** 34 props of 6 kinds. The alignment rack keeps its Parts (cars drive onto it), and so does the hero
+  car on it.
+- **Limits:** the wing draws 92,280 triangles in 142 parts (limits 110,000 and 180).
+- **Fixed before review:** the recipe matched `*Brake*` against the BrakeSet's own name, which made the rotors
+  red. `WheelsParts` layers now match the material after `__`.
+- **Renders:** `docs/previews/benchmark/wheels_*.jpg`.
+- **Checks:** `validate` OK, garage asset tests pass, `selftest` passed, `lune run scripts/check` passed.
+- **Not uploaded**, so the game is unchanged.
+
