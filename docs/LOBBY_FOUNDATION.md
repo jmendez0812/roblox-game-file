@@ -100,6 +100,34 @@ showroom, with `CustomizationController.setBlocked(true, "Lobby")`, which the ta
 players in one queue. A queue of six or more can only be tested with real players or a local server of
 six. Results of the last run are in [TESTING_STRATEGY.md](TESTING_STRATEGY.md).
 
+## Screenshots
+
+Taken 2026-12-18 in a Studio playtest of `build/place.rbxl`: a 1736 × 764 window, and the
+Device Simulator's iPhone 17 Pro (874 × 402) for the last two. They are in
+[`previews/lobby`](previews/lobby).
+
+| | |
+| --- | --- |
+| [Main menu](previews/lobby/01-main-menu.jpg) | [Matchmaking, ready](previews/lobby/02-matchmaking-ready.jpg) |
+| [Matchmaking, searching](previews/lobby/03-matchmaking-searching.jpg) | [Collection](previews/lobby/04-collection.jpg) |
+| [Rankings](previews/lobby/05-rankings.jpg) | [Explore Lobby](previews/lobby/06-explore-lobby.jpg) |
+| [Arena terminal](previews/lobby/07-arena-terminal.jpg) | [Terminal's matchmaking panel](previews/lobby/08-terminal-matchmaking.jpg) |
+| [Phone: main menu](previews/lobby/09-phone-main-menu.jpg) | [Phone: matchmaking](previews/lobby/10-phone-matchmaking.jpg) |
+
+### What they show is wrong
+
+1. **Too small on phones.** On the iPhone 17 Pro the interface scales to 0.54, so navigation buttons
+   are about 24 pixels tall and their text about 8. The design asks for 48-unit touch targets.
+2. **The terminal screens read "SHOWDO".** The title on both arena terminals is cut off.
+3. **The content panel covers the "Not saved yet" tag** under the profile card.
+4. **The terminal screens' text shows faintly through the content panel.**
+5. **The matchmaking backdrop leaves a bright strip** along the top of the screen, under Roblox's top bar.
+6. **The look is darker and plainer than the references:** walls are flat black, and the cyan edge lights
+   bloom strongly in the menu camera's view, which is near the "excessive neon" the brief warns about.
+
+The terminal's "press E" prompt does not appear in Studio's screen captures, but the game shows it,
+and pressing E opened the panel.
+
 ## Remaining work
 
 - Phase 3: a real match behind `MatchHandoff.start`, and the competition garage it leads to.
