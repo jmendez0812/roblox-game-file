@@ -178,13 +178,17 @@ end
 
 -- The detailed models from art/garage, on the props whose uploads are recorded.
 local function addSkins(garage: any)
-	local report = GarageSkins.apply(garage, GarageSkins.load())
-	print(
-		`Lobby skins: {#report.skinned} props, {report.scenery} other models, {report.lights} lights,`
-			.. ` {report.surfaces} tiled parts, {report.facings} wall facings`
-	)
-	for _, line in report.keptParts do
-		print(`  kept Parts on {line}`)
+	local data = GarageSkins.load()
+	local reports = GarageSkins.apply(garage, data)
+	for _, room in data.placements.rooms do
+		local report = reports[room.room]
+		print(
+			`Lobby skins, {room.room}: {#report.skinned} props, {report.scenery} other models,`
+				.. ` {report.lights} lights, {report.surfaces} tiled parts, {report.facings} wall facings`
+		)
+		for _, line in report.keptParts do
+			print(`  kept Parts on {line}`)
+		end
 	end
 end
 

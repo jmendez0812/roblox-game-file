@@ -53,7 +53,7 @@ export type Placements = {
 }
 export type Asset = { low: { number }, high: { number }, shape: string, set: string? }
 export type Data = {
-	placements: Placements,
+	placements: { rooms: { Placements } },
 	assets: { [string]: Asset },
 	meshIds: { [string]: { id: string, shape: string } },
 	textureIds: { [string]: string },
@@ -196,19 +196,32 @@ local function hideParts(prop: any)
 	end
 end
 
--- The texture sets the floor, roof and walls use.
-local function tiles(placements: Placements): { string }
+-- The texture sets the floors, roofs and walls of these rooms use.
+local function tiles(rooms: { Placements }): { string }
 	local list = {}
-	for _, tile in placements.surfaces or {} do
+	local function add(tile: string)
 		if not table.find(list, tile) then
 			table.insert(list, tile)
 		end
 	end
-	if placements.walls and not table.find(list, placements.walls.tile) then
-		table.insert(list, placements.walls.tile)
+	for _, placements in rooms do
+		for _, tile in placements.surfaces or {} do
+			add(tile)
+		end
+		if placements.walls then
+			add(placements.walls.tile)
+		end
 	end
 	table.sort(list)
 	return list
+end
+
+local function roomsOf(data: Data): { Placements }
+	local rooms = (data.placements :: any).rooms
+	if type(rooms) ~= "table" then
+		error("placements.json is from an older build: run garage_pipeline.py place", 0)
+	end
+	return rooms
 end
 
 local function tileReady(tile: string, data: Data): boolean
@@ -223,7 +236,8 @@ end
 
 -- The tiling materials, for MaterialService, or nil while any of their maps has no id.
 function GarageSkins.materials(data: Data): any?
-	local list = tiles(data.placements)
+	local rooms = roomsOf(data)
+	local list = tiles(rooms)
 	if #list == 0 then
 		return nil
 	end
@@ -236,7 +250,7 @@ function GarageSkins.materials(data: Data): any?
 		local variant: any = Instance.new("MaterialVariant")
 		variant.Name = VARIANT_PREFIX .. tile
 		variant.BaseMaterial = Enum.Material.SmoothPlastic
-		variant.StudsPerTile = data.placements.tile or 16
+		variant.StudsPerTile = if rooms[1] then rooms[1].tile or 16 else 16
 		for _, map in MAPS do
 			local id = data.textureIds[`{tile}_{map}`]
 			if id and id ~= "" then
@@ -302,9 +316,14 @@ function GarageSkins.facing(frame: any, size: any, low: any, high: any): (any?, 
 		Vector3.new(to.X - from.X, to.Y - from.Y, FACING_THICKNESS)
 end
 
-local function addSurfaces(garage: any, data: Data, folder: any, report: Report)
-	local placements = data.placements
-	for _, tile in tiles(placements) do
+local function addSurfaces(
+	garage: any,
+	placements: Placements,
+	data: Data,
+	folder: any,
+	report: Report
+)
+	for _, tile in tiles({ placements }) do
 		if not tileReady(tile, data) then
 			return
 		end
@@ -366,13 +385,19 @@ local function firstProblem(places: { Place }, data: Data): string?
 	return nil
 end
 
-function GarageSkins.apply(garage: any, data: Data): Report
-	local report: Report =
-		{ skinned = {}, keptParts = {}, scenery = 0, lights = 0, surfaces = 0, facings = 0 }
-	local placements = data.placements
+-- One room: its props, other models, lights and surfaces. `skins` and `lights` are the garage's
+-- folders; the room's own go inside them, named after the room. Returns the prefixes it replaced.
+local function applyRoom(
+	garage: any,
+	placements: Placements,
+	data: Data,
+	skins: any,
+	lightFolder: any,
+	report: Report
+): { string }
 	local origin = pivotOf(garage)
 	local folder: any = Instance.new("Folder")
-	folder.Name = "Skins"
+	folder.Name = placements.room
 
 	local props = {}
 	for _, item in garage:GetDescendants() do
@@ -416,7 +441,8 @@ function GarageSkins.apply(garage: any, data: Data): Report
 	end
 	scenery.Parent = folder
 
-	-- The hexagon lights replace the wing's old light bars, and their light comes from under them.
+	-- The hexagon lights replace the room's old light bars, and their light comes from under them.
+	local replaced = {}
 	if hexes and #placements.lights > 0 then
 		for _, item in garage:GetDescendants() do
 			for _, prefix in placements.replaced do
@@ -425,9 +451,9 @@ function GarageSkins.apply(garage: any, data: Data): Report
 				end
 			end
 		end
-		garage:SetAttribute("ReplacedFixtures", table.concat(placements.replaced, ","))
+		replaced = placements.replaced
 		local lights: any = Instance.new("Folder")
-		lights.Name = "SkinLights"
+		lights.Name = placements.room
 		for index, at in placements.lights do
 			local part: any = Instance.new("Part")
 			part.Name = string.format("SkinLight_%02d", index)
@@ -442,11 +468,36 @@ function GarageSkins.apply(garage: any, data: Data): Report
 			part.Parent = lights
 			report.lights += 1
 		end
-		lights.Parent = garage
+		lights.Parent = lightFolder
 	end
-	addSurfaces(garage, data, folder, report)
-	folder.Parent = garage
-	return report
+	addSurfaces(garage, placements, data, folder, report)
+	folder.Parent = skins
+	return replaced
+end
+
+-- Every room of `data`, in order. Returns each room's report, by room.
+function GarageSkins.apply(garage: any, data: Data): { [string]: Report }
+	local rooms = roomsOf(data)
+	local skins: any = Instance.new("Folder")
+	skins.Name = "Skins"
+	local lights: any = Instance.new("Folder")
+	lights.Name = "SkinLights"
+	local reports: { [string]: Report } = {}
+	local replaced: { string } = {}
+	for _, placements in rooms do
+		local report: Report =
+			{ skinned = {}, keptParts = {}, scenery = 0, lights = 0, surfaces = 0, facings = 0 }
+		for _, prefix in applyRoom(garage, placements, data, skins, lights, report) do
+			table.insert(replaced, prefix)
+		end
+		reports[placements.room] = report
+	end
+	skins.Parent = garage
+	if #lights:GetChildren() > 0 then
+		lights.Parent = garage
+		garage:SetAttribute("ReplacedFixtures", table.concat(replaced, ","))
+	end
+	return reports
 end
 
 return GarageSkins

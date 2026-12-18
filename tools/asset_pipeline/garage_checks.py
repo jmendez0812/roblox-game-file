@@ -10,7 +10,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "art")]
-from garage import aero_bay  # noqa: E402
+from garage import aero_bay, rooms  # noqa: E402
 from garage.sheet import HEIGHTS, STRIPS  # noqa: E402
 
 MAX_TRIANGLES = 10000  # For one mesh. Roblox allows 20,000.
@@ -84,31 +84,44 @@ def check_wing(used, report):
     return problems
 
 
-def wing_parts(plan):
-    """The asset name of every mesh in the wing."""
-    used = [place.asset for place in aero_bay.scenery()]
+def wing_parts(plan, room=aero_bay):
+    """The asset name of every mesh in one room."""
+    used = [place.asset for place in room.scenery()]
     for inst in plan.props:
-        if inst.room == aero_bay.ROOM:
-            used += [place.asset for place in aero_bay.SKINS.get(inst.prop, ())]
+        if inst.room == room.ROOM:
+            used += [place.asset for place in room.SKINS.get(inst.prop, ())]
     return used
 
 
-def check_all(plan, report):
-    problems = [line for name, entry in report.items() for line in check_asset(name, entry)]
-    for prop, places in aero_bay.SKINS.items():
-        problems += check_skin(prop, places, plan.prop_defs[prop].aabb(), report)
-    from garage_kit.validate import placed_aabb
-
+def _zones(plan):
     zones = {}
     for marker in plan.markers:
         if marker.kind == "clearance":
             x, y, z = marker.position
             w, d, h = marker.size
             zones[marker.name] = ((x - w / 2, y - d / 2, z), (x + w / 2, y + d / 2, z + h))
+    return zones
+
+
+def check_room(plan, report, room):
+    """Every rule for one room's skins and other models, each problem named after the room."""
+    from garage_kit.validate import placed_aabb
+
+    problems = []
+    for prop, places in room.SKINS.items():
+        problems += check_skin(prop, places, plan.prop_defs[prop].aabb(), report)
     solids = {i.name: placed_aabb(plan.prop_defs[i.prop], i) for i in plan.props
-              if i.room == aero_bay.ROOM}
-    problems += check_scenery(aero_bay.scenery(), zones, solids, report)
-    return problems + check_wing(wing_parts(plan), report)
+              if i.room == room.ROOM}
+    problems += check_scenery(room.scenery(), _zones(plan), solids, report)
+    problems += check_wing(wing_parts(plan, room), report)
+    return [f"{room.ROOM}: {line}" for line in problems]
+
+
+def check_all(plan, report):
+    problems = [line for name, entry in report.items() for line in check_asset(name, entry)]
+    for room in rooms.ROOMS:
+        problems += check_room(plan, report, room)
+    return problems
 
 
 def fingerprint(texture_set, report):

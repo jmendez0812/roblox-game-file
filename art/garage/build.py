@@ -29,7 +29,7 @@ REPO = ART.parent
 sys.path[:0] = [str(ART), str(REPO)]
 sys.dont_write_bytecode = True
 import kit  # noqa: E402
-from garage import aero_bay, body, sheet_model, structure  # noqa: E402
+from garage import aero_bay, body, rooms, sheet_model, structure  # noqa: E402
 
 OUT = REPO / "exports" / "garage"
 MAPS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
@@ -212,31 +212,37 @@ def textured(name, texture_set, tint=(1, 1, 1), studs=None):
     return mat
 
 
-def build_garage(plan):
-    """The garage as it is today, without the parts that the new models replace."""
+def chosen_rooms(names):
+    """The room modules named, or every room."""
+    return [r for r in rooms.ROOMS if not names or r.ROOM in names]
+
+
+def build_garage(plan, chosen):
+    """The garage as it is today, without the parts that the chosen rooms' new models replace."""
     from garage_kit.blender_backend.realize import realize_plan
 
     made = realize_plan(plan, factory_reset=True)
     for objs in made.values():
         for obj in objs:
-            replaced = obj.get("gk_prop") in aero_bay.SKINS and obj.get("gk_room", "Aero")
             holder = obj.parent or obj
-            if replaced and holder.get("gk_room") == aero_bay.ROOM:
-                obj.hide_render = True
-            if obj.name.startswith(aero_bay.REPLACED_ASSEMBLIES):
-                obj.hide_render = True
+            for room in chosen:
+                if obj.get("gk_prop") in room.SKINS and holder.get("gk_room") == room.ROOM:
+                    obj.hide_render = True
+                if obj.name.startswith(room.REPLACED_ASSEMBLIES):
+                    obj.hide_render = True
     return made
 
 
-def place_all(plan, meshes):
+def place_all(plan, meshes, chosen):
     report = json.loads((ART / "garage" / "assets.json").read_text("utf-8"))
     parts = []
-    for inst in plan.props:
-        if inst.room == aero_bay.ROOM:
-            frame = Matrix.Translation(inst.position) @ Matrix.Rotation(
-                math.radians(inst.yaw), 4, "Z")
-            parts += [(frame, place) for place in aero_bay.SKINS.get(inst.prop, ())]
-    parts += [(Matrix(), place) for place in aero_bay.scenery()]
+    for room in chosen:
+        for inst in plan.props:
+            if inst.room == room.ROOM:
+                frame = Matrix.Translation(inst.position) @ Matrix.Rotation(
+                    math.radians(inst.yaw), 4, "Z")
+                parts += [(frame, place) for place in room.SKINS.get(inst.prop, ())]
+        parts += [(Matrix(), place) for place in room.scenery()]
     for frame, place in parts:
         source, texture_set = meshes[place.asset]
         bounds = report[place.asset]["low"], report[place.asset]["high"]
@@ -252,17 +258,17 @@ def place_all(plan, meshes):
                                                       place.tint)
 
 
-def finish_building(made):
-    """Gives the Aero wing's floor, walls and roof their tiles."""
-    tiles = {"FLR_Aero": "AeroFloor", "ROF_Aero": "AeroCeiling"}
+def finish_building(made, chosen):
+    """Gives the chosen rooms' floors, walls and roofs their tiles. A wall shared with another room
+    is tiled on both sides here; the game covers only the chosen room's side."""
+    tiles = {start: t for room in chosen for start, t in room.SURFACES.items()}
+    walls = {name: room.WALL_TILE for room in chosen for name in room.WALLS}
     for objs in made.values():
         for obj in objs:
             if obj.type != "MESH":
                 continue
             tile = next((t for start, t in tiles.items() if obj.name.startswith(start)), None)
-            if obj.name.startswith("WAL_") and any(
-                    s in obj.name for s in ("Aero", "Lobby_E", "East_Outer")):
-                tile = "AeroWall"
+            tile = next((t for start, t in walls.items() if obj.name.startswith(start)), tile)
             if tile:
                 obj.data = obj.data.copy()
                 obj.data.materials.clear()
@@ -284,11 +290,11 @@ OLD_LIGHTS = [(x, y, 23.2) for x in (82, 99.33, 116.67, 134) for y in (-38, -12,
 LIGHT_POWER = 22000  # Watts for the whole wing, shared by its lights, so both renders are equal.
 
 
-def add_lights(before):
+def add_lights(before, chosen):
     """GarageLighting.luau puts a SurfaceLight under every ceiling light. These stand in for them."""
     places = OLD_LIGHTS if before else [
-        (p.at[0], p.at[1], p.at[2] - structure.HEX_DROP - 0.4) for p in aero_bay.scenery()
-        if p.asset == "HexLight"]
+        (p.at[0], p.at[1], p.at[2] - structure.HEX_DROP - 0.4) for room in chosen
+        for p in room.scenery() if p.asset == "HexLight"]
     for index, at in enumerate(places):
         data = bpy.data.lights.new(f"fixture{index}", "AREA")
         data.shape, data.size = "DISK", 5.0
@@ -320,18 +326,19 @@ def render(options):
     from garage_kit.stages import LATEST, build_plan
 
     plan = build_plan(LATEST)
+    chosen = chosen_rooms(options.room.split(",") if options.room else [])
     if options.before:
         from garage_kit.blender_backend.realize import realize_plan
 
         realize_plan(plan, factory_reset=True)
     else:
-        finish_building(build_garage(plan))
+        finish_building(build_garage(plan, chosen), chosen)
         existing = set(bpy.data.objects)
         meshes = build_meshes()
         for obj in set(bpy.data.objects) - existing:
             obj.hide_render = True
-        place_all(plan, meshes)
-    add_lights(options.before)
+        place_all(plan, meshes, chosen)
+    add_lights(options.before, chosen)
 
     scene = bpy.context.scene
     world = bpy.data.worlds.new("benchmark")
@@ -369,6 +376,7 @@ def main():
     parser.add_argument("--samples", type=int, default=96)
     parser.add_argument("--before", action="store_true", help="the wing as it is in the game today")
     parser.add_argument("--view", default=",".join(VIEWS))
+    parser.add_argument("--room", default="", help="rooms with their new models, comma-separated; all")
     parser.add_argument("--out", default=str(REPO / "docs" / "previews" / "benchmark"))
     options = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     write_meshes() if options.action == "meshes" else render(options)

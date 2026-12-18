@@ -150,46 +150,60 @@ check(
 )
 print("PASS lighting (" .. #Layout.lights .. " fixtures)")
 
--- A lobby with detailed models replaces the Aero light bars with emitters under its hexagon lights.
-local replacedCount = 0
-for _, l in Layout.lights do
-	if string.sub(l.assembly, 1, 8) == "LGT_Aero" then
-		replacedCount += 1
+-- A lobby with detailed models replaces each room's light bars with emitters under its hexagon
+-- lights, in SkinLights/<Room>. Each room's new lights are as bright in total as its old ones.
+local function countOf(prefix: string): number
+	local n = 0
+	for _, l in Layout.lights do
+		if string.sub(l.assembly, 1, #prefix) == prefix then
+			n += 1
+		end
 	end
+	return n
 end
-model:SetAttribute("ReplacedFixtures", "LGT_Aero")
+local nAero, nEngine = countOf("LGT_Aero"), countOf("LGT_Engine")
+model:SetAttribute("ReplacedFixtures", "LGT_Aero,LGT_Engine")
 local skinLights = Instance.new("Folder")
 skinLights.Name = "SkinLights"
-for i = 1, 4 do
-	local e = Instance.new("Part")
-	e.Name = "SkinLight_0" .. i
-	e.Size = Vector3.new(6, 0.05, 6)
-	e.CFrame = model:GetPivot() * CFrame.new(100, 23, -10 * i)
-	e.Parent = skinLights
+for room, count in { Aero = 4, Engine = 1 } do
+	local roomFolder = Instance.new("Folder")
+	roomFolder.Name = room
+	for i = 1, count do
+		local e = Instance.new("Part")
+		e.Name = "SkinLight_0" .. i
+		e.Size = Vector3.new(6, 0.05, 6)
+		e.CFrame = model:GetPivot() * CFrame.new(100, 23, -10 * i)
+		e.Parent = roomFolder
+	end
+	roomFolder.Parent = skinLights
 end
 skinLights.Parent = model
 Lighting.addFixtures(model)
 fx = model:FindFirstChild("FixtureLights")
-check(replacedCount > 0, "the layout has Aero lights")
+check(nAero > 0 and nEngine > 0, "the layout has Aero and Engine lights")
 check(
-	#fx:GetChildren() == #Layout.lights - replacedCount + 4,
-	"Aero bars replaced by the new emitters"
+	#fx:GetChildren() == #Layout.lights - nAero - nEngine + 5,
+	"both rooms' bars replaced by their new emitters"
 )
-local scaled = 0
+local expected = {
+	Aero = sl.Brightness * math.clamp(nAero / 4, 1, 3),
+	Engine = sl.Brightness * math.clamp(nEngine / 1, 1, 3),
+}
+local seen = { Aero = 0, Engine = 0 }
 for _, e in fx:GetChildren() do
-	check(string.sub(e:GetAttribute("Fixture"), 1, 8) ~= "LGT_Aero", "no old Aero light")
-	if
-		string.sub(e.Name, 1, 6) == "Light_"
-		and string.sub(e:GetAttribute("Fixture"), 1, 9) == "SkinLight"
-	then
-		scaled += 1
+	local fixture = e:GetAttribute("Fixture")
+	check(string.sub(fixture, 1, 8) ~= "LGT_Aero", "no old Aero light")
+	check(string.sub(fixture, 1, 10) ~= "LGT_Engine", "no old Engine light")
+	local room = string.match(fixture, "^SkinLight_(%a+)_")
+	if room then
+		seen[room] += 1
 		check(
-			e:FindFirstChild("SurfaceLight").Brightness > sl.Brightness,
-			"new lights give the same total"
+			math.abs(e:FindFirstChild("SurfaceLight").Brightness - expected[room]) < 1e-6,
+			room .. " lights as bright in total as before"
 		)
 	end
 end
-check(scaled == 4, "four new emitters")
+check(seen.Aero == 4 and seen.Engine == 1, "the new emitters, per room")
 skinLights:Destroy()
 model:SetAttribute("ReplacedFixtures", nil)
 Lighting.addFixtures(model)

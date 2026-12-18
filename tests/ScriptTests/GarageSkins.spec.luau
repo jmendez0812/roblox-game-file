@@ -19,30 +19,39 @@ local function near(a: any, b: any): boolean
 	return (a - b).Magnitude < 1e-4
 end
 
-local function data(meshIds: any?): any
+-- One room's placements: a shelf skinned with the rack, and one light replacing the room's bars.
+local function roomOf(room: string): any
 	return {
-		placements = {
-			room = "Aero",
-			replaced = { "LGT_Aero" },
-			props = { Shelf = { { asset = "Rack", at = { 1, 2, 0 }, yaw = 90 } } },
-			scenery = {},
-			lights = { { 10, 0, 20 } },
-			lightSize = 6,
-		},
+		room = room,
+		replaced = { "LGT_" .. room },
+		props = { Shelf = { { asset = "Rack", at = { 1, 2, 0 }, yaw = 90 } } },
+		scenery = {},
+		lights = { { 10, 0, 20 } },
+		lightSize = 6,
+	}
+end
+
+local function data(meshIds: any?, rooms: { any }?): any
+	return {
+		placements = { rooms = rooms or { roomOf("Aero") } },
 		assets = { Rack = RACK },
 		meshIds = meshIds or { Rack = { id = "rbxassetid://9", shape = "a" } },
 		textureIds = IDS,
 	}
 end
 
--- A lobby with one Aero prop at `pivot`, built of a visible part and, if `proxy`, a collision proxy.
-local function lobby(proxy: boolean): (any, any)
-	local garage: any = Instance.new("Model")
-	garage.WorldPivotData = CFrame.new()
+-- A lobby with one prop of `room` (Aero by default) at x 50, built of a visible part and, if `proxy`,
+-- a collision proxy.
+local function lobby(proxy: boolean, room: string?, garage: any?): (any, any)
+	room = room or "Aero"
+	if not garage then
+		garage = Instance.new("Model")
+		garage.WorldPivotData = CFrame.new()
+	end
 	local prop: any = Instance.new("Model")
-	prop.Name = "PRP_Aero_Shelf_01"
+	prop.Name = `PRP_{room}_Shelf_01`
 	prop.WorldPivotData = CFrame.new(50, 0, 0)
-	prop:SetAttribute("Room", "Aero")
+	prop:SetAttribute("Room", room)
 	prop:SetAttribute("Prop", "Shelf")
 	local look: any = Instance.new("Part")
 	look.Name = "Frame_1"
@@ -56,7 +65,7 @@ local function lobby(proxy: boolean): (any, any)
 	end
 	prop.Parent = garage
 	local light: any = Instance.new("Model")
-	light.Name = "LGT_Aero_Frame"
+	light.Name = `LGT_{room}_Frame`
 	light.Parent = garage
 	return garage, prop
 end
@@ -93,11 +102,11 @@ return {
 		name = "a skinned prop loses its look, keeps its collision, and the new lights replace the old",
 		run = function()
 			local garage, prop = lobby(true)
-			local report = GarageSkins.apply(garage, data())
+			local report = GarageSkins.apply(garage, data()).Aero
 			TestKit.equal(#report.skinned, 1, "skinned")
 			TestKit.equal(prop:FindFirstChild("Frame_1"), nil, "look removed")
 			TestKit.isTrue(prop:FindFirstChild("COL_Proxy") ~= nil, "proxy kept")
-			local mesh = garage.Skins.Skin_PRP_Aero_Shelf_01.Rack
+			local mesh = garage.Skins.Aero.Skin_PRP_Aero_Shelf_01.Rack
 			TestKit.isTrue(
 				near(mesh.CFrame.Position, Vector3.new(50 + 1, 3, -2)),
 				"placed on the prop"
@@ -105,7 +114,7 @@ return {
 			TestKit.equal(mesh.CanCollide, false, "the mesh does not collide")
 			TestKit.equal(mesh.SurfaceAppearance.MetalnessMap, "", "no metalness map")
 			TestKit.equal(garage:FindFirstChild("LGT_Aero_Frame"), nil, "old light removed")
-			TestKit.equal(#garage.SkinLights:GetChildren(), 1, "new light")
+			TestKit.equal(#garage.SkinLights.Aero:GetChildren(), 1, "new light")
 			TestKit.equal(garage:GetAttribute("ReplacedFixtures"), "LGT_Aero", "marked")
 
 			local plain, other = lobby(false)
@@ -120,7 +129,7 @@ return {
 		run = function()
 			for _, ids in { {}, { Rack = { id = "rbxassetid://9", shape = "old" } } } do
 				local garage, prop = lobby(true)
-				local report = GarageSkins.apply(garage, data(ids))
+				local report = GarageSkins.apply(garage, data(ids)).Aero
 				TestKit.equal(#report.skinned, 0, "not skinned")
 				TestKit.equal(#report.keptParts, 1, "reported")
 				TestKit.isTrue(prop:FindFirstChild("Frame_1") ~= nil, "look kept")
@@ -160,14 +169,15 @@ return {
 		run = function()
 			local function withTiles(ids: any): any
 				local d = data()
-				d.placements.surfaces = { FLR_Aero = "Workshop" }
-				d.placements.walls = {
+				local aero = d.placements.rooms[1]
+				aero.surfaces = { FLR_Aero = "Workshop" }
+				aero.walls = {
 					tile = "Workshop",
 					names = { "WAL_A" },
 					low = { 0, 0, 0 },
 					high = { 50, 50, 28 },
 				}
-				d.placements.tile = 16
+				aero.tile = 16
 				d.textureIds = ids
 				return d
 			end
@@ -192,7 +202,7 @@ return {
 				wall.Size = Vector3.new(80, 28, 2)
 				wall.CFrame = CFrame.new(25, 14, 1)
 				wall.Parent = garage
-				local report = GarageSkins.apply(garage, withTiles(ids))
+				local report = GarageSkins.apply(garage, withTiles(ids)).Aero
 				local ready = ids == IDS
 				TestKit.equal(report.surfaces, if ready then 1 else 0, "floor")
 				TestKit.equal(report.facings, if ready then 1 else 0, "wall")
@@ -202,6 +212,70 @@ return {
 					"marked"
 				)
 			end
+		end,
+	},
+	{
+		name = "two rooms skin their own props",
+		run = function()
+			local garage, aero = lobby(true)
+			local _, engine = lobby(true, "Engine", garage)
+			local ids = { Rack = { id = "rbxassetid://9", shape = "a" } }
+			local engineRoom = roomOf("Engine")
+			engineRoom.props = { Shelf = { { asset = "Bench", at = { 0, 0, 0 } } } }
+			local reports = GarageSkins.apply(garage, data(ids, { roomOf("Aero"), engineRoom }))
+			TestKit.equal(#reports.Aero.skinned, 1, "Aero skinned")
+			TestKit.equal(#reports.Engine.keptParts, 1, "Engine keeps its Parts: no Bench id")
+			TestKit.equal(aero:FindFirstChild("Frame_1"), nil, "Aero's look replaced")
+			TestKit.isTrue(engine:FindFirstChild("Frame_1") ~= nil, "Engine's look kept")
+			TestKit.isTrue(
+				garage.Skins.Aero:FindFirstChild("Skin_PRP_Aero_Shelf_01") ~= nil,
+				"folder"
+			)
+		end,
+	},
+	{
+		name = "a wall between two rooms gets one facing on each side",
+		run = function()
+			local garage: any = Instance.new("Model")
+			garage.WorldPivotData = CFrame.new()
+			local wall: any = Instance.new("Part")
+			wall.Name = "WAL_A_B_P01"
+			wall.Size = Vector3.new(50, 28, 2)
+			wall.CFrame = CFrame.new(25, 14, 0)
+			wall.Parent = garage
+			-- Blender's y is Roblox's -z: room A is at Roblox z < 0, room B at z > 0.
+			local function walled(room: string, low: { number }, high: { number }): any
+				local r = roomOf(room)
+				r.lights = {}
+				r.walls = { tile = "Workshop", names = { "WAL_A_B" }, low = low, high = high }
+				return r
+			end
+			local reports = GarageSkins.apply(
+				garage,
+				data(nil, {
+					walled("A", { 0, 1, 0 }, { 50, 40, 28 }),
+					walled("B", { 0, -40, 0 }, { 50, -1, 28 }),
+				})
+			)
+			TestKit.equal(reports.A.facings, 1, "one on A's side")
+			TestKit.equal(reports.B.facings, 1, "one on B's side")
+			local a = garage.Skins.A.WallFacings.WallFacing.CFrame.Position.Z
+			local b = garage.Skins.B.WallFacings.WallFacing.CFrame.Position.Z
+			TestKit.isTrue(a < -1 and b > 1, `sides: A at z {a}, B at z {b}`)
+		end,
+	},
+	{
+		name = "an old placements file is refused",
+		run = function()
+			local old = data()
+			old.placements = roomOf("Aero")
+			local ok, problem = pcall(GarageSkins.apply, lobby(true), old)
+			TestKit.equal(ok, false, "refused")
+			TestKit.isTrue(
+				string.find(tostring(problem), "placements.json is from an older build", 1, true)
+					~= nil,
+				tostring(problem)
+			)
 		end,
 	},
 }

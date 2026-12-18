@@ -169,7 +169,7 @@ function GarageLighting.addFixtures(garage: Model, options: Options?): Folder
 	folder.Name = "FixtureLights"
 	local origin = garage:GetPivot()
 	-- A lobby built with detailed models replaces some fixtures (ReplacedFixtures: name prefixes,
-	-- separated by commas), and has a SkinLights folder of emitters for the new ones.
+	-- separated by commas), and has a SkinLights folder with a folder of emitters for each room.
 	local replaced: { string } = {}
 	for prefix in string.gmatch(tostring(garage:GetAttribute("ReplacedFixtures") or ""), "[^,]+") do
 		table.insert(replaced, prefix)
@@ -183,10 +183,12 @@ function GarageLighting.addFixtures(garage: Model, options: Options?): Folder
 		return false
 	end
 	local points: { { position: Vector3, size: Vector3, assembly: string, scale: number } } = {}
-	local skipped = 0
+	-- Replaced fixtures by room: the room is the second part of the name, LGT_<Room>_...
+	local skipped: { [string]: number } = {}
 	for _, l in (Layout :: any).lights or {} do
 		if isReplaced(l.assembly) then
-			skipped += 1
+			local room = string.match(l.assembly, "^LGT_([^_]+)") or ""
+			skipped[room] = (skipped[room] or 0) + 1
 			continue
 		end
 		table.insert(points, {
@@ -197,16 +199,21 @@ function GarageLighting.addFixtures(garage: Model, options: Options?): Folder
 		})
 	end
 	local skinLights = garage:FindFirstChild("SkinLights")
-	local emitters = if skinLights then skinLights:GetChildren() else {}
-	for _, e in emitters do
-		if e:IsA("BasePart") then
+	for _, roomFolder in if skinLights then skinLights:GetChildren() else {} do
+		local emitters = {}
+		for _, e in roomFolder:GetChildren() do
+			if e:IsA("BasePart") then
+				table.insert(emitters, e)
+			end
+		end
+		for _, e in emitters do
 			table.insert(points, {
 				-- In the lobby's own space, like the layout's lights.
 				position = origin:PointToObjectSpace((e :: BasePart).Position + Vector3.new(0, 0.05, 0)),
 				size = (e :: BasePart).Size,
-				assembly = e.Name,
-				-- The new fixtures give as much light in total as the ones they replace.
-				scale = math.clamp(skipped / math.max(#emitters, 1), 1, 3),
+				assembly = `SkinLight_{roomFolder.Name}_{string.match(e.Name, "%d+$") or e.Name}`,
+				-- A room's new fixtures give as much light in total as the ones they replace there.
+				scale = math.clamp((skipped[roomFolder.Name] or 0) / #emitters, 1, 3),
 			})
 		end
 	end

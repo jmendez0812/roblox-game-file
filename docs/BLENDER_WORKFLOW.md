@@ -89,18 +89,21 @@ uploaded mesh. If it differs from the one in `assets.json`, the model changed af
 
 `lune run scripts/build-blockouts` bakes the lobby, `world/GarageLobby.rbxm`, and
 `scripts/blockouts/GarageSkins.luau` gives props their models there. It reads `art/garage/placements.json`,
-which `garage_pipeline.py place` writes from `aero_bay.py`, the same data the renders use.
+which `garage_pipeline.py place` writes from the rooms listed in `art/garage/rooms.py` (one module per room, such as
+`aero_bay.py`), the same data the renders use. Each room's models go in `Skins/<Room>`.
 
 - A prop keeps its place, prompts and collision. Its visible Parts go. Where they also collide, as on the fender
   wall and the bumper stand, they stay as invisible blockers in a `SkinHitbox` model, which the garage setup does
   not touch at run time.
 - A prop keeps its Parts while any of its models or maps has no id, or its `shape` in `mesh-ids.json` differs
   from `assets.json`: the model changed after it was uploaded. The build lists such props.
-- The hexagon lights replace the wing's light bars. The lobby marks this with its `ReplacedFixtures` attribute
-  and a `SkinLights` folder, and `GarageLighting` puts the wing's light under the hexagons, as bright in total.
+- The hexagon lights replace a room's light bars. The lobby marks this with its `ReplacedFixtures` attribute
+  and a `SkinLights/<Room>` folder, and `GarageLighting` puts each room's light under its hexagons, as bright in
+  total as that room's old bars.
 - `lune run scripts/build-blockouts --no-skins` builds the old look.
 
-After changing `aero_bay.py`, run `garage_pipeline.py place`, then `build-blockouts`. `pytest` fails while
+After changing a room module, run `garage_pipeline.py place`, then `build-blockouts`. A `placements.json` from
+before the rooms list is refused with a message saying to run `place`. `pytest` fails while
 `placements.json` is out of date.
 
 The floor and roof get the tiling textures as `MaterialVariant`s named `GK_<set>`, which `build-blockouts` writes to

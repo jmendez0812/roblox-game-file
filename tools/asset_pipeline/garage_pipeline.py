@@ -137,9 +137,9 @@ def prepare():
 def place():
     """Writes art/garage/placements.json, which scripts/blockouts/GarageSkins.luau reads."""
     sys.path.insert(0, str(ROOT / "art"))
-    from garage import aero_bay
+    from garage import rooms
 
-    write_json(PLACEMENTS, aero_bay.placements(read_json(REPORT)))
+    write_json(PLACEMENTS, rooms.placements(read_json(REPORT)))
     print(f"Wrote {PLACEMENTS}. Run `lune run scripts/build-blockouts` to put it in the game.")
 
 

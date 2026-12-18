@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools" / "asset_pipeline")]
 import garage_checks as checks  # noqa: E402
 import painter  # noqa: E402
-from garage import aero_bay  # noqa: E402
+from garage import aero_bay, rooms  # noqa: E402
 from garage.aero_bay import Place  # noqa: E402
 from garage.sheet import SHEET, STRIPS  # noqa: E402
 from painter import recipes  # noqa: E402
@@ -138,8 +138,19 @@ def test_every_map_to_upload_belongs_to_a_set():
 
 def test_placements_for_the_game_are_up_to_date():
     saved = json.loads((ROOT / "art" / "garage" / "placements.json").read_text("utf-8"))
-    assert saved == json.loads(json.dumps(aero_bay.placements(REPORT))), \
+    assert saved == json.loads(json.dumps(rooms.placements(REPORT))), \
         "run `py tools/asset_pipeline/garage_pipeline.py place`"
+
+
+def test_rooms_start_with_aero_unchanged():
+    assert rooms.ROOMS[0] is aero_bay
+    saved = json.loads((ROOT / "art" / "garage" / "placements.json").read_text("utf-8"))
+    assert saved["rooms"][0] == json.loads(json.dumps(aero_bay.placements(REPORT)))
+
+
+def test_every_room_is_named_once():
+    names = [room.ROOM for room in rooms.ROOMS]
+    assert len(names) == len(set(names))
 
 
 def test_every_placed_model_is_measured_and_lit_once_per_hexagon():
