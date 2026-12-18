@@ -158,6 +158,15 @@ Run on 2026-12-18 on a PC, with `lune run scripts/studio-test lobby`, one player
 | `lobby.travel`: My Garage travels to the garage, and Back to Showroom returns | Passed after a fix: the button showed before the trip had finished, and a press then was ignored |
 | `lobby.rules`: duplicate joins, unknown and wrong-type sources, a terminal out of reach, a fourth request at once, leaving twice and an unknown destination are refused; the profile says it is not saved | Passed |
 
+| `multi.lobby.queue`: two players join one queue, are counted, do not start a match, and leave | Passed after a fix: it ran after `multi.leaving`, which removes the second player. Lobby tests now come first |
+
+Regression runs the same day, after the lobby change:
+
+| Run | Result |
+| --- | --- |
+| `studio-test garage` | 58 of 59 passed. `car.tuner_coupe_01.build` was refused as `RateLimited`: with five cars, the build tests sent `SetBuild` faster than its limit refills. Each build test now waits two seconds; `car.tuner_coupe_01.build` then passed alone. The five in a row were not run again |
+| `studio-test multi` | 8 of 8 passed over two runs. `multi.cars` failed once when Studio itself logged "Failed to load plugin permissions from cloud", and passed when run again |
+
 Not tested: how the menu looks on a phone, a tablet and a 1080p screen, a gamepad, six or more players
 forming a match, a player leaving while queued (covered by the `QueueRules` tests and the service's
 `PlayerRemoving` handler, not in Studio), and a Roblox party.
