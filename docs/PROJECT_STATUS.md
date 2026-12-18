@@ -14,7 +14,9 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
 - **Next:** [drive the Hoshi RS](DEVELOPMENT_ROADMAP.md#next-milestone-drive-the-hoshi-rs), the last
   piece of the first complete vehicle.
 - **Also in progress:** the [garage visual upgrade](superpowers/specs/2026-12-16-garage-visual-upgrade-design.md). The
-  Aero wing's detailed models and its floor, wall and roof textures are in the game's lobby.
+  Aero wing's detailed models and its floor, wall and roof textures are in the game's lobby. Next:
+  [the other rooms](superpowers/specs/2026-12-17-garage-rooms-design.md), shared surfaces in four wings and
+  then the Engine wing ([plan](superpowers/plans/2026-12-17-garage-rooms.md)).
 - **After that:** phone profiling, then Showdown matches.
 
 ## First vehicle
@@ -33,7 +35,6 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
 
 | Decision | Why it matters |
 | --- | --- |
-| Review 2: look at the [Aero wing in Studio](previews/benchmark/aero_studio_bay.jpg) and decide whether other rooms follow | Each room needs its own uploads. Not measured yet: frame rate and draw calls, a phone, walking every doorway, the garage drive test |
 | Check that the cyber cars' normal maps show in Studio | Roblox wants tangents in imported meshes, and the cars' files were exported without them. Studio may add them by itself |
 | Publish a private test place, following the [playtest guide](PLAYTEST_GUIDE.md) | The only way to measure on a real phone. The new cars are about 41,000 triangles each, twice the target, and the lobby has about 8,500 parts |
 | Import the [cyber cars](VEHICLE_ARCHITECTURE.md#the-cyber-cars) in Studio and upload their textures | Hyperion Zero and Valkyrie GT are modelled, baked and validated, but cannot enter the catalogue without mesh ids |
