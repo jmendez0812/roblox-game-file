@@ -16,6 +16,7 @@ local outputs = {
 	-- The studio the drive tests use. The game itself uses the lobby.
 	["world/Garage.rbxm"] = require("./blockouts/Garage"),
 	["world/GarageLobby.rbxm"] = require("./blockouts/GarageLobby"),
+	["world/Showroom.rbxm"] = require("./blockouts/Showroom"),
 	["world/TestTrack.rbxm"] = require("./blockouts/TestTrack"),
 }
 

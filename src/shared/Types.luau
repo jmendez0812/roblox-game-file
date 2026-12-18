@@ -180,6 +180,26 @@ export type SessionInfo = {
 	protocolVersion: number,
 }
 
+-- Where a matchmaking request came from. Both use the same queue.
+export type QueueSource = "QuickPlay" | "Terminal"
+
+-- The places in the lobby a player can travel to.
+export type LobbyDestination = "Showroom" | "Garage"
+
+-- What the menu shows about a player's progress. `isSaved` is false until player data exists
+-- (Phase 5): every value then lasts only for this session.
+export type PlayerProfile = {
+	level: number,
+	experience: number, -- within the current level
+	experienceToNext: number,
+	showCoins: number,
+	matchesPlayed: number,
+	wins: number,
+	podiums: number,
+	rank: string,
+	isSaved: boolean,
+}
+
 -- Which developer and feedback tools a client should show. It grants nothing by itself.
 export type ToolkitInfo = {
 	isDeveloper: boolean,

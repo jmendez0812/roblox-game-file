@@ -47,6 +47,9 @@
       "TestTrack": {
         "$path": "world/TestTrack.rbxm"
       },
+      "Showroom": {
+        "$path": "world/Showroom.rbxm"
+      },
       "Vehicles": {
         "$className": "Folder"
       }

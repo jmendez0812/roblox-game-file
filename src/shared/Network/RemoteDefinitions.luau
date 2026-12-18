@@ -33,6 +33,20 @@ local RemoteDefinitions: { [string]: RemoteDefinition } = {
 	-- () -> true. Puts the car the caller is driving upright and at rest.
 	ResetVehicle = { burst = 2, perSecond = 0.5 },
 
+	-- (source: QueueSource) -> true. Joins the Showdown queue. Quick Play and the arena terminal both
+	-- use this; the terminal only works within reach of it.
+	JoinQueue = { burst = 3, perSecond = 0.5 },
+
+	-- () -> true. Leaves the Showdown queue.
+	LeaveQueue = { burst = 3, perSecond = 0.5 },
+
+	-- () -> PlayerProfile. Level, experience, Show Coins and match statistics of the caller.
+	GetProfile = { burst = 3, perSecond = 0.5 },
+
+	-- (destination: LobbyDestination) -> true. Moves the caller's character to the showroom or the
+	-- garage. Refused while seated in a vehicle.
+	Travel = { burst = 2, perSecond = 0.5 },
+
 	-- () -> ToolkitInfo. Which developer and feedback tools to show the caller.
 	GetToolkitInfo = { burst = 3, perSecond = 0.5 },
 
