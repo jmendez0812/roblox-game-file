@@ -233,4 +233,85 @@ def test_wings_reuse_the_uploaded_tiles():
 
 ## Results
 
-(Filled in as tasks finish.)
+### Tasks 1–4: several rooms, then the four wings (`41ce599`, `1598da9`)
+
+The lobby build prints one line per room. Aero is unchanged; the four wings have no prop skins yet, and none keeps
+Parts.
+
+| Room | Other models | Lights (was bars) | Tiled parts | Wall facings | Left out by the clear-space rule |
+| --- | --- | --- | --- | --- | --- |
+| Aero | 47 | 8 (12) | 3 | 15 | — (hand placed) |
+| Paint | 51 | 10 (12) | 3 | 16 | 2 trusses + 2 lights over the paint booth, 3 tape |
+| Wheels | 57 | 12 (20) | 4 | 18 | 2 tape |
+| Engine | 39 | 8 (12) | 3 | 13 | none |
+| Exhaust | 36 | 7 (16) | 4 | 15 | 1 light at the dyno extraction hood, 3 tape |
+
+### Task 5: measured in Studio (playtest, PC, Studio window in front)
+
+`build/place-before.rbxl` was built with `build-blockouts --no-skins`, `build/place-after.rbxl` with skins. At each
+spot the camera stood at eye height 7 in the middle of the room, looking along its long axis (the lobby: east),
+5 s still, then 30 frames averaged. Seconds per frame; parts counted inside each room's floor, up to 30 studs.
+
+| Spot | CPU before | CPU after | GPU before | GPU after | Parts before | Parts after (meshes) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lobby | 0.0062 | 0.0065 | 0.0003 | 0.0002 | 1966 | 1888 (88) |
+| Paint | 0.0068 | 0.0071 | 0.0006 | 0.0004 | 600 | 570 (38) |
+| Wheels | 0.0069 | 0.0069 | 0.0008 | 0.0005 | 720 | 730 (43) |
+| Engine | 0.0062 | 0.0060 | 0.0006 | 0.0004 | 1303 | 1311 (39) |
+| Aero | 0.0063 | 0.0065 | 0.0007 | 0.0008 | 783 | 429 (168) |
+| Exhaust | 0.0064 | 0.0061 | 0.0007 | 0.0006 | 411 | 396 (33) |
+
+The difference is within the noise of one PC: 6–7 ms on the CPU and under 1 ms on the GPU, before and after.
+Drawn triangles are not offered by `Stats`, so they were not measured. The Luau is in
+`build/measure/measure.luau` (not committed; `build/` is ignored), and repeated here:
+
+```lua
+-- Run in the Client of a playtest. Returns one line per room.
+local Stats = game:GetService("Stats")
+local camera = workspace.CurrentCamera
+camera.CameraType = Enum.CameraType.Scriptable
+local out = {}
+for _, room in { "Lobby", "Paint", "Wheels", "Engine", "Aero", "Exhaust" } do
+	local floor
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "FLR_" .. room then
+			floor = d
+		end
+	end
+	local top = floor.Position + Vector3.new(0, floor.Size.Y / 2, 0)
+	local eye = top + Vector3.new(0, 7, 0)
+	local dir = if room ~= "Lobby" and floor.Size.Z > floor.Size.X then Vector3.zAxis else Vector3.xAxis
+	camera.CFrame = CFrame.lookAt(eye, eye + dir * 10)
+	task.wait(5)
+	local cpu, gpu = 0, 0
+	for _ = 1, 30 do
+		cpu += Stats.RenderCPUFrameTime
+		gpu += Stats.RenderGPUFrameTime
+		task.wait()
+	end
+	local half = Vector3.new(floor.Size.X / 2, 0, floor.Size.Z / 2)
+	local low, high = top - half, top + half + Vector3.new(0, 30, 0)
+	local parts, meshes = 0, 0
+	for _, d in workspace:GetDescendants() do
+		local p = d:IsA("BasePart") and d.Position
+		if p and p.X >= low.X and p.X <= high.X and p.Z >= low.Z and p.Z <= high.Z
+			and p.Y >= low.Y - 1 and p.Y <= high.Y then
+			parts += 1
+			meshes += if d:IsA("MeshPart") then 1 else 0
+		end
+	end
+	out[room] = string.format("cpu %.4f, gpu %.4f, %d parts (%d meshes)", cpu / 30, gpu / 30, parts, meshes)
+end
+camera.CameraType = Enum.CameraType.Custom
+return out
+```
+
+In the same playtest: 136 prompts (unchanged); 97 `FixtureLights`; `ReplacedFixtures` lists all five wings; each
+wing's new lights are as bright in total as its old bars (Paint 1.2×, Wheels 1.67×, Engine and Aero 1.5×,
+Exhaust 2.29× the fixture brightness). Screenshots: `docs/previews/benchmark/wings_studio_*.jpg`.
+
+`lune run scripts/studio-test garage` stalled after 4 tests (all passed) because the Studio test window lost
+focus: 55 tests are **NOT TESTED**, including the paint test fix of `dfa0206`. The full run moves to the end of
+this plan, over everything at once.
+
+**NOT TESTED:** the garage drive test (above), a phone, walking every doorway, and drawn triangles.

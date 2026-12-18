@@ -14,9 +14,10 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
 - **Next:** [drive the Hoshi RS](DEVELOPMENT_ROADMAP.md#next-milestone-drive-the-hoshi-rs), the last
   piece of the first complete vehicle.
 - **Also in progress:** the [garage visual upgrade](superpowers/specs/2026-12-16-garage-visual-upgrade-design.md). The
-  Aero wing's detailed models and its floor, wall and roof textures are in the game's lobby. Next:
-  [the other rooms](superpowers/specs/2026-12-17-garage-rooms-design.md), shared surfaces in four wings and
-  then the Engine wing ([plan](superpowers/plans/2026-12-17-garage-rooms.md)).
+  Aero wing's detailed models and its floor, wall and roof textures are in the game's lobby, and the Paint,
+  Wheels, Engine and Exhaust wings share its surfaces, ceiling and lights, with no change in frame time on a PC
+  ([results](superpowers/plans/2026-12-17-garage-rooms.md#results)). Next: the Engine wing's own models
+  ([plan](superpowers/plans/2026-12-17-garage-rooms.md), Tasks 6–8, then the owner's review).
 - **After that:** phone profiling, then Showdown matches.
 
 ## First vehicle
