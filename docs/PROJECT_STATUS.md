@@ -19,7 +19,7 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
   ([results](superpowers/plans/2026-12-17-garage-rooms.md#results)). The Engine wing now has its own
   detailed models in the lobby too, uploaded and checked in a Studio playtest ([previews](previews/benchmark)).
   The full garage drive test passes (59 of 59). The Wheels wing's models are in the game too; its
-  brake sets cast no shadow, which had dropped Studio to 5 fps there. The full drive test after that fix is next.
+  brake sets cast no shadow, which had dropped Studio to 5 fps there. The full drive test passes again after that fix (59 of 59).
 - **After that:** phone profiling, then Showdown matches.
 
 ## First vehicle

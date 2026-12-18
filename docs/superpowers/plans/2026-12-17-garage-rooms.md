@@ -372,5 +372,6 @@ this plan, over everything at once.
   `GarageSkins`. Only BrakeSet uses it; a test checks it.
 - **After the fix:** `car.hypercar_01.rack` PASS. Lune tests 132 passed; garage asset tests pass;
   `lune run scripts/check` passed.
-- **NOT TESTED:** the full `studio-test garage` run after the fix.
+- **Full drive test after the fix** (`lune run scripts/studio-test garage`, run by the owner): 59 PASS, 0 FAIL,
+  0 NOT TESTED. All five cars stop on the alignment rack.
 
