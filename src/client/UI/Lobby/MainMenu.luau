@@ -23,9 +23,15 @@ local Space = Style.Space
 -- Below this many design units wide, navigation moves to a row along the bottom.
 local COMPACT_WIDTH = 1000
 local TOP = 112
+-- On compact screens an open screen covers the brand and profile card: a phone has too little
+-- height to keep them in view as well.
+local COMPACT_TOP = 12
 local RAIL_WIDTH = 212
 local NAV_HEIGHT = 44
 local PANEL_MAX_WIDTH = 780
+local PLAY_HEIGHT = 82
+-- Short screens need the room for the car.
+local PLAY_HEIGHT_COMPACT = 64
 local SLIDE = 28
 
 local NAV_ITEMS = { "Home", "Garage", "Collection", "Rankings", "Store", "Party", "Events" }
@@ -125,9 +131,10 @@ local function profileChip(parent: Instance): ProfileChip
 		TextXAlignment = Enum.TextXAlignment.Right,
 		LayoutOrder = 1,
 	})
+	-- Beside the card rather than under it, where the content panel would cover it.
 	local saved = Style.tag("NOT SAVED YET", Colors.warning)
-	saved.AnchorPoint = Vector2.new(1, 0)
-	saved.Position = UDim2.new(1, 0, 1, Space.xs)
+	saved.AnchorPoint = Vector2.new(1, 0.5)
+	saved.Position = UDim2.new(0, -Space.s, 0.5, 0)
 	saved.Visible = false
 
 	local frame = Style.panel({
@@ -270,7 +277,7 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 	local play = Style.button("primary", {
 		Name = "PlayShowdown",
 		LayoutOrder = 4,
-		Size = UDim2.new(1, 0, 0, 82),
+		Size = UDim2.new(1, 0, 0, PLAY_HEIGHT),
 		Text = "",
 	}, function()
 		callbacks.onPlay()
@@ -354,7 +361,8 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 		Name = "Panel",
 		AnchorPoint = Vector2.new(1, 0),
 		BackgroundColor3 = Colors.background,
-		BackgroundTransparency = 0.08,
+		-- Opaque: bright signs in the showroom showed through even a slightly clear panel.
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		GroupTransparency = 1,
 		Visible = false,
@@ -372,7 +380,7 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 
 	local function panelPosition(offset: number): UDim2
 		if isCompact then
-			return UDim2.new(1, -Space.l + offset, 0, 100)
+			return UDim2.new(1, -Space.l + offset, 0, COMPACT_TOP)
 		end
 		return UDim2.new(1, -Space.xl + offset, 0, TOP)
 	end
@@ -393,7 +401,9 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 			explore.Position = UDim2.new(1, -margin, 1, -Space.m)
 			explore.Size = UDim2.fromOffset(150, NAV_HEIGHT)
 			home.Position = UDim2.new(0.5, 0, 1, -(NAV_HEIGHT + Space.m + Space.l))
-			panel.Size = UDim2.new(1, -margin * 2, 1, -100 - NAV_HEIGHT - Space.m * 2 - Space.s)
+			play.Size = UDim2.new(1, 0, 0, PLAY_HEIGHT_COMPACT)
+			panel.Size =
+				UDim2.new(1, -margin * 2, 1, -COMPACT_TOP - NAV_HEIGHT - Space.m * 2 - Space.s)
 		else
 			navList.FillDirection = Enum.FillDirection.Vertical
 			nav.AnchorPoint = Vector2.new(0, 0)
@@ -404,6 +414,7 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 			explore.Position = UDim2.new(0, margin, 1, -Space.l)
 			explore.Size = UDim2.fromOffset(RAIL_WIDTH, NAV_HEIGHT)
 			home.Position = UDim2.new(0.5, 0, 1, -Space.l)
+			play.Size = UDim2.new(1, 0, 0, PLAY_HEIGHT)
 			-- As wide as it can be without covering the rail.
 			local room = canvasSize.X - margin * 3 - RAIL_WIDTH
 			panel.Size = UDim2.new(0, math.min(PANEL_MAX_WIDTH, room), 1, -TOP - Space.l)

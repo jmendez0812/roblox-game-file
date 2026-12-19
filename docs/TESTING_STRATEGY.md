@@ -167,7 +167,10 @@ Regression runs the same day, after the lobby change:
 | `studio-test garage` | 58 of 59 passed. `car.tuner_coupe_01.build` was refused as `RateLimited`: with five cars, the build tests sent `SetBuild` faster than its limit refills. Each build test now waits two seconds; `car.tuner_coupe_01.build` then passed alone. The five in a row were not run again |
 | `studio-test multi` | 8 of 8 passed over two runs. `multi.cars` failed once when Studio itself logged "Failed to load plugin permissions from cloud", and passed when run again |
 
-Not tested: how the menu looks on a phone, a tablet and a 1080p screen, a gamepad, six or more players
+After the screenshot fixes, `studio-test lobby` passed 7 of 7 again, and the menu was checked by eye in
+a 1736 × 764 window and the Device Simulator's iPhone 17 Pro ([screenshots](LOBBY_FOUNDATION.md#screenshots)).
+
+Not tested: a tablet, a 1080p screen, a real phone, a gamepad, six or more players
 forming a match, a player leaving while queued (covered by the `QueueRules` tests and the service's
 `PlayerRemoving` handler, not in Studio), and a Roblox party.
 

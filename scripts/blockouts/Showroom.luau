@@ -400,7 +400,8 @@ local function terminal(x: number, parent: any)
 	screen.Material = Enum.Material.SmoothPlastic
 	screen:AddTag("ShowdownTerminal")
 	signText(screen, "Back", {
-		{ "SHOWDOWN", 34, "#FFFFFF", true },
+		-- 22 pixels keeps "SHOWDOWN" on one line of the 160-pixel screen. At 34 it wrapped and was cut.
+		{ "SHOWDOWN", 22, "#FFFFFF", true },
 		{ "Find a match", 20, "#65C7FF", false },
 		{ "6 – 12 tuners", 16, "#AAB6C2", false },
 	})

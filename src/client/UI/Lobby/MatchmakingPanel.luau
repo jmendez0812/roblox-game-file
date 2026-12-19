@@ -9,6 +9,7 @@
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Style = require("./Style")
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -181,20 +182,44 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 			secondary,
 		}),
 	})
-	-- A dimmed backdrop that also stops clicks reaching the menu behind it.
+	-- The canvas keeps clear of Roblox's top bar and a phone's notch, so the dimming reaches past it
+	-- to cover the whole screen. fitDim sets its position and size.
+	local dim = Style.create("Frame", {
+		Name = "Dim",
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		ZIndex = 0,
+	})
+	-- Stops clicks reaching the menu behind it.
 	local root = Style.create("TextButton", {
 		Name = "Matchmaking",
 		Active = true,
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
+		BackgroundTransparency = 1,
 		Selectable = false,
 		Size = UDim2.fromScale(1, 1),
 		Text = "",
 		Visible = false,
 		ZIndex = 10,
 		Parent = canvas,
-	}, { window })
+	}, { dim, window })
+
+	local function fitDim()
+		local scale = canvas:FindFirstChildWhichIsA("UIScale")
+		local factor = if scale and scale.Scale > 0 then scale.Scale else 1
+		local camera = Workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		-- Screen coordinates start below the top bar, so the screen's top edge is at -inset.Y.
+		local inset = GuiService:GetGuiInset()
+		local corner = canvas.AbsolutePosition
+		dim.Position = UDim2.fromOffset(-corner.X / factor, (-inset.Y - corner.Y) / factor)
+		dim.Size = UDim2.fromOffset(camera.ViewportSize.X / factor, camera.ViewportSize.Y / factor)
+	end
+	canvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDim)
+	canvas:GetPropertyChangedSignal("AbsolutePosition"):Connect(fitDim)
 	local windowScale = Style.create("UIScale", { Parent = window })
 
 	local function updateTimer(view: View)
@@ -244,6 +269,7 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 			sourceTag.Text = if source == "Terminal" then "ARENA TERMINAL" else "QUICK PLAY"
 			if not isOpen then
 				isOpen = true
+				fitDim()
 				root.Visible = true
 				windowScale.Scale = 0.94
 				Style.tween(windowScale, Style.Motion.medium, { Scale = 1 })

@@ -102,9 +102,10 @@ six. Results of the last run are in [TESTING_STRATEGY.md](TESTING_STRATEGY.md).
 
 ## Screenshots
 
-Taken 2026-12-18 in a Studio playtest of `build/place.rbxl`: a 1736 × 764 window, and the
-Device Simulator's iPhone 17 Pro (874 × 402) for the last two. They are in
-[`previews/lobby`](previews/lobby).
+Taken 2026-12-18 in a Studio playtest of `build/place.rbxl`, after the fixes below: a 1736 × 764
+window, and the Device Simulator's iPhone 17 Pro (a 750 × 381 game view) for 09–11. They are in
+[`previews/lobby`](previews/lobby). 06 and 08 are from the first set, before the fixes; nothing they
+show changed.
 
 | | |
 | --- | --- |
@@ -113,20 +114,27 @@ Device Simulator's iPhone 17 Pro (874 × 402) for the last two. They are in
 | [Rankings](previews/lobby/05-rankings.jpg) | [Explore Lobby](previews/lobby/06-explore-lobby.jpg) |
 | [Arena terminal](previews/lobby/07-arena-terminal.jpg) | [Terminal's matchmaking panel](previews/lobby/08-terminal-matchmaking.jpg) |
 | [Phone: main menu](previews/lobby/09-phone-main-menu.jpg) | [Phone: matchmaking](previews/lobby/10-phone-matchmaking.jpg) |
+| [Phone: Collection](previews/lobby/11-phone-collection.jpg) | |
 
-### What they show is wrong
+### What the first screenshots showed, and the fixes
 
-1. **Too small on phones.** On the iPhone 17 Pro the interface scales to 0.54, so navigation buttons
-   are about 24 pixels tall and their text about 8. The design asks for 48-unit touch targets.
-2. **The terminal screens read "SHOWDO".** The title on both arena terminals is cut off.
-3. **The content panel covers the "Not saved yet" tag** under the profile card.
-4. **The terminal screens' text shows faintly through the content panel.**
-5. **The matchmaking backdrop leaves a bright strip** along the top of the screen, under Roblox's top bar.
-6. **The look is darker and plainer than the references:** walls are flat black, and the cyan edge lights
-   bloom strongly in the menu camera's view, which is near the "excessive neon" the brief warns about.
+1. **Too small on phones.** The interface scaled to 0.54 on the iPhone 17 Pro, so navigation buttons
+   were about 24 pixels tall. `Style.canvas` now keeps it at 0.85 or more wherever the screen is at least
+   340 pixels tall, and the compact layout makes room: on that phone navigation buttons are 37 pixels
+   tall, and an open screen covers the brand and profile card, so it has 248 pixels of height, not 170.
+2. **The terminal screens read "SHOWDO".** The title is smaller and fits: "SHOWDOWN".
+3. **The content panel covered the "Not saved yet" tag.** The tag now sits beside the profile card.
+4. **The terminal screens' text showed through the content panel.** The panel is opaque.
+5. **The matchmaking backdrop left a bright strip** under Roblox's top bar. The dimming now reaches
+   past the safe area and covers the whole screen.
+
+Still open: **the look is darker and plainer than the references.** Walls are flat black, and the cyan
+edge lights bloom strongly in the menu camera's view, which is near the "excessive neon" the brief
+warns about.
 
 The terminal's "press E" prompt does not appear in Studio's screen captures, but the game shows it,
-and pressing E opened the panel.
+and pressing E opened the panel. In the Device Simulator, clicks sent by the Studio MCP missed the
+buttons, so the phone screens were opened with the keyboard instead.
 
 ## Remaining work
 

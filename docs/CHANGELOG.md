@@ -53,6 +53,10 @@ three cars in one place, ready for private playtests. `GAME_VERSION` is 0.7.0.
 
 ### Fixed
 
+- Lobby menu problems the first screenshots showed: the menu was too small to use on phones, the arena
+  terminals read "SHOWDO", the content panel covered the "Not saved yet" tag and let the terminal text
+  show through, and the matchmaking backdrop left the top of the screen undimmed. See
+  [the screenshots](LOBBY_FOUNDATION.md#screenshots).
 - Someone put out of a driver's seat, for example another player's, could not drive any car until they
   respawned.
 - Reset could leave a car wedged and tilted inside a lift. It looked for ground under the car's middle,

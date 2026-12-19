@@ -3,7 +3,8 @@
 	is built from, so the menu, its screens and the matchmaking panel look and behave as one.
 
 	Sizes are in design units. MainMenu scales the whole interface with one UIScale, so a design
-	unit is a pixel on a 1280 x 720 screen, and smaller on phones.
+	unit is a pixel on a 1280 x 720 screen. Phones keep it near full size and get a compact layout,
+	so text stays readable and buttons stay large enough for a finger.
 
 	Every button can be reached with a gamepad, shows hover, press, selection and disabled states,
 	and plays the matching UI sound.
@@ -56,11 +57,15 @@ export type TextKind = "display" | "title" | "heading" | "body" | "caption" | "o
 
 Style.create = Elements.create
 
--- Design size the interface is laid out for. Phones see fewer, larger design units.
+-- Design size the interface is laid out for. Smaller screens see fewer design units.
 local DESIGN_WIDTH = 1280
 local DESIGN_HEIGHT = 600
 local MIN_SCALE = 0.5
 local MAX_SCALE = 1.6
+-- Shrinking further makes text too small to read on a phone: 13-unit captions would be 11 pixels.
+local READABLE_SCALE = 0.85
+-- The compact layout needs this many design units of height. Below it, readability gives way.
+local COMPACT_MIN_HEIGHT = 340
 
 -- A frame that fills `screen` and scales everything inside it with one UIScale, so children can
 -- use design units. Calls `onResize` with the frame's size in design units now and after every
@@ -83,6 +88,9 @@ function Style.canvas(screen: ScreenGui, onResize: (size: Vector2) -> ()): Frame
 			MIN_SCALE,
 			MAX_SCALE
 		)
+		-- On short screens, phones above all, keep text readable and let the layout go compact
+		-- instead of shrinking it all.
+		factor = math.max(factor, math.min(READABLE_SCALE, pixels.Y / COMPACT_MIN_HEIGHT))
 		scale.Scale = factor
 		canvas.Size = UDim2.fromScale(1 / factor, 1 / factor)
 		onResize(pixels / factor)
