@@ -93,7 +93,7 @@ lune run scripts/studio-test
 
 | Add this | To run |
 | --- | --- |
-| `garage`, `track`, `toolkit` | One group |
+| `garage`, `track`, `toolkit`, `lobby` | One group |
 | `multiplayer` | Two players in one server |
 | `switches` | The toolkit turned off, and with broken settings |
 | `tuner_coupe_01`, or another vehicle id | Everything about one car |

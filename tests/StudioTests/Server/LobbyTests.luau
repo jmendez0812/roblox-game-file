@@ -1,0 +1,238 @@
+--[[
+	The lobby in a running game: players arrive in the showroom, the featured car is only for show,
+	the menu and both matchmaking entry points work, and the server refuses what it should through
+	the real remotes.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Harness = require("./Harness")
+
+-- JoinQueue allows three requests at once and refills one every two seconds.
+local REFILL_SECONDS = 6.5
+
+local function showroom(): Model
+	return Workspace:WaitForChild("Showroom", 10) :: Model
+end
+
+local function isInShowroom(player: Player): boolean
+	local character = player.Character
+	local bounds = showroom():FindFirstChild("Bounds") :: BasePart
+	if not character then
+		return false
+	end
+	local point = bounds.CFrame:PointToObjectSpace(character:GetPivot().Position)
+	local half = bounds.Size / 2
+	return math.abs(point.X) <= half.X
+		and math.abs(point.Y) <= half.Y
+		and math.abs(point.Z) <= half.Z
+end
+
+local function standAt(player: Player, frame: CFrame)
+	local character = player.Character :: Model
+	character:PivotTo(frame)
+	task.wait(0.8)
+end
+
+-- Garage first, then the showroom, so the client sees an arrival and opens its menu at Home.
+local function arriveInShowroom(player: Player)
+	local garageSpawn = (Workspace:FindFirstChild("Garage") :: any).Spawn :: BasePart
+	standAt(player, garageSpawn.CFrame + Vector3.new(0, 4, 0))
+	local spawn = showroom():FindFirstChild("Spawn") :: BasePart
+	standAt(player, spawn.CFrame + Vector3.new(0, 4, 0))
+end
+
+local function queueCount(): number
+	return (ReplicatedStorage:FindFirstChild("MatchmakingState") :: Instance):GetAttribute(
+			"Queued"
+		) :: number
+end
+
+local function startsAt(): number?
+	return (ReplicatedStorage:FindFirstChild("MatchmakingState") :: Instance):GetAttribute(
+		"StartsAt"
+	) :: number?
+end
+
+local function add(id: string, name: string, run: Harness.Run)
+	Harness.add("Lobby", `lobby.{id}`, name, run)
+end
+
+return function()
+	add(
+		"arrival",
+		"players arrive in the showroom, next to a car that is only for show",
+		function(player, test)
+			local garageSpawn = (Workspace:FindFirstChild("Garage") :: any).Spawn :: SpawnLocation
+			test.check(not garageSpawn.Enabled, "the garage spawn is off while there is a showroom")
+			player:LoadCharacter()
+			test.need(player.Character ~= nil, "the player respawns")
+			task.wait(1)
+			test.check(isInShowroom(player), "a new character starts in the showroom")
+
+			local display = showroom():FindFirstChild("Display") :: Instance
+			local car = display:FindFirstChild("FeaturedCar")
+			test.need(
+				car ~= nil and car:IsA("Model"),
+				"the featured car is on the display platform"
+			)
+			local loose, seats = 0, 0
+			for _, item in (car :: Model):GetDescendants() do
+				if item:IsA("Seat") or item:IsA("VehicleSeat") or item:IsA("ProximityPrompt") then
+					seats += 1
+				elseif item:IsA("BasePart") and (not item.Anchored or item.CanCollide) then
+					loose += 1
+				end
+			end
+			test.check(
+				seats == 0,
+				`nobody can sit in or use the display car: {seats} seats or prompts`
+			)
+			test.check(
+				loose == 0,
+				`the display car is anchored and does not collide: {loose} parts are not`
+			)
+			test.check(
+				(car :: Model):GetAttribute("DisplayVehicleId") ~= nil,
+				"the display car says which car it is"
+			)
+		end
+	)
+
+	add("menu", "every main menu screen opens and returns home", function(player, test)
+		arriveInShowroom(player)
+		Harness.client(player, test, 60, "lobby.menu")
+	end)
+
+	add("quickplay", "Play Showdown joins and leaves the queue", function(player, test)
+		task.wait(REFILL_SECONDS)
+		arriveInShowroom(player)
+		Harness.client(player, test, 40, "lobby.quickplay")
+		test.check(queueCount() == 0, `the queue is empty again: {queueCount()}`)
+	end)
+
+	add("terminal", "the arena terminal opens the same queue", function(player, test)
+		task.wait(REFILL_SECONDS)
+		arriveInShowroom(player)
+		local screen = CollectionService:GetTagged("ShowdownTerminal")[1] :: BasePart
+		test.need(screen ~= nil, "there is a terminal")
+		-- In front of the screen, which faces into the room.
+		local spot = screen.Position + screen.CFrame.LookVector * -5 + Vector3.new(0, -2, 0)
+		standAt(
+			player,
+			CFrame.lookAt(spot, Vector3.new(screen.Position.X, spot.Y, screen.Position.Z))
+		)
+		Harness.client(player, test, 40, "lobby.terminal")
+		test.check(queueCount() == 0, `the queue is empty again: {queueCount()}`)
+	end)
+
+	add(
+		"explore",
+		"Explore Lobby hands back the controls and the menu button brings it back",
+		function(player, test)
+			arriveInShowroom(player)
+			Harness.client(player, test, 30, "lobby.explore")
+		end
+	)
+
+	add("travel", "My Garage takes the player to the garage and back", function(player, test)
+		task.wait(REFILL_SECONDS)
+		arriveInShowroom(player)
+		Harness.client(player, test, 40, "lobby.travel")
+		test.check(isInShowroom(player), "the player ends in the showroom")
+	end)
+
+	add("rules", "the server refuses queue and travel requests it should", function(player, test)
+		task.wait(REFILL_SECONDS)
+		arriveInShowroom(player)
+		local function invoke(name: string, ...: any): any
+			return Harness.call(player, 15, "invoke", name, ...)
+		end
+
+		local joined = invoke("JoinQueue", "QuickPlay")
+		test.need(joined.ok, `Quick Play joins: {joined.error or "yes"}`)
+		test.check(
+			player:GetAttribute("QueueStatus") == "Queued",
+			"the server marks the player as queued"
+		)
+		test.check(queueCount() == 1, `the queue counts one player: {queueCount()}`)
+		test.check(startsAt() == nil, "no countdown with fewer players than the minimum")
+		local again = invoke("JoinQueue", "QuickPlay")
+		test.check(
+			not again.ok and again.error == "AlreadyQueued",
+			`a second join is refused: {again.error}`
+		)
+		local bogus = invoke("JoinQueue", "Ranked")
+		test.check(
+			not bogus.ok and bogus.error == "InvalidSource",
+			`an unknown source is refused: {bogus.error}`
+		)
+		local left = invoke("LeaveQueue")
+		test.check(left.ok, `leaving works: {left.error or "yes"}`)
+		local leftAgain = invoke("LeaveQueue")
+		test.check(
+			not leftAgain.ok and leftAgain.error == "NotQueued",
+			`leaving twice is refused: {leftAgain.error}`
+		)
+
+		task.wait(REFILL_SECONDS)
+		local wrongType = invoke("JoinQueue", 42)
+		test.check(
+			not wrongType.ok and wrongType.error == "InvalidSource",
+			`a number is refused: {wrongType.error}`
+		)
+		-- The spawn is far from both terminals.
+		local spawn = showroom():FindFirstChild("Spawn") :: BasePart
+		standAt(player, spawn.CFrame + Vector3.new(0, 4, 0))
+		local far = invoke("JoinQueue", "Terminal")
+		test.check(
+			not far.ok and far.error == "TooFar",
+			`the terminal needs the player beside it: {far.error}`
+		)
+		invoke("JoinQueue", { "QuickPlay" })
+		local limited = invoke("JoinQueue", "QuickPlay")
+		test.check(
+			not limited.ok and limited.error == "RateLimited",
+			`a fourth request at once is rate limited: {limited.error or "accepted"}`
+		)
+		if player:GetAttribute("QueueStatus") == "Queued" then
+			invoke("LeaveQueue")
+		end
+
+		local nowhere = invoke("Travel", "Moon")
+		test.check(
+			not nowhere.ok and nowhere.error == "InvalidDestination",
+			`unknown places: {nowhere.error}`
+		)
+		local profile = invoke("GetProfile")
+		test.need(profile.ok, `the profile loads: {profile.error or "yes"}`)
+		test.check(profile.value.isSaved == false, "the profile says it is not saved")
+		test.check(profile.value.matchesPlayed == 0, "a new player has played no matches")
+		test.check(profile.value.level >= 1, `levels start at 1: {profile.value.level}`)
+	end)
+
+	Harness.add(
+		"Lobby",
+		"multi.lobby.queue",
+		"two players are counted in one queue",
+		function(_player, test)
+			task.wait(REFILL_SECONDS)
+			local everyone = Players:GetPlayers()
+			test.need(#everyone >= 2, "two players are here")
+			for _, each in everyone do
+				local joined = Harness.call(each, 15, "invoke", "JoinQueue", "QuickPlay")
+				test.check(joined.ok, `{each.Name} joins: {joined.error or "yes"}`)
+			end
+			test.check(queueCount() == #everyone, `the queue counts both: {queueCount()}`)
+			test.check(startsAt() == nil, "two players are too few to start a match")
+			for _, each in everyone do
+				Harness.call(each, 15, "invoke", "LeaveQueue")
+			end
+			test.check(queueCount() == 0, `the queue is empty again: {queueCount()}`)
+		end,
+		{ mode = "multi" }
+	)
+end

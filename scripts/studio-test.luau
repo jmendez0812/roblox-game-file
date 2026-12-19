@@ -3,7 +3,7 @@
 
 	Usage: lune run scripts/studio-test [what]
 	  all (the default)        everything below
-	  garage | track | toolkit one group of tests
+	  garage | track | toolkit | lobby  one group of tests
 	  multiplayer              two players in one server
 	  switches                 the toolkit switched off, and with broken settings
 	  <vehicle id>             everything about one car, for example tuner_coupe_01

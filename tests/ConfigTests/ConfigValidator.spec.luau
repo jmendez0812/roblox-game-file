@@ -66,6 +66,42 @@ return {
 		end,
 	},
 	{
+		name = "matchmaking: shipped queue sizes are 6 minimum, 10 target, 12 maximum",
+		run = function()
+			TestKit.equal(GameConfig.matchmaking.minPlayers, 6, "minimum")
+			TestKit.equal(GameConfig.matchmaking.targetPlayers, 10, "target")
+			TestKit.equal(GameConfig.matchmaking.maxPlayers, 12, "maximum")
+		end,
+	},
+	{
+		name = "reports a broken matchmaking, progression or lobby setup",
+		run = function()
+			local problems = problemsAfter(function(game)
+				game.matchmaking.minPlayers = 1
+				game.matchmaking.targetPlayers = 14
+				game.matchmaking.fillSeconds = 0
+				game.progression.experiencePerLevel = 0.5
+				game.lobby.featuredVehicleId = "no_such_car"
+			end)
+			TestKit.hasMessage(problems, "matchmaking.minPlayers must be at least")
+			TestKit.hasMessage(problems, "minPlayers <= targetPlayers <= maxPlayers")
+			TestKit.hasMessage(problems, "matchmaking.fillSeconds")
+			TestKit.hasMessage(problems, "progression.experiencePerLevel")
+			TestKit.hasMessage(problems, "no_such_car")
+		end,
+	},
+	{
+		name = "reports a queue larger than a match",
+		run = function()
+			local problems = problemsAfter(function(game)
+				game.matchmaking.maxPlayers = 13
+				game.matchmaking.targetReachedSeconds = 60
+			end)
+			TestKit.hasMessage(problems, "matchmaking.maxPlayers must not exceed")
+			TestKit.hasMessage(problems, "targetReachedSeconds")
+		end,
+	},
+	{
 		name = "reports unsafe driving movement limits",
 		run = function()
 			local problems = problemsAfter(function(_, _, _, _, _, _, _, driving)

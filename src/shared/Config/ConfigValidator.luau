@@ -33,6 +33,17 @@ type Driving = {
 type GameRules = {
 	match: { minPlayers: number, maxPlayers: number, showcaseGroupSize: number },
 	phaseSeconds: { [string]: number },
+	matchmaking: {
+		minPlayers: number,
+		targetPlayers: number,
+		maxPlayers: number,
+		fillSeconds: number,
+		targetReachedSeconds: number,
+		matchFoundSeconds: number,
+		terminalReach: number,
+	},
+	progression: { experiencePerLevel: number },
+	lobby: { featuredVehicleId: string, turntableDegreesPerSecond: number },
 	voting: { minRating: number, maxRating: number, weights: { [string]: number } },
 }
 
@@ -118,6 +129,37 @@ local function validateGame(game: GameRules, report: (string) -> ())
 		if not isPositive(seconds) then
 			report(`phaseSeconds.{name} must be positive`)
 		end
+	end
+
+	local queue = game.matchmaking
+	for _, name in { "minPlayers", "targetPlayers", "maxPlayers" } do
+		if not isWholePositive((queue :: any)[name]) then
+			report(`matchmaking.{name} must be a positive whole number`)
+		end
+	end
+	for _, name in { "fillSeconds", "targetReachedSeconds", "matchFoundSeconds", "terminalReach" } do
+		if not isPositive((queue :: any)[name]) then
+			report(`matchmaking.{name} must be positive`)
+		end
+	end
+	if queue.minPlayers < match.minPlayers then
+		report("matchmaking.minPlayers must be at least match.minPlayers")
+	end
+	if queue.minPlayers > queue.targetPlayers or queue.targetPlayers > queue.maxPlayers then
+		report("matchmaking needs minPlayers <= targetPlayers <= maxPlayers")
+	end
+	if queue.maxPlayers > match.maxPlayers then
+		report("matchmaking.maxPlayers must not exceed match.maxPlayers")
+	end
+	if queue.targetReachedSeconds > queue.fillSeconds then
+		report("matchmaking.targetReachedSeconds must not exceed matchmaking.fillSeconds")
+	end
+
+	if not isWholePositive(game.progression.experiencePerLevel) then
+		report("progression.experiencePerLevel must be a positive whole number")
+	end
+	if not isPositive(game.lobby.turntableDegreesPerSecond) then
+		report("lobby.turntableDegreesPerSecond must be positive")
 	end
 
 	if game.voting.minRating >= game.voting.maxRating then
@@ -437,6 +479,9 @@ function ConfigValidator.validate(
 	end
 
 	validateGame(game, report)
+	if not vehicles[game.lobby.featuredVehicleId] then
+		report(`lobby.featuredVehicleId "{game.lobby.featuredVehicleId}" is not a vehicle`)
+	end
 	validateVehicles(vehicles, report)
 	validateThemes(themes, vehicles, report)
 	validateParts(parts, vehicles, report)

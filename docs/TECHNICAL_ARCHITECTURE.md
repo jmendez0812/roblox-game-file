@@ -57,6 +57,16 @@ Modules under "Built" exist today. Everything else is the design to build toward
 | `shared/DevTools` | Rules of the toolkit, without Roblox services, so Lune tests them |
 | `server/DevTools` | Permissions, developer commands, teleports, reports and their storage |
 | `client/DevTools` | The F4 panel, the F6 reporter, the overlay and the visualizers |
+| `shared/Config/AudioConfig` | Lobby sound cues; an empty asset id means the sound is not made yet |
+| `shared/Matchmaking/QueueRules` | The Showdown queue without Roblox services: joining, parties, countdown, picking a roster |
+| `server/Services/MatchmakingService` | The one queue that Quick Play and the arena terminal share; publishes its state as attributes |
+| `server/Services/MatchHandoff` | Where a formed match goes. Today it only marks the players; the seam for MatchService or a teleport |
+| `server/Services/ProfileService` | Level, Show Coins and record for the profile card. Session only until DataService exists |
+| `server/Services/LobbyService` | Showroom spawn, the display-only featured car and travel between showroom and garage |
+| `client/Controllers/MatchmakingController` | The client's view of the queue and its only join and leave requests |
+| `client/Controllers/LobbyController` | Menu camera, turntable, terminal prompts, travel and where the player is |
+| `client/UI/Lobby/Style`, `MainMenu`, `Screens`, `MatchmakingPanel` | The lobby's design system, main menu, secondary screens and matchmaking window |
+| `client/UI/UiSounds` | Plays `AudioConfig` cues, silently while a cue has no sound |
 
 `GameConfig` and `ThemeConfig` are validated but nothing plays from them until Phase 3.
 
@@ -64,7 +74,7 @@ Modules under "Built" exist today. Everything else is the design to build toward
 
 | Service | Phase | Depends on |
 | --- | --- | --- |
-| MatchService | 3 | Nothing. Knows only phases and timers |
+| MatchService | 3 | Nothing. Knows only phases and timers. `MatchHandoff.start` hands it the matched players |
 | ShowdownService | 3 | MatchService, VehicleService; VotingService from Phase 4 and EconomyService from Phase 5 |
 | VotingService | 4 | Nothing. Validates votes and calculates scores |
 | DataService | 5 | DataStoreService |
@@ -236,3 +246,22 @@ The tool uses only Python's standard library, and the game does not depend on it
 Driving was planned with the car meet in Phase 6. The owner's development directive asks for one
 complete, drivable vehicle before the garage and game modes are expanded, so it moved to Phase 2B.
 Driving still never affects Showdown scores.
+
+### ADR-013: A separate showroom lobby with a menu-first interface (accepted)
+
+The owner asked for a compact premium showroom as the first thing players see, with the interface as
+the main way around and the competition garage kept apart. The showroom is a generated model,
+`world/Showroom.rbxm` from `scripts/blockouts/Showroom.luau`, placed 1,400 studs west of the garage
+so streaming unloads the garage and the track while a player is in the lobby. Its model is
+`Persistent`, so its spawn, terminals and display are always there.
+
+The garage keeps its `Spawn`, which tests and car bays rely on, but `LobbyService` turns it off
+when a showroom exists. Travel is a server-checked request (`Travel`), so a client never moves
+itself between areas.
+
+Queue state replicates through attributes rather than a new `RemoteEvent`, like the rest of the
+visible world state. The queue runs in one server for now. `QueueRules` takes plain user ids and
+party groups, and `MatchHandoff` is the only place that acts on a formed match, so a later
+MemoryStoreService queue and `TeleportService` reserved servers can replace them without changing
+the client or the remotes. That waits for [ADR-007](#adr-007-world-layout-needs-approval-before-phase-3).
+
