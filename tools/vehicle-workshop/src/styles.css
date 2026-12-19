@@ -269,10 +269,9 @@ body[data-backdrop="dark"] .hint {
 }
 .panel-head h2 {
 	margin: 0;
-	font-size: 13px;
-	font-weight: 600;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
+	font-size: 17px;
+	font-weight: 620;
+	letter-spacing: 0.01em;
 }
 .ghost {
 	height: 28px;
