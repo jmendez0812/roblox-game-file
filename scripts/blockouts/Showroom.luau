@@ -40,8 +40,9 @@ local PLATFORM_Z = -6
 
 local ACCENT_HEX = "#299DFF"
 
-local FLOOR: Kit.Style = { color = "#24282D", material = "Concrete", reflectance = 0.04 }
-local WALLS: Kit.Style = { color = "#1A1D21", material = "Concrete" }
+-- Dark grey, not black: the room still reads as dark industrial, but its walls catch the light.
+local FLOOR: Kit.Style = { color = "#2B2F35", material = "Concrete", reflectance = 0.06 }
+local WALLS: Kit.Style = { color = "#353A41", material = "Concrete" }
 local PANEL: Kit.Style = { color = "#202832", material = "SmoothPlastic" }
 local STEEL: Kit.Style = { color = "#101215", material = "Metal" }
 local PLATE: Kit.Style = { color = "#2B3036", material = "DiamondPlate", reflectance = 0.06 }
@@ -316,7 +317,7 @@ local function hexRing(name: string, x: number, z: number, radius: number, paren
 	light(
 		"PointLight",
 		center,
-		{ Range = 34, Brightness = 1.1, Color = Color3.fromHex("#E6F0FF"), Shadows = false }
+		{ Range = 55, Brightness = 1.4, Color = Color3.fromHex("#FFF7EE"), Shadows = true }
 	)
 end
 
@@ -365,8 +366,8 @@ local function addDisplay(model: any)
 			Face = Enum.NormalId.Bottom,
 			Angle = 55,
 			Range = 34,
-			Brightness = 2.4,
-			Color = Color3.fromHex("#F2F7FF"),
+			Brightness = 0.9,
+			Color = Color3.fromHex("#FFFAF4"),
 			Shadows = true,
 		})
 	end

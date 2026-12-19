@@ -58,6 +58,7 @@ type Preset = {
 	cc: { brightness: number, contrast: number, saturation: number, tint: Color3 },
 	sunRays: { intensity: number, spread: number },
 	fixture: number,
+	wash: number, -- PointLights high on the lobby walls: its ceiling lights point down and leave them dark
 }
 
 GarageLighting.presets = {
@@ -69,18 +70,21 @@ GarageLighting.presets = {
 		exposure = 0.2,
 		diffuse = 0.7,
 		specular = 0.9,
+		-- Clear air: a thicker haze washed the track out to white at the horizon.
 		atmosphere = {
-			density = 0.18,
-			offset = 0.05,
-			color = Color3.fromRGB(205, 210, 218),
-			decay = Color3.fromRGB(110, 118, 132),
-			glare = 0.05,
-			haze = 0.4,
+			density = 0.26,
+			offset = 0.25,
+			color = Color3.fromRGB(199, 212, 228),
+			decay = Color3.fromRGB(106, 128, 160),
+			glare = 0,
+			haze = 0.2,
 		},
-		bloom = { intensity = 0.55, size = 22, threshold = 1.4 },
-		cc = { brightness = 0.03, contrast = 0.1, saturation = 0.06, tint = Color3.fromRGB(255, 253, 249) },
+		-- Above the brightest lit surfaces, so only Neon glows: at 1.4 the white showroom car haloed.
+		bloom = { intensity = 0.55, size = 22, threshold = 1.9 },
+		cc = { brightness = 0.03, contrast = 0.14, saturation = 0.12, tint = Color3.fromRGB(255, 253, 249) },
 		sunRays = { intensity = 0.03, spread = 0.6 },
 		fixture = 1.3,
+		wash = 0.8,
 	} :: Preset,
 	night = {
 		clock = 21.0,
@@ -102,6 +106,7 @@ GarageLighting.presets = {
 		cc = { brightness = 0.02, contrast = 0.14, saturation = 0.1, tint = Color3.fromRGB(240, 245, 255) },
 		sunRays = { intensity = 0, spread = 0.5 },
 		fixture = 1.7,
+		wash = 1.0,
 	} :: Preset,
 }
 
@@ -240,6 +245,61 @@ function GarageLighting.addFixtures(garage: Model, options: Options?): Folder
 		s.Shadows = opts.shadows == true
 		s.Parent = e
 		e.Parent = folder
+	end
+	folder.Parent = garage
+	GarageLighting.addWallWash(garage, p)
+	return folder
+end
+
+-- The lobby is 44 high and its fixtures hang about 33 up, pointing down: the upper walls stayed
+-- black. A few soft PointLights near the top of each wall lift them. Few and wide on purpose: many
+-- more lights in one place make Future lighting drop some of the fixtures.
+function GarageLighting.addWallWash(garage: Model, p: Preset): Folder
+	local old = garage:FindFirstChild("WallWashLights")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "WallWashLights"
+	local origin = garage:GetPivot()
+	local n = 0
+	for _, room in (Layout :: any).rooms or {} do
+		if room.kind ~= "lobby" then
+			continue
+		end
+		local min, max = room.min, room.max
+		local cx, cz = (min[1] + max[1]) / 2, (min[3] + max[3]) / 2
+		local hx, hz = (max[1] - min[1]) / 2 - 6, (max[3] - min[3]) / 2 - 6
+		local y = room.height - 14
+		local spots = {}
+		for _, x in { -hx / 2, hx / 2 } do
+			table.insert(spots, Vector3.new(cx + x, y, cz - hz))
+			table.insert(spots, Vector3.new(cx + x, y, cz + hz))
+		end
+		for _, z in { -hz * 0.6, 0, hz * 0.6 } do
+			table.insert(spots, Vector3.new(cx - hx, y, cz + z))
+			table.insert(spots, Vector3.new(cx + hx, y, cz + z))
+		end
+		for _, at in spots do
+			n += 1
+			local e = Instance.new("Part")
+			e.Name = string.format("Wash_%02d", n)
+			e.Anchored = true
+			e.CanCollide = false
+			e.CanQuery = false
+			e.CanTouch = false
+			e.CastShadow = false
+			e.Transparency = 1
+			e.Size = Vector3.new(0.5, 0.5, 0.5)
+			e.CFrame = origin * CFrame.new(at)
+			local l = Instance.new("PointLight")
+			l.Range = 40
+			l.Brightness = p.wash
+			l.Color = Color3.fromRGB(255, 244, 230)
+			l.Shadows = false
+			l.Parent = e
+			e.Parent = folder
+		end
 	end
 	folder.Parent = garage
 	return folder

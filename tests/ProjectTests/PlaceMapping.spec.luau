@@ -88,6 +88,44 @@ return {
 		end,
 	},
 	{
+		-- At brightness 4 they threw bright pools on the asphalt in full daylight.
+		name = "the track's street lamps only glow faintly by day",
+		run = function()
+			local lamps = 0
+			for _, light in find("Workspace.TestTrack"):GetDescendants() do
+				if light:IsA("SpotLight") then
+					lamps += 1
+					TestKit.isTrue(light.Brightness <= 1, "a lamp is dim by day")
+				end
+			end
+			TestKit.isTrue(lamps > 0, "the track has lamps")
+		end,
+	},
+	{
+		-- Its walls were near-black (#1A1D21) and five weak lights left the room dark around the car.
+		name = "the showroom is lit: its walls are not near-black and its ceiling lights reach the floor",
+		run = function()
+			local function brightness(color: any): number
+				return 0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B
+			end
+			for _, part in find("Workspace.Showroom.Shell"):GetChildren() do
+				if string.match(part.Name, "^Wall") then
+					TestKit.isTrue(brightness(part.Color) >= 0.2, `{part.Name} is not near-black`)
+				end
+			end
+			local ceiling = 0
+			for _, light in find("Workspace.Showroom.Lights"):GetDescendants() do
+				if light:IsA("PointLight") then
+					ceiling += 1
+					local height = light.Parent.CFrame.Position.Y
+					TestKit.isTrue(light.Range >= height * 1.5, "reaches past the floor")
+					TestKit.isTrue(light.Shadows, "casts shadows")
+				end
+			end
+			TestKit.isTrue(ceiling >= 5, "ceiling lights")
+		end,
+	},
+	{
 		name = "the showroom is where players arrive, apart from the garage and the track",
 		run = function()
 			local showroom = find("Workspace.Showroom")

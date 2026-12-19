@@ -9,6 +9,11 @@ three cars in one place, ready for private playtests. `GAME_VERSION` is 0.7.0.
 
 ### Added
 
+- Lighting pass. The showroom was nearly black: its walls and floor are dark grey instead of near-black, and its
+  five ceiling lights reach the floor and cast shadows. The air is clearer, so the track no longer washes out to
+  white, and colours are a little stronger. The track's street lamps only glow faintly by day. Ten soft lights
+  high on the garage lobby's walls lift its dark upper walls. Bloom starts higher, so the neon glows and lit
+  surfaces such as the showroom car do not.
 - The Engine wing's 30 props show detailed models: engines on pallets and a stand, coilover and steering wheel
   boards, bucket seats, a roll cage and a welding jig, benches and tool chests. Prompts and collision are
   unchanged. Builds now export only meshes not yet uploaded (`new.glb`), so imports never upload a mesh twice.

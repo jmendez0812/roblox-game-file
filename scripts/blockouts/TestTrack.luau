@@ -503,7 +503,8 @@ local function addLamps(parent: any)
 		light.Face = Enum.NormalId.Bottom
 		light.Angle = 160
 		light.Range = 60
-		light.Brightness = 4
+		-- The game is lit by day: at 4 the lamps threw bright pools on the asphalt in sunshine.
+		light.Brightness = 0.6
 		light.Color = Color3.fromRGB(255, 244, 226)
 		light.Shadows = false
 		light.Parent = head

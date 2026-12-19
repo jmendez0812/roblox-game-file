@@ -148,6 +148,12 @@ check(
 	sl.Face == "Enum.NormalId.Bottom" and sl.Range <= 60 and sl.Shadows == false,
 	"SurfaceLight setup"
 )
+local wash = model:FindFirstChild("WallWashLights")
+check(wash and #wash:GetChildren() == 10, "ten wall-wash lights in the lobby")
+for _, e in wash:GetChildren() do
+	local pl = e:FindFirstChild("PointLight")
+	check(pl and pl.Shadows == false and pl.Brightness > 0, "a soft wall-wash PointLight")
+end
 print("PASS lighting (" .. #Layout.lights .. " fixtures)")
 
 -- A lobby with detailed models replaces each room's light bars with emitters under its hexagon
