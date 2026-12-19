@@ -22,6 +22,8 @@ three cars in one place, ready for private playtests. `GAME_VERSION` is 0.7.0.
 - A session-only profile (`ProfileService`) that says it is not saved.
 - Sound cues for the lobby, silent until sounds are made: see [the audio folder](../assets/Audio/README.md).
 - Lobby Studio tests: `lune run scripts/studio-test lobby`.
+- A Showdown queue setting in the F4 panel's World tab: developers choose how many queued players a
+  match needs, from 1 to 12, on that server until it restarts.
 - Two cyber cars from the owner's references, modelled in code in `art/cars`: Hyperion Zero, a
   mid-engine hypercar, and Valkyrie GT, a widebody muscle coupe. `art/build_cars.py` bakes 1024 px PBR
   maps, exports review and game bundles and renders previews into `docs/previews/cars`. Both are in

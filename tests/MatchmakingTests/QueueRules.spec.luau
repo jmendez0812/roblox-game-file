@@ -149,4 +149,43 @@ return {
 			TestKit.equal(#queue.entries, 6, "group b waits")
 		end,
 	},
+	{
+		name = "a minimum is a whole number of players from 1 to the maximum",
+		run = function()
+			for _, good in { 1, 2, 6, 12 } do
+				TestKit.equal(QueueRules.isMinimum(good, 12), true, tostring(good))
+			end
+			for _, bad in { 0, -1, 13, 2.5, 0 / 0, math.huge, "3", true, {} } :: { any } do
+				TestKit.equal(QueueRules.isMinimum(bad, 12), false, tostring(bad))
+			end
+			TestKit.equal(QueueRules.isMinimum(nil, 12), false, "nil")
+		end,
+	},
+	{
+		name = "with a minimum of 1, one player starts a match after the countdown",
+		run = function()
+			local settings = table.clone(SETTINGS)
+			settings.minPlayers = 1
+			local queue = queueOf(1)
+			TestKit.equal(QueueRules.update(queue, settings, 0), nil, "the countdown starts")
+			TestKit.equal(QueueRules.phase(queue), "Filling")
+			local roster = QueueRules.update(queue, settings, SETTINGS.fillSeconds)
+			TestKit.equal(roster and ids(roster), "1")
+			TestKit.equal(#queue.entries, 0)
+		end,
+	},
+	{
+		name = "a minimum above the target still waits for the minimum",
+		run = function()
+			local settings = table.clone(SETTINGS)
+			settings.minPlayers = 12
+			local queue = queueOf(11)
+			TestKit.equal(QueueRules.update(queue, settings, 100), nil)
+			TestKit.equal(QueueRules.phase(queue), "Searching")
+			QueueRules.join(queue, 12, "solo12", 100)
+			QueueRules.update(queue, settings, 100)
+			local roster = QueueRules.update(queue, settings, 100 + SETTINGS.targetReachedSeconds)
+			TestKit.equal(roster and #roster, 12)
+		end,
+	},
 } :: TestKit.Spec
