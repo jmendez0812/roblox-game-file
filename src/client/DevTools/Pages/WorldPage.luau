@@ -1,5 +1,6 @@
 --[[
-	Doors, time of day and lighting. These change the world for everyone on the server.
+	Doors, time of day, lighting and the Showdown queue's minimum. These change the world for
+	everyone on the server.
 ]]
 
 local DevClient = require("../DevClient")
@@ -64,6 +65,40 @@ function WorldPage.build(page: Instance, panel: PageKit.Panel): PageKit.Page
 			Visualizers.set("prompts", isOn)
 		end
 	)
+	ToolkitUi.heading(page, "Showdown queue")
+	local minimumNote = ToolkitUi.text(page, "")
+	-- The buttons are made once the server says the range, in this slot so they keep their place.
+	local minimumSlot = ToolkitUi.group(page)
+	local function describe(minimum: { current: number, default: number })
+		minimumNote.Text = `A match starts with at least {minimum.current} queued `
+			.. `{if minimum.current == 1 then "player" else "players"} (normally {minimum.default}). `
+			.. "Only on this server, until it restarts."
+	end
+	local minimumChoices: ToolkitUi.Choices? = nil
+	local function buildMinimum(minimum: { current: number, default: number, max: number })
+		local list: { ToolkitUi.Choice } = {}
+		for count = 1, minimum.max do
+			table.insert(list, { id = tostring(count), label = tostring(count) })
+		end
+		minimumChoices = ToolkitUi.choices(
+			minimumSlot,
+			list,
+			tostring(minimum.current),
+			function(id)
+				local chosen = PageKit.run(
+					panel,
+					`A match now needs at least {id}.`,
+					"setQueueMinimum",
+					{ minimum = tonumber(id) }
+				)
+				if chosen then
+					describe({ current = chosen, default = minimum.default })
+				end
+			end
+		)
+		describe(minimum)
+	end
+
 	ToolkitUi.heading(page, "Undo")
 	ToolkitUi.action(ToolkitUi.flow(page), "Reset doors and lighting", function()
 		PageKit.run(panel, "Doors, time and lighting are back to normal.", "resetEnvironment")
@@ -73,6 +108,15 @@ function WorldPage.build(page: Instance, panel: PageKit.Panel): PageKit.Page
 	return {
 		onShown = function()
 			prompts.set(Visualizers.isOn("prompts"))
+			local minimum = DevClient.call("queueMinimum")
+			if minimum.ok then
+				if minimumChoices then
+					minimumChoices.set(tostring(minimum.value.current))
+					describe(minimum.value)
+				else
+					buildMinimum(minimum.value)
+				end
+			end
 			if isLoaded then
 				return
 			end

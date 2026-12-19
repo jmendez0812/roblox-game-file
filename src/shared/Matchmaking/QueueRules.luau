@@ -45,6 +45,15 @@ function QueueRules.new(): Queue
 	return { entries = {}, startsAt = nil }
 end
 
+-- Whether `value` can be the queue's minimum: a whole number of players from 1 to `maxPlayers`.
+-- Developers lower it on a test server so a few players can start a match.
+function QueueRules.isMinimum(value: unknown, maxPlayers: number): boolean
+	return type(value) == "number"
+		and value == math.floor(value)
+		and value >= 1
+		and value <= maxPlayers
+end
+
 function QueueRules.contains(queue: Queue, userId: number): boolean
 	for _, entry in queue.entries do
 		if entry.userId == userId then

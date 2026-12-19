@@ -9,7 +9,8 @@ The first thing a player sees: the showroom, its main menu and the Showdown queu
 2. **Play Showdown** opens the matchmaking panel. **Find Match** joins the queue; the panel shows players
    found out of 12, the minimum of 6 and the 10–12 target, how long they have waited, the countdown once
    there are enough, and any refusal in words. **Cancel Search** leaves. **Hide** keeps them queued, and a
-   pill at the top of the screen brings the panel back.
+   pill at the top of the screen brings the panel back. For testing with fewer players, a developer can
+   lower the minimum in the F4 panel's World tab (Showdown queue), on that server until it restarts.
 3. **Explore Lobby** (or M, or the gamepad's D-pad up) closes the menu and hands back walking. The
    **Showdown Arena** terminals, either side of the arena doors, open the same panel. The **My Garage**
    console travels to the garage.

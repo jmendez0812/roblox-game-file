@@ -309,7 +309,8 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 			count.Text = `{view.queued} / {view.maxPlayers}`
 			bar.set(view.queued / maxPlayers)
 			minimumMark.Position = UDim2.fromScale(view.minPlayers / maxPlayers, 0.5)
-			requirement.Text = `A Showdown needs at least {view.minPlayers} players and is best with `
+			local players = if view.minPlayers == 1 then "player" else "players"
+			requirement.Text = `A Showdown needs at least {view.minPlayers} {players} and is best with `
 				.. `{view.targetPlayers}–{view.maxPlayers}. It never starts with fewer than {view.minPlayers}.`
 			updateTimer(view)
 

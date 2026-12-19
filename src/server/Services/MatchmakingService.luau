@@ -28,7 +28,8 @@ local UPDATE_SECONDS = 0.25
 -- The part of each arena terminal that players must stand near.
 local TERMINAL_TAG = "ShowdownTerminal"
 
-local settings = GameConfig.matchmaking
+-- A copy, because a developer can change the minimum on a running server (setMinimum).
+local settings = table.clone(GameConfig.matchmaking)
 local queue = QueueRules.new()
 local state: Folder
 
@@ -138,6 +139,28 @@ local function update()
 		startMatch(roster)
 	end
 	publish()
+end
+
+-- The queue's minimum on this server, and the one GameConfig ships with.
+function MatchmakingService.getMinimum(): { current: number, default: number, max: number }
+	return {
+		current = settings.minPlayers,
+		default = GameConfig.matchmaking.minPlayers,
+		max = settings.maxPlayers,
+	}
+end
+
+-- Changes how many queued players a match needs, on this server only, until it restarts. Only
+-- developer commands call this; DevCommands checks the caller first.
+function MatchmakingService.setMinimum(value: unknown): Types.RemoteResult<number>
+	if not QueueRules.isMinimum(value, settings.maxPlayers) then
+		return { ok = false, error = "InvalidMinimum" }
+	end
+	settings.minPlayers = value :: number
+	state:SetAttribute("MinPlayers", settings.minPlayers)
+	-- Starts or stops a countdown at once for the players already waiting.
+	update()
+	return { ok = true, value = settings.minPlayers }
 end
 
 function MatchmakingService.start()
