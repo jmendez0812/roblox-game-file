@@ -5,7 +5,7 @@ the rules of the part you are changing.
 
 | Part | Folders | Rules |
 | --- | --- | --- |
-| Automotive Showdown, the game | `src/`, `art/`, `assets/`, `world/`, `scripts/`, `tests/*Tests/`, `tools/asset_pipeline/` | [Part 1](#part-1-automotive-showdown) |
+| Automotive Showdown, the game | `src/`, `art/`, `assets/`, `world/`, `scripts/`, `tests/*Tests/`, `tools/asset_pipeline/`, `tools/vehicle-workshop/` | [Part 1](#part-1-automotive-showdown) |
 | Motorsport garage lobby | `garage_kit/`, `blender/`, `roblox/`, `tests/test_*.py`, `tests/luau/`, `tools/*.py` | [Part 2](#part-2-motorsport-garage-lobby) |
 
 `default.project.json` builds both into one place. Binary rules differ: the game's `.rbxm` models are
@@ -95,6 +95,9 @@ with 10-12 players per match.
 - `lune run scripts/build-models`: rebuild car and part models from `art/`. Changing a mesh also needs
   Blender and an upload to the user's Roblox account, so ask first. See "Making models" in
   `docs/VEHICLE_ARCHITECTURE.md`.
+- `npm --prefix tools/vehicle-workshop run verify`: check the Three.js vehicle workshop's procedural car after
+  changing `tools/vehicle-workshop`. `npm --prefix tools/vehicle-workshop run dev` opens it on port 5178.
+  It is a design tool, outside the game and Rojo. See its README.
 - `py tools/asset_pipeline/vehicle_pipeline.py selftest`: check the vehicle asset pipeline. Run it after
   changing `tools` or `art`. Commands and states: `docs/ASSET_PIPELINE.md`.
 - `py tools/asset_pipeline/garage_pipeline.py build|texture|validate|preview`: detailed garage models and their

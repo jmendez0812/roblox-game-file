@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Arcfire GT · Vehicle Workshop · Automotive Showdown</title>
+	</head>
+	<body data-backdrop="light">
+		<main class="app">
+			<section class="stage">
+				<div id="viewport" aria-label="3D vehicle viewer"></div>
+
+				<header class="brand">
+					<div class="brand-mark" aria-hidden="true"></div>
+					<div>
+						<h1>Arcfire GT</h1>
+						<p>Automotive Showdown · vehicle workshop</p>
+					</div>
+				</header>
+
+				<nav class="views" aria-label="Camera views">
+					<button type="button" data-view="front" title="Front view (1)">Front</button>
+					<button type="button" data-view="rear" title="Rear view (2)">Rear</button>
+					<button type="button" data-view="left" title="Left side (3)">Left</button>
+					<button type="button" data-view="right" title="Right side (4)">Right</button>
+					<button type="button" data-view="top" title="Top view (5)">Top</button>
+					<span class="sep"></span>
+					<button type="button" data-view="reset" title="Reset camera (0)">Reset</button>
+					<button type="button" id="spin" aria-pressed="false" title="Turntable (Space)">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 3v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<span>Turntable</span>
+					</button>
+					<button type="button" id="reset-turntable" title="Turn the turntable back to zero">Re-centre</button>
+				</nav>
+
+				<div class="hint">Drag to orbit · Scroll to zoom · Right-drag to pan · Click a part to inspect</div>
+
+				<div class="stats" aria-live="polite">
+					<div><span id="stat-meshes">–</span><label>meshes</label></div>
+					<div><span id="stat-tris">–</span><label>triangles</label></div>
+					<div><span id="stat-mats">–</span><label>materials</label></div>
+					<div><span id="stat-size">–</span><label>studs (W × H × L)</label></div>
+				</div>
+
+				<div class="ref-wrap">
+					<button type="button" id="toggle-refs">References</button>
+					<div id="refs" class="refs"></div>
+				</div>
+
+				<div id="inspect" class="inspect" hidden></div>
+			</section>
+
+			<aside class="panel" aria-label="Customization">
+				<div class="panel-head">
+					<h2>Configure</h2>
+					<button type="button" id="reset-car" class="ghost">Factory spec</button>
+				</div>
+				<div id="panel-body" class="panel-body"></div>
+				<div class="panel-foot">
+					<div class="export-row">
+						<label class="select">
+							<span>Export</span>
+							<select id="export-mode" aria-label="Export layout">
+								<option value="roblox">Roblox: merged by slot</option>
+								<option value="hierarchy">Full part hierarchy</option>
+							</select>
+						</label>
+						<button type="button" id="export" class="primary">Export GLB</button>
+					</div>
+					<div id="export-result" class="export-result"></div>
+				</div>
+			</aside>
+		</main>
+
+		<dialog id="ref-viewer" aria-label="Reference image, enlarged"></dialog>
+		<script type="module" src="/src/main.js"></script>
+	</body>
+</html>

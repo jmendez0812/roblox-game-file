@@ -9,6 +9,12 @@ three cars in one place, ready for private playtests. `GAME_VERSION` is 0.7.0.
 
 ### Added
 
+- A [vehicle workshop](../tools/vehicle-workshop/README.md) in `tools/vehicle-workshop`: a Three.js and Vite
+  tool that builds an original widebody track car, the Arcfire GT, entirely in code. It has a turntable viewer
+  with camera presets, a customization panel (paint, wheels, calipers, tint, bumpers, hood, fenders, skirts,
+  spoiler, exhaust, lights, underglow) and GLB export with a summary and a re-load check. A Roblox-budget
+  detail level stays under 20,000 triangles. It is a design tool only: nothing in it reaches the game, and its
+  exports are not yet tried in Studio.
 - Lighting pass. The showroom was nearly black: its walls and floor are dark grey instead of near-black, and its
   five ceiling lights reach the floor and cast shadows. The air is clearer, so the track no longer washes out to
   white, and colours are a little stronger. The track's street lamps only glow faintly by day. Ten soft lights

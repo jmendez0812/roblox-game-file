@@ -58,6 +58,7 @@ mesh grilles, dark wheels with red brakes, visible seats, and small aero parts.
 | `G lh6o… (1)` | Four-door tuner | Later sedan |
 | `G lh6o… (2)`, `i89a…` | Hot hatches | Later rally cars |
 | `G r3cw…`, `b5os… (1)` | Off-road SUV, rally-raid coupe | Later off-road cars |
+| `mustang future` folder (5 views) | Silver widebody track car on a turntable | Arcfire GT in the [vehicle workshop](../tools/vehicle-workshop/README.md) |
 | `G i89a… (2)` | Sport pickup | Later truck |
 | `Ultimate Diecast Car Showcase Grid` | Real and film cars | Range of eras and shapes only |
 
@@ -74,5 +75,8 @@ starting point and never a blueprint.
 - `G i89a…`, `i89a… (1)`, `i89a… (2)`, `lh6o…`, `lh6o… (3)` and `r3cw… (2)` closely resemble real
   models. Change the silhouette, lights and grille before using them. `i89a… (2)` also shows a badge
   like a real racing brand's.
+- The `mustang future` set is built on a real muscle car's body and tri-bar taillights. The Arcfire GT
+  keeps only its widebody stance, exposed intercooler, vented hood, riveted flares and GT wing: its
+  greenhouse, nose, twin-blade lights and arrowhead badge are its own.
 - Do not copy lettering or badges from any reference. Our makes are fictional, such as Hoshi.
 - Before approval, ask: would a car fan name a real model on seeing it? If so, redesign it.

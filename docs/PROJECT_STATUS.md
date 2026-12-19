@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-18. Version 0.7.0.
+Updated 2026-12-19. Version 0.7.0.
 
 ## Now
 
@@ -24,6 +24,9 @@ Updated 2026-12-18. Version 0.7.0.
   The full garage drive test passes (59 of 59). The Wheels wing's models are in the game too; its
   brake sets cast no shadow, which had dropped Studio to 5 fps there. The full drive test passes again after that fix (59 of 59).
 - **After that:** phone profiling, then Showdown matches behind the queue.
+- **Side tool:** a [vehicle workshop](../tools/vehicle-workshop/README.md) for designing cars in the browser,
+  with GLB export. Its first car, the Arcfire GT, is not in the game, and its exports have not been
+  imported into Studio yet. Its Roblox layout has 74 meshes, over the spec's provisional 25 parts.
 
 ## First vehicle
 

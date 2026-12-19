@@ -1,0 +1,6 @@
+node_modules/
+exports/
+dist/
+# The owner's reference images stay outside the repository (docs/ART_DIRECTION.md).
+reference/*
+!reference/README.md
