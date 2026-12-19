@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-17. Version 0.6.0, plus the unified place.
+Updated 2026-12-18. Version 0.7.0.
 
 ## Now
 
@@ -8,9 +8,12 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
   with the garage lobby, the test track and driving.
 - **Also done:** a [developer and playtest toolkit](DEVELOPER_TOOLKIT.md), with tests that play the game
   in Studio. All three cars drive every lift, the dyno, the rack, all three exits and a full lap.
-- **Now:** the rest of the [Studio checklist](TESTING_STRATEGY.md#studio-checklist-unified-place), then a
-  [private playtest](PLAYTEST_GUIDE.md). One player on a PC has spawned and driven every car from the
-  lobby to the track.
+- **New:** the [lobby foundation](LOBBY_FOUNDATION.md). Players arrive in a showroom with a main menu, a
+  featured car, and Play Showdown. Quick Play and the arena terminals share one server-side queue (6 to
+  12 players). Its Studio tests pass. A formed match is only marked, because matches are Phase 3.
+- **Now:** the owner's look at the showroom and menu, on a PC, a phone and a gamepad; then the rest of
+  the [Studio checklist](TESTING_STRATEGY.md#studio-checklist-unified-place) and a
+  [private playtest](PLAYTEST_GUIDE.md).
 - **Next:** [drive the Hoshi RS](DEVELOPMENT_ROADMAP.md#next-milestone-drive-the-hoshi-rs), the last
   piece of the first complete vehicle.
 - **Also in progress:** the [garage visual upgrade](superpowers/specs/2026-12-16-garage-visual-upgrade-design.md). The
@@ -20,7 +23,7 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
   detailed models in the lobby too, uploaded and checked in a Studio playtest ([previews](previews/benchmark)).
   The full garage drive test passes (59 of 59). The Wheels wing's models are in the game too; its
   brake sets cast no shadow, which had dropped Studio to 5 fps there. The full drive test passes again after that fix (59 of 59).
-- **After that:** phone profiling, then Showdown matches.
+- **After that:** phone profiling, then Showdown matches behind the queue.
 
 ## First vehicle
 
@@ -41,7 +44,8 @@ Updated 2026-12-17. Version 0.6.0, plus the unified place.
 | Check that the cyber cars' normal maps show in Studio | Roblox wants tangents in imported meshes, and the cars' files were exported without them. Studio may add them by itself |
 | Publish a private test place, following the [playtest guide](PLAYTEST_GUIDE.md) | The only way to measure on a real phone. The new cars are about 41,000 triangles each, twice the target, and the lobby has about 8,500 parts |
 | Import the [cyber cars](VEHICLE_ARCHITECTURE.md#the-cyber-cars) in Studio and upload their textures | Hyperion Zero and Valkyrie GT are modelled, baked and validated, but cannot enter the catalogue without mesh ids |
-| [ADR-007](TECHNICAL_ARCHITECTURE.md#adr-007-world-layout-needs-approval-before-phase-3) and [ADR-008](TECHNICAL_ARCHITECTURE.md#adr-008-loaner-vehicles-in-showdown-needs-approval-before-phase-3) | Needed before Showdown, not before driving |
+| [ADR-007](TECHNICAL_ARCHITECTURE.md#adr-007-world-layout-needs-approval-before-phase-3) and [ADR-008](TECHNICAL_ARCHITECTURE.md#adr-008-loaner-vehicles-in-showdown-needs-approval-before-phase-3) | Needed before Showdown, not before driving. ADR-007 also decides whether the queue moves across servers |
+| Lobby sounds | Every cue is silent until sounds are made. ElevenLabs can make them, but it spends the owner's credits, and uploading uses the owner's Roblox account |
 
 ## Documents
 
@@ -59,6 +63,8 @@ Topics with nothing decided yet have no document.
 | Garage models, textures and limits | [BLENDER_WORKFLOW.md](BLENDER_WORKFLOW.md), [SUBSTANCE_WORKFLOW.md](SUBSTANCE_WORKFLOW.md), [PERFORMANCE_STANDARDS.md](PERFORMANCE_STANDARDS.md) |
 | Daily work, Rojo, Studio MCP, Git, GitHub, Figma | [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) |
 | Building the place, private playtests, bug hunt | [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md) |
+| Showroom, main menu, matchmaking queue | [LOBBY_FOUNDATION.md](LOBBY_FOUNDATION.md) |
+| Sound cues and audio requirements | [assets/Audio/README.md](../assets/Audio/README.md) |
 | Tests and Studio results | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) |
 | Developer panel, bug reports, Studio tests, health check | [DEVELOPER_TOOLKIT.md](DEVELOPER_TOOLKIT.md) |
 | Plan and risks | [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) |

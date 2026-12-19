@@ -34,6 +34,7 @@ local outputs = {
 		return buildLobby({ skins = skins })
 	end,
 	["world/GarageMaterials.rbxm"] = buildMaterials,
+	["world/Showroom.rbxm"] = require("./blockouts/Showroom"),
 	["world/TestTrack.rbxm"] = require("./blockouts/TestTrack"),
 }
 

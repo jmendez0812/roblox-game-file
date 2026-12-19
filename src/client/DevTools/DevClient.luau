@@ -22,6 +22,7 @@ local MESSAGES: { [string]: string } = {
 	InvalidPlace = "That is not a place. Use three numbers: x y z.",
 	RateLimited = "Too many commands at once. Wait a moment.",
 	ReportNotFound = "That report is not here any more.",
+	InvalidMinimum = "Choose from 1 player to a full match.",
 }
 
 local DevClient = {}

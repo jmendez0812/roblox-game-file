@@ -4,7 +4,8 @@ Notable changes to Automotive Showdown. Versions match `Constants.GAME_VERSION`.
 
 ## Unreleased
 
-The garage lobby, the test track and all three cars in one place, ready for private playtests.
+The showroom lobby, its main menu and the Showdown queue; the garage lobby, the test track and all
+three cars in one place, ready for private playtests. `GAME_VERSION` is 0.7.0.
 
 ### Added
 
@@ -19,6 +20,21 @@ The garage lobby, the test track and all three cars in one place, ready for priv
   hexagon lights and floor tape, spaced for each wing. Each wing's lights are as bright in total as before. A
   ceiling model or tape that would stand in something (the paint booth, the dyno extraction hood, a lane or a
   walkway) is left out. No new uploads.
+- A [showroom lobby](LOBBY_FOUNDATION.md) where players arrive: a featured Hoshi RS on a turning display,
+  the Showdown Arena entrance with two matchmaking terminals, a lounge, a rankings wall and the entrance
+  to My Garage. It is a generated model 1,400 studs from the garage, so the garage streams out.
+- A main menu over the showroom for PC, phone, tablet and gamepad: profile, Show Coins, navigation, the
+  featured car and Play Showdown, with My Garage, Collection, Rankings, Store, Party & Friends, Events and
+  Settings. Screens for systems that do not exist yet say so.
+- The Showdown queue (`MatchmakingService`, `QueueRules`): Quick Play and the arena terminals share one
+  queue. At least 6 players, best with 10–12, at most 12, all in `GameConfig.matchmaking`. Parties stay
+  together. A formed match is only marked for now (`MatchHandoff`); matches arrive in Phase 3.
+- Remotes `JoinQueue`, `LeaveQueue`, `GetProfile` and `Travel`. `PROTOCOL_VERSION` is 7.
+- A session-only profile (`ProfileService`) that says it is not saved.
+- Sound cues for the lobby, silent until sounds are made: see [the audio folder](../assets/Audio/README.md).
+- Lobby Studio tests: `lune run scripts/studio-test lobby`.
+- A Showdown queue setting in the F4 panel's World tab: developers choose how many queued players a
+  match needs, from 1 to 12, on that server until it restarts.
 - Two cyber cars from the owner's references, modelled in code in `art/cars`: Hyperion Zero, a
   mid-engine hypercar, and Valkyrie GT, a widebody muscle coupe. `art/build_cars.py` bakes 1024 px PBR
   maps, exports review and game bundles and renders previews into `docs/previews/cars`. Both are in
@@ -57,6 +73,10 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 - The Studio paint test sent each car's build changes right after the last car's, so by the fifth car the
   game's limit of 4 quick changes refused them as `RateLimited`. Its check that an unknown stance is refused
   then passed on that refusal too. The test now waits for the allowance to refill, and wants `InvalidSuspension`.
+- Lobby menu problems the first screenshots showed: the menu was too small to use on phones, the arena
+  terminals read "SHOWDO", the content panel covered the "Not saved yet" tag and let the terminal text
+  show through, and the matchmaking backdrop left the top of the screen undimmed. See
+  [the screenshots](LOBBY_FOUNDATION.md#screenshots).
 - Someone put out of a driver's seat, for example another player's, could not drive any car until they
   respawned.
 - Reset could leave a car wedged and tilted inside a lift. It looked for ground under the car's middle,
@@ -71,6 +91,10 @@ The garage lobby, the test track and all three cars in one place, ready for priv
 
 ### Changed
 
+- Players now arrive in the showroom. The garage's spawn is turned off while a showroom exists, and
+  garage customization is blocked only while the player stands in the showroom.
+- Buttons made with the lobby's `Style.button` go through `Elements.button`, so the Studio tests can
+  press them.
 - `build-place` checks a new place before it replaces the old one, and keeps the old one in
   `build/backups`.
 - The game is lit as daytime instead of night, to suit the lobby.

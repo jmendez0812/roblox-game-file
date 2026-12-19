@@ -39,13 +39,15 @@ The server checks this again for every command. A changed client that asks anywa
 | Teleport | Goes to any garage room, bay, lift, door, track section or typed coordinates, alone or with the car |
 | Vehicle | Brings out, swaps, repairs and rights your own car, and tunes it |
 | Visuals | Draws wheel rays, contact points, collision shapes, prompts and zones, and shows live readings |
-| World | Doors, time of day and lighting, **for everyone on the server** |
+| World | Doors, time of day, lighting and how many queued players a Showdown needs, **for everyone on the server** |
 | Tests | Runs quick checks and says why any failed |
 | Reports | Lists playtest reports and takes you to where each one happened |
 
 - Teleporting moves you to a free spot near the target. If there is none, it says so and moves nobody.
 - Tuning multiplies the car's normal numbers. It belongs to that one car, is never saved, and never
   changes `HandlingConfig`. Gravity is the exception: it changes for everyone until it is reset.
+- The Showdown queue's minimum (1 to 12, normally 6 from `GameConfig.matchmaking`) lets a few testers
+  start a match. It lasts until the server restarts and is never saved.
 - To go to a place from a report, paste its line into the chat: `/teleport 0, 5, -120`.
 
 A test in the Tests tab passes only if it checked something and every check held. `NOT TESTED` means it
@@ -93,7 +95,7 @@ lune run scripts/studio-test
 
 | Add this | To run |
 | --- | --- |
-| `garage`, `track`, `toolkit` | One group |
+| `garage`, `track`, `toolkit`, `lobby` | One group |
 | `multiplayer` | Two players in one server |
 | `switches` | The toolkit turned off, and with broken settings |
 | `tuner_coupe_01`, or another vehicle id | Everything about one car |

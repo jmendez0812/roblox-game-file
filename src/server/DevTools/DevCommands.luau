@@ -13,6 +13,7 @@ local DevToolsRules = require(ReplicatedStorage.Shared.DevTools.DevToolsRules)
 local PlaceRules = require(ReplicatedStorage.Shared.DevTools.PlaceRules)
 local ReportRules = require(ReplicatedStorage.Shared.DevTools.ReportRules)
 local Types = require(ReplicatedStorage.Shared.Types)
+local MatchmakingService = require("../Services/MatchmakingService")
 local DevPermissions = require("./DevPermissions")
 local DevTests = require("./DevTests")
 local EnvironmentTools = require("./EnvironmentTools")
@@ -171,6 +172,19 @@ local commands: { [string]: Command } = {
 	resetEnvironment = {
 		run = function()
 			return EnvironmentTools.reset()
+		end,
+	},
+
+	queueMinimum = {
+		isQuiet = true,
+		run = function()
+			return { ok = true, value = MatchmakingService.getMinimum() }
+		end,
+	},
+	-- { minimum }: how many queued players a Showdown needs, on this server until it restarts.
+	setQueueMinimum = {
+		run = function(_, argument)
+			return MatchmakingService.setMinimum(field(argument, "minimum"))
 		end,
 	},
 

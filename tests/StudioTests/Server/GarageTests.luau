@@ -59,6 +59,9 @@ return function()
 		end, options)
 
 		Harness.add("Garage", `car.{id}.build`, `{id} is painted`, function(player, test)
+			-- Each car sends two SetBuild requests, which refill at one a second. Without this
+			-- wait the fifth car's request is refused as RateLimited.
+			task.wait(2)
 			Harness.bringOut(player, test, id, false)
 			task.wait(BUILD_REFILL_SECONDS)
 			local build = BuildRules.default(definition)
