@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-15. Version 0.5.0, plus the asset pipeline.
+Updated 2026-12-20. Version 0.5.0, plus the asset pipeline.
 
 ## Now
 
@@ -17,8 +17,8 @@ Updated 2026-12-15. Version 0.5.0, plus the asset pipeline.
 | Wheel positions | Done |
 | Spawning, paint, parts, data, manifest | Done |
 | Collision | A single box for a parked car. Not tested while driving |
-| Physics, driving, driving camera | Implemented on `feature/asset-pipeline`; Studio high-latency checks are in progress |
-| Multiplayer test | Current driving security pass still needs a two-client Studio run; the 3G single-client run covers reset/exit handoff |
+| Physics, driving, driving camera | Implemented; Lune checks pass. The 3G security run passed reset/exit cases, with a corrected speed-refusal rerun still needing captured results |
+| Multiplayer test | Reset/exit clearance against another player still needs a two-client Studio run; the prior attempt opened with zero clients |
 | Performance targets | Over both; never measured on a phone |
 
 ## Waiting for the owner

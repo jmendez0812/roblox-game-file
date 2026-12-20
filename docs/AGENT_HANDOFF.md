@@ -42,19 +42,22 @@ and pushes whatever is in the checkout it works in, so give it its own worktree 
 
 ```text
 Task: Harden vehicle reset, exit replication, and network-owner movement validation; document driving remotes.
-Current driver: Codex (active execution session); Claude Code is the collaborator named in the request.
-Next driver: Owner review after this fix pass.
-Base commit: d54775e36840e2afa5ddcf46ccb9d109839734d9
+Original implementation driver: Claude Code, as assigned in the task.
+Current driver: Codex (verification and handoff closeout).
+Next driver: Owner review.
+Base commit for the implementation: d54775e36840e2afa5ddcf46ccb9d109839734d9
 Branch: feature/asset-pipeline
-Working tree at task start: 19 modified tracked files and 18 untracked entries. These were already
-  present before the fix pass and remain preserved. Only the files listed below are owned by this pass.
+Current HEAD before this handoff update: fa5e06900948f93443237fb409d3ba7f828d04a0.
+Working tree before this handoff update: clean. The implementation was already committed as
+  08ef5d8 (vehicle-driving: server-checked driving, test track and drive tests); this pass adds
+  the final verification record and updates project status.
 Acceptance criteria:
   - Bound client-owned car speed, horizontal displacement, and vertical position to server-checked limits.
   - Lock exit/reset transitions before yielding; compute exit placement from a stable current car transform.
   - Include other players in exit/reset clearance and never use an obstructed reset fallback.
   - Keep roof-exit placement stable for high-latency clients.
   - Document LeaveVehicle and ResetVehicle in NETWORKING_SECURITY.md.
-  - Pass `lune run scripts/check` and record relevant Studio multiplayer/latency results.
+  - Pass `lune run scripts/check` and record Studio multiplayer/latency results and limitations.
 Files owned for this fix pass:
   src/server/Services/DrivingService.luau
   src/shared/Driving/DriveRules.luau
@@ -70,12 +73,28 @@ Files owned for this fix pass:
   drive-test.project.json
   docs/NETWORKING_SECURITY.md
   docs/AGENT_HANDOFF.md
-Committed or uncommitted: Existing branch work was uncommitted at task start; fix pass is uncommitted until checks finish.
-Completed: Captured base commit and working-tree status; recorded task ownership and acceptance criteria.
-Remaining / blockers: Implement fixes; run project checks and Studio multiplayer/latency verification; commit authorized branch work.
-Checks and results: `lune run scripts/check` pending.
-Studio playtest and results: Existing DriveTest covers normal driving/reset/exit and wall/hill exits. Add or run cases for blocked reset points,
-  other-player clearance, concurrent exit/reset requests, and simulated latency. Results pending.
+  docs/CHANGELOG.md
+  docs/PROJECT_STATUS.md
+Committed or uncommitted: Implementation committed in 08ef5d8. This handoff/status update is pending commit.
+Completed: Server speed, horizontal displacement and vertical movement checks; world bounds recovery;
+  serialized reset/exit transitions; server ownership during exit and latency-scaled reset hold;
+  live-transform exit clearance; other-player character clearance; safe reset-point selection;
+  documented LeaveVehicle and ResetVehicle; corrected the Studio speed-refusal test setup.
+Checks and results: `lune run scripts/check` passed Format, Lint, Build, Sourcemap, Type check and Tests.
+Studio playtest and results:
+  - A single-client Studio run used the Bad Connection (3G) profile: inbound 150 ms latency,
+    0.5% packet loss and 70 ms jitter; outbound 180 ms latency, 0.5% loss and 90 ms jitter.
+  - The security/exit cases passed for roof reset and re-entry, serialized reset requests, wall and
+    hill placement, five consecutive resets, world-bound recovery, implausible teleport correction,
+    serialized exits, exit position, walking away, and control cleanup.
+  - That run reported `refused at speed: NotDriving` because the earlier out-of-bounds recovery had
+    unseated the driver. The harness was corrected to re-enter and drive before that check, then a
+    rebuilt pass was launched; its Output log was not captured, so the corrected result is unverified.
+  - Reset and exit clearance against another player's character were skipped because the run had one
+    client. A Server & Clients attempt produced zero clients. The current session has no connected
+    Roblox Studio MCP instance, so a final two-client run could not be completed here.
+Remaining: capture the corrected single-client 3G harness results and run its clearance cases with
+  two Studio clients before treating Studio acceptance as complete.
 ```
 
 ## Handoff template
