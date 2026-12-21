@@ -25,6 +25,7 @@ local RemoteDefinitions: { [string]: RemoteDefinition } = {
 	-- (build: { paint: Paint, parts: { [PartSlot]: part id } }) -> VehicleBuild.
 	-- Applies the whole build to the caller's own vehicle and returns what was applied.
 	SetBuild = { burst = 4, perSecond = 1 },
+	WorkshopCase = { burst = 8, perSecond = 3 },
 
 	-- () -> ExitSpot. Gets the caller out of their car. The server checks the caller's seat and
 	-- returns a clear, server-selected place to stand. Getting in is a server-checked prompt.

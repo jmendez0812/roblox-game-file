@@ -483,6 +483,7 @@ function LobbyController.start()
 		end,
 		settings = settings,
 		onSettingsChanged = function()
+			Players.LocalPlayer:SetAttribute("ReduceMotion", settings.reduceMotion)
 			UiSounds.setVolume(if settings.interfaceSounds then 1 else 0)
 		end,
 	}

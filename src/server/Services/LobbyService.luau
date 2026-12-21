@@ -28,6 +28,7 @@ local ARRIVAL_SPREAD = 3
 local ARRIVAL_HEIGHT = 3.5
 local FEATURED_CAR_NAME = "FeaturedCar"
 
+local PartsCargo = require("./PartsCargo")
 local LobbyService = {}
 
 local function destinations(): { [string]: BasePart? }
@@ -127,7 +128,9 @@ function LobbyService.travel(
 	if humanoid.SeatPart then
 		return { ok = false, error = "InVehicle" }
 	end
-	(player.Character :: Model):PivotTo(arrival)
+	PartsCargo.clear(player)
+	local character = player.Character :: Model
+	character:PivotTo(arrival)
 	return { ok = true, value = true }
 end
 

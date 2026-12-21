@@ -22,6 +22,7 @@ local CFrame, Color3, Enum, Instance, Vector3 =
 -- The front of a glTF model is +Z and the front of a Roblox model is -Z, so Studio's importer
 -- turns the mesh data around. This turns it back, as in scripts/models/ModelAssembler.luau.
 local IMPORT_TURN = CFrame.Angles(0, math.pi, 0)
+local Packs = require("../TexturePacks")
 local MAPS = { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" }
 -- The color of a glowing model, the same as the lobby's M_Light_Emissive.
 local GLOW = Color3.fromRGB(236, 244, 255)
@@ -165,6 +166,8 @@ local function meshFor(place: Place, data: Data, frame: any): any
 		if place.tint then
 			appearance.Color = Color3.new(place.tint[1], place.tint[2], place.tint[3])
 		end
+		appearance:SetAttribute("FinishSet", asset.set)
+		Packs.apply(appearance)
 		appearance.Parent = part
 	else
 		part.Material = Enum.Material.Neon
@@ -260,6 +263,7 @@ function GarageSkins.materials(data: Data): any?
 				variant[map] = id
 			end
 		end
+		Packs.apply(variant)
 		variant.Parent = folder
 	end
 	return folder

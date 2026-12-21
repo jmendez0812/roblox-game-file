@@ -8,12 +8,16 @@ Workshop.stations = {
 	Exhaust = { x = 80, z = 67, label = "Exhaust", color = "#EE5047" },
 } :: { [string]: { x: number, z: number, label: string, color: string } }
 
+function Workshop.department(slot: string): string
+	return if slot == "Wheels" or slot == "Exhaust" then slot else "Aero"
+end
+
 -- The path follows the aisles. Several body parts share a single collection stop.
 function Workshop.route(old: any, new: any): { string }
 	local needed: { [string]: boolean } = {}
 	for slot, id in new.parts do
 		if id ~= old.parts[slot] then
-			local dept = if slot == "Wheels" or slot == "Exhaust" then slot else "Aero"
+			local dept = Workshop.department(slot)
 			needed[dept] = true
 		end
 	end

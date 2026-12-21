@@ -21,6 +21,7 @@ local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local DrivingConfig = require(Shared.Config.DrivingConfig)
 local DrivingService = require("./DrivingService")
+local PartsCargo = require("./PartsCargo")
 local RemoteRegistry = require("../Network/RemoteRegistry")
 
 export type ActiveVehicle = { model: Model, bay: BasePart, definition: Types.VehicleDefinition }
@@ -108,6 +109,7 @@ local function bayPivot(bay: BasePart): CFrame
 end
 
 function VehicleService.despawn(player: Player)
+	PartsCargo.clear(player)
 	local vehicle = active[player]
 	if vehicle then
 		active[player] = nil
@@ -142,6 +144,7 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 	end
 	local current = active[player]
 	if current and current.definition == definition then
+		PartsCargo.clear(player)
 		if DrivingConfig.enabled then
 			DrivingService.park(player, bayPivot(current.bay))
 		else
@@ -221,6 +224,7 @@ function VehicleService.setBuild(
 	local result = BuildRules.parse(value, vehicle.definition)
 	if result.ok then
 		VehicleAppearance.apply(vehicle.model, result.value)
+		PartsCargo.clear(player)
 	end
 	return result
 end
@@ -232,6 +236,10 @@ function VehicleService.start()
 
 	RemoteRegistry.bind("SpawnVehicle", VehicleService.spawn)
 	RemoteRegistry.bind("SetBuild", VehicleService.setBuild)
+	RemoteRegistry.bind("WorkshopCase", function(player, id)
+		local vehicle = active[player]
+		return PartsCargo.request(player, id, vehicle and vehicle.model)
+	end)
 	Players.PlayerRemoving:Connect(VehicleService.despawn)
 end
 

@@ -7,8 +7,10 @@ cars, rate each other and see the results. Driving is off. This round is unranke
 
 Choose **Explore Lobby** and walk to the cyan Tuner Shop kiosk, or enter through **My Garage**. Bring out a car and choose **Customize**. The Solvane GT has an exhaust tab. Try Redline paint and Twin Oval exhaust.
 
+- Equip **Tablet** from the garage hotbar to see your selected car, parts, next stop and packed cases. Its action button follows the same steps as the garage controls.
 - **Confirm** applies the draft immediately.
 - **Shop run** leaves a see-through preview in your bay. Follow the marker to Paint and then Exhaust. **Show destination** points the camera toward the next stop. Use **Collect** at each counter and **Install all** beside your own car. The main action also accepts C or gamepad Y.
+- Each pickup adds a labeled case to your back. **Install all** fits the preview parts and scans the car in one short sequence. Enable **Reduce Motion** to skip it.
 - **Cancel order** restores your original build. Changing location back to the showroom or entering a match clears an unfinished order.
 
 Each department supplies all its selected parts in one visit. Practice orders are optional and give no rewards. Timed competitions keep the quick editor. See [workshop audio](assets/Audio/README.md) and the [vehicle artist brief](docs/CAR_ARTIST_BRIEF.md).

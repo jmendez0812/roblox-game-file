@@ -57,7 +57,47 @@ local actions: { [string]: (...any) -> any } = {
 	roundButtons = function(names)
 		local gui = game:GetService("Players").LocalPlayer.PlayerGui
 		for _, name in names do
-			if name == "Entry" then
+			if name == "EquipTablet" then
+				local user = game.Players.LocalPlayer
+				local device = user.Backpack:WaitForChild("Tablet", 4)
+				if not device then
+					return "Missing tablet"
+				end
+				user.Character.Humanoid:EquipTool(device)
+				task.wait(0.3)
+				if not gui.Customization.WorkOrder.Visible then
+					return "Order hidden"
+				end
+			elseif name == "WatchFit" then
+				local car = workspace.Vehicles:FindFirstChildOfClass("Model")
+				local exhaust = car.Preview.Exhaust:FindFirstChildWhichIsA("Weld", true)
+				local fit = exhaust.C0
+				local moved = false
+				local motion = exhaust:GetPropertyChangedSignal("C0"):Connect(function()
+					if (exhaust.C0.Position - fit.Position).Magnitude > 1 then
+						moved = true
+					end
+				end)
+				local saw = false
+				local listener = workspace.ChildAdded:Connect(function(v)
+					if v.Name == "FitmentScan" then
+						saw = true
+					end
+				end)
+				Buttons.press(gui, "MainAction", 7)
+				listener:Disconnect()
+				motion:Disconnect()
+				if not moved then
+					return "Exhaust did not move into position"
+				end
+				if
+					not saw
+					or workspace:FindFirstChild("FitmentScan")
+					or workspace.CurrentCamera.CameraType ~= Enum.CameraType.Custom
+				then
+					return "Fitment camera or effects did not complete"
+				end
+			elseif name == "Entry" then
 				local view = gui.Showdown:FindFirstChild("Entry", true)
 				local entry = workspace:FindFirstChild("ShowdownEntry")
 				if

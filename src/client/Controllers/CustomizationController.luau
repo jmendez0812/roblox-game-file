@@ -80,6 +80,14 @@ local marker: CarMarker.CarMarker
 local hud: Hud.Hud
 local panel: CustomizationPanel.CustomizationPanel
 
+local Tablet = require("../UI/WorkshopTablet")
+local tablet: any = nil
+local function available(): boolean
+	return not isBlocked
+		and not session
+		and not Players.LocalPlayer:GetAttribute("MatchId")
+		and workspace:FindFirstChild("Garage") ~= nil
+end
 local ShopRun = require("./ShopRun")
 local CustomizationController = {}
 
@@ -166,6 +174,9 @@ local function openSession(model: Model)
 		diedConnection = humanoid.Died:Connect(closeSession),
 	}
 	session = active
+	if tablet then
+		tablet.update(false, "", nil, "")
+	end
 
 	hud.setMessage("")
 	hud.setVisible(false)
@@ -272,10 +283,16 @@ local function onMainAction()
 	end
 end
 
+local function updateTablet()
+	if tablet then
+		tablet.update(available(), selected.displayName, ShopRun.status(), hud.getAction())
+	end
+end
 local function refreshAction()
 	if ShopRun.active() then
 		marker.show(nil)
 		ShopRun.refresh(hud)
+		updateTablet()
 		return
 	end
 	local own = VehicleController.getOwn()
@@ -292,6 +309,7 @@ local function refreshAction()
 		if not Players.LocalPlayer:GetAttribute("MatchId") and #choices > 1 then name else nil
 	)
 
+	updateTablet()
 	local needsMarker = own and not session and not isBlocked and distanceTo(own) > MARKER_DISTANCE
 	marker.show(if needsMarker then own else nil)
 end
@@ -424,6 +442,13 @@ function CustomizationController.start()
 		Parent = player:WaitForChild("PlayerGui"),
 	})
 	hud = Hud.new(screen, onMainAction, nextCar)
+	tablet = Tablet.new(screen, onMainAction, available)
+	player:GetAttributeChangedSignal("MatchId"):Connect(function()
+		if player:GetAttribute("MatchId") then
+			ShopRun.cancel()
+		end
+		updateTablet()
+	end)
 	marker = CarMarker.new(player:WaitForChild("PlayerGui"))
 	panel = CustomizationPanel.new(screen, {
 		onColor = function(colorHex)
@@ -464,6 +489,7 @@ function CustomizationController.start()
 			closeSession()
 			marker.show(nil)
 			ShopRun.start(screen, active.model, active.confirmed, active.draft, hud)
+			updateTablet()
 		end,
 		onClose = closeSession,
 		onLayout = CameraController.setCoveredArea,

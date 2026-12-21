@@ -7,6 +7,7 @@ local Sounds = require("../UI/UiSounds")
 local Elements = require("../UI/Elements")
 local Remote = require("../Network/RemoteClient")
 local Types = require(RS.Shared.Types)
+local Installation = require("./Installation")
 local ShopRun = {}
 
 type Order = {
@@ -24,6 +25,9 @@ type Order = {
 }
 local order: Order? = nil
 
+function ShopRun.status(): Order?
+	return order
+end
 function ShopRun.active(): boolean
 	return order ~= nil
 end
@@ -33,6 +37,7 @@ local function finish(item: Order, build: Types.VehicleBuild)
 		return
 	end
 	order = nil
+	Installation.stop()
 	item.cancel:Destroy()
 	item.marker:Destroy()
 	item.target:Destroy()
@@ -50,6 +55,7 @@ function ShopRun.cancel()
 	local item = order
 	if item then
 		finish(item, item.original)
+		task.spawn(Remote.invoke, "WorkshopCase", "Clear")
 	end
 end
 
@@ -76,6 +82,9 @@ function ShopRun.refresh(hud: any)
 	if not item then
 		return
 	end
+	if item.busy then
+		return
+	end
 	local pos, title = destination(item)
 	local installing = item.index > #item.route
 	local d = distance(item)
@@ -86,11 +95,7 @@ function ShopRun.refresh(hud: any)
 	item.marker.Enabled = not near
 	hud.setCar(nil)
 	hud.setAction(
-		if item.busy
-			then "Installing..."
-			elseif not near then "Show destination"
-			elseif installing then "Install all"
-			else "Collect"
+		if not near then "Show destination" elseif installing then "Install all" else "Collect"
 	)
 	hud.setMessage(
 		string.format(
@@ -204,12 +209,32 @@ function ShopRun.act(hud: any)
 			end
 		end
 	elseif not installing then
+		item.busy = true
+		hud.setAction("Collecting...")
+		local response = Remote.invoke("WorkshopCase", item.route[item.index])
+		if order ~= item then
+			return
+		end
+		item.busy = false
+		if not response.ok then
+			hud.setMessage("Move closer and try again")
+			return
+		end
 		item.index += 1
 		Sounds.play("Pickup")
 	else
 		item.busy = true
 		item.cancel.Visible = false
-		ShopRun.refresh(hud)
+		item.marker.Enabled = false
+		hud.setAction("Installing...")
+		Installation.play(item.car, item.restore, hud)
+		if order ~= item then
+			return
+		end
+		if player:GetAttribute("MatchId") then
+			ShopRun.cancel()
+			return
+		end
 		local draft = item.draft
 		local result = Remote.invoke(
 			"SetBuild",
@@ -219,6 +244,9 @@ function ShopRun.act(hud: any)
 			return
 		end
 		finish(item, if result.ok then result.value else item.original)
+		if not result.ok then
+			task.spawn(Remote.invoke, "WorkshopCase", "Clear")
+		end
 		if result.ok then
 			Sounds.play("Install")
 		end

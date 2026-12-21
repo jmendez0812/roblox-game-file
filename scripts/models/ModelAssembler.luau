@@ -45,6 +45,7 @@ export type Result = {
 }
 
 -- The maps of a texture set, as named in art/texture-ids.json: "<set>_<map>".
+local Packs = require("../TexturePacks")
 local MAPS = { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" }
 
 local function isAssetId(value: unknown): boolean
@@ -68,6 +69,7 @@ local function surfaceFor(entry: MeshEntry, textureIds: { [string]: unknown }): 
 		end
 		appearance[map] = id
 	end
+	Packs.apply(appearance)
 	return appearance
 end
 

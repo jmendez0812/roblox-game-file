@@ -36,6 +36,25 @@ plain values, and covers the objects whose names match `meshes`. All fields are 
   `MetalnessMap` is left out, since no map means not metal. Any other flat map is an error: give it variation.
 - The pipeline rejects maps that are missing, the wrong size or flat, and normal maps in DirectX format.
 
+## Keep Studio texture packs across builds
+
+Studio combines the individual maps into a texture pack. Rebuilding with only the source map IDs forces Studio to upload again, which can hit HTTP 429 when a server and two clients load together. The generators reuse the IDs in `art/texture-packs.json` when the material class and all four map IDs match. Keep the map IDs immutable. If you replace a map, use its new asset ID.
+
+Local Studio clients can still request packs when surfaces replicate. In Studio play only, the server restores the garage's decorative surfaces by the generated `FinishSet` attribute, starting five seconds after the first player joins and spacing the groups 1.2 seconds apart. Geometry and collision remain present throughout. Published servers skip this step. Run `lune run scripts/studio-test multi.round` to check the two-client startup and three competitions.
+
+For new textures, regenerate the affected models and build the place. Open that place in one Studio window, let texture processing finish, and save a local copy as `build/packed.rbxl`. Use a copy from this project and owner. Then run the following from the repo root.
+
+```powershell
+lune run scripts/cache-textures build/packed.rbxl
+lune run scripts/build-blockouts
+lune run scripts/build-models
+lune run scripts/build-models art/export/cars_manifest.json
+lune run scripts/build-place
+lune run scripts/check
+```
+
+The cache reader only imports complete numeric pack IDs. Unresolved sets stay uncached for Studio to process on the next save. Commit the cache and regenerated models together. The place test checks every material against the cache after Rojo serialization.
+
 ## Limits
 
 - Painter 12.2.1 must be installed on the PC. Set `SUBSTANCE_PAINTER` if it is in another folder. Cloud

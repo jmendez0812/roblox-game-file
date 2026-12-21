@@ -134,6 +134,10 @@ return function()
 				end
 				local results = waitFor("Results")
 				test.check(
+					not Workspace.Garage:GetAttribute("FinishesLoading"),
+					"garage finishes restored"
+				)
+				test.check(
 					results.rows[1].score == 440 and results.rows[2].score == 360,
 					"weighted results"
 				)
@@ -241,7 +245,9 @@ return function()
 			task.wait(1)
 			local car = Workspace.Vehicles:FindFirstChildOfClass("Model") :: Model
 			local before = car:GetAttribute("PaintColor")
-			press({ "MainAction", "Redline", "ShopRun", "CancelRun" })
+			local far = Harness.call(player, 10, "invoke", "WorkshopCase", "Exhaust")
+			test.check(not far.ok, "no remote pickups")
+			press({ "EquipTablet", "TabletAction", "Redline", "ShopRun", "CancelRun" })
 			test.check(car:GetAttribute("PaintColor") == before, "cancellation keeps paint")
 			press({ "MainAction", "Redline", "Exhaust", "exhaust_solvane_oval", "ShopRun" })
 			press({ "MainAction" })
@@ -250,14 +256,22 @@ return function()
 			standAt(player, desk.CFrame * CFrame.new(0, 2, -5))
 			press({ "MainAction" })
 			test.check(car:GetAttribute("PaintColor") == before, "collection waits for return")
+			local cargo = player.Character:FindFirstChild("WorkshopCargo")
+			test.need(cargo and cargo:FindFirstChild("Paint") ~= nil, "paint box attached")
+			press({ "EquipTablet", "CloseOrder" })
 			standAt(player, garage.PartsCounters.Exhaust.Cabinet.CFrame * CFrame.new(0, 2, -5))
 			press({ "MainAction" })
 			test.check(
 				car:GetAttribute("Part_Exhaust") == "exhaust_solvane_quad",
 				"pickup leaves stock exhaust on server"
 			)
+			test.check(
+				cargo:FindFirstChild("Exhaust") ~= nil and #cargo:GetChildren() == 2,
+				"two cases carried"
+			)
 			standAt(player, car:GetPivot() * CFrame.new(0, 4, -10))
-			press({ "MainAction" })
+			press({ "WatchFit" })
+			test.check(not player.Character:FindFirstChild("WorkshopCargo"), "all cases removed")
 			test.check(
 				car:GetAttribute("PaintColor") == "#C8141E",
 				"one installation applies the order"
