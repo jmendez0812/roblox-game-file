@@ -225,6 +225,50 @@ return function()
 		end
 	)
 
+	add(
+		"shoprun",
+		"practice pickups, cancellation and installation at the owned bay",
+		function(player, test)
+			local function press(names)
+				local result = Harness.call(player, 20, "roundButtons", names)
+				test.need(result == "ok", table.concat(names, ", ") .. " " .. tostring(result))
+				task.wait(0.5)
+			end
+			local garage = Workspace.Garage
+			standAt(player, garage.Spawn.CFrame + Vector3.yAxis * 4)
+			local spawn = Harness.call(player, 10, "invoke", "SpawnVehicle", "sports_coupe_01")
+			test.need(spawn.ok, "spawned practice car")
+			task.wait(1)
+			local car = Workspace.Vehicles:FindFirstChildOfClass("Model") :: Model
+			local before = car:GetAttribute("PaintColor")
+			press({ "MainAction", "Redline", "ShopRun", "CancelRun" })
+			test.check(car:GetAttribute("PaintColor") == before, "cancellation keeps paint")
+			press({ "MainAction", "Redline", "Exhaust", "exhaust_solvane_oval", "ShopRun" })
+			press({ "MainAction" })
+			test.check(car:GetAttribute("PaintColor") == before, "distant click does not install")
+			local desk = garage.PartsCounters.Paint.Cabinet
+			standAt(player, desk.CFrame * CFrame.new(0, 2, -5))
+			press({ "MainAction" })
+			test.check(car:GetAttribute("PaintColor") == before, "collection waits for return")
+			standAt(player, garage.PartsCounters.Exhaust.Cabinet.CFrame * CFrame.new(0, 2, -5))
+			press({ "MainAction" })
+			test.check(
+				car:GetAttribute("Part_Exhaust") == "exhaust_solvane_quad",
+				"pickup leaves stock exhaust on server"
+			)
+			standAt(player, car:GetPivot() * CFrame.new(0, 4, -10))
+			press({ "MainAction" })
+			test.check(
+				car:GetAttribute("PaintColor") == "#C8141E",
+				"one installation applies the order"
+			)
+			test.check(
+				car:GetAttribute("Part_Exhaust") == "exhaust_solvane_oval",
+				"paint and exhaust installed together"
+			)
+			arriveInShowroom(player)
+		end
+	)
 	add("travel", "My Garage takes the player to the garage and back", function(player, test)
 		task.wait(REFILL_SECONDS)
 		arriveInShowroom(player)

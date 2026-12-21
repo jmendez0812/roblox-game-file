@@ -62,7 +62,11 @@ The reveal, ballot and results use the same persistent showroom. Each client tem
 
 To revise the set, edit `scripts/blockouts/Showroom.luau` or `scripts/blockouts/GarageLobby.luau`, run `lune run scripts/build-blockouts`, then `lune run scripts/build-place`. Tune the shared showroom preset in `roblox/src/shared/GarageLighting.luau`. Compare the same car in the editor, reveal and vote before changing exposure. Check both low and high graphics quality.
 
-Remaining visual checks include the phone and six-player performance pass below. The walking lobby, personalized bay signage, department interactions and themed backdrops remain future work.
+### Phase 3 workshop pass
+
+The walking lobby has Showdown and Tuner Shop kiosks. The garage reuses the existing Painter floor maps, with five rolling counters and individual task lights. Practice orders group cosmetic changes by department, show the pending build locally, and submit one normal validated build on return. Collection is client-side guidance with no economy or competitive effect. Before attaching rewards or requiring pickup in matches, move order identity, progression and proximity checks to the server.
+
+Run `lune run scripts/studio-test lobby.shoprun` to verify a practice order and `lune run scripts/studio-test multi.round` for competition. Remaining work includes personalized bay signage, themed backdrops, and the phone and six-player performance pass below.
 
 ### Original reference and target
 

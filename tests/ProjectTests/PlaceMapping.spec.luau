@@ -10,6 +10,7 @@ local GameConfig = require("../../src/shared/Config/GameConfig")
 local ModelContract = require("../../src/shared/Vehicles/ModelContract")
 local PartConfig = require("../../src/shared/Config/PartConfig")
 local TestKit = require("../TestKit")
+local Workshop = require("../../src/shared/Config/Workshop")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 
 local PLACE_PATH = "build/AutomotiveShowdown.rbxl"
@@ -26,6 +27,24 @@ local function find(path: string): any
 end
 
 return {
+	{
+		name = "shop counters match the client pickup positions and have working lights",
+		run = function()
+			local garage = find("Workspace.Garage")
+			local counters = garage.PartsCounters
+			for id, station in Workshop.stations do
+				local stand = counters:FindFirstChild(id)
+				TestKit.isTrue(stand ~= nil, id)
+				local pos = garage.WorldPivotData:PointToObjectSpace(stand.Cabinet.CFrame.Position)
+				TestKit.isTrue(
+					math.abs(pos.X - station.x) < 0.01 and math.abs(pos.Z - station.z) < 0.01,
+					id
+				)
+				TestKit.isTrue(stand.TaskLight.SurfaceLight.Brightness > 0, id)
+			end
+			TestKit.equal(garage.S1_Floors.FLR_Lobby:GetAttribute("SkinVariant"), "GK_AeroFloor")
+		end,
+	},
 	{
 		name = "garage inspection lights and showroom dressing leave the floor and clicks clear",
 		run = function()
@@ -212,7 +231,11 @@ return {
 			end
 			TestKit.isTrue((actions.Matchmaking or 0) >= 1, "a matchmaking terminal prompt")
 			TestKit.isTrue((actions.Garage or 0) >= 1, "a garage entrance prompt")
-			TestKit.isTrue(terminals >= 1, "the server can find a terminal to measure reach from")
+			TestKit.isTrue(
+				showroom.Concourse:FindFirstChild("Kiosk") ~= nil,
+				"walking lobby kiosks"
+			)
+			TestKit.isTrue(terminals >= 3, "the server can find a terminal to measure reach from")
 		end,
 	},
 	{

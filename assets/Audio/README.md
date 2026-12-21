@@ -1,7 +1,13 @@
 # Audio
 
-Sound for Automotive Showdown. **No sound is made yet.** The code that plays each cue is in place,
-and every cue stays silent until it has a real Roblox audio asset id.
+Two workshop effects are ready for owner upload. The MP3 masters are local in `build/workshop-audio/` and available from the ElevenLabs flow below. Each uses the existing UI sound group and master volume. Both remain silent in Roblox until assigned approved asset IDs.
+
+| File and cue | Trigger | ElevenLabs generation |
+| --- | --- | --- |
+| `Pickup.mp3` | Collect a department order | `09wwVj7CUpcX6QfDrn54` |
+| `Install.mp3` | Server accepts a complete order | `XL2LOYfFwZpOXoTA4nYi` |
+
+Generated with ElevenLabs Sound Effects v2 in [Workshop Foley](https://elevenlabs.io/app/flows/DdKPC4dOfnyoWoOZe9RC). Check the account license before commercial release. Grant audio access to the experience when importing.
 
 ## How a sound gets into the game
 
@@ -25,7 +31,7 @@ how the game, the Settings screen and this page tell finished sound from missing
 | `UI/` | Hover, select, confirm, back and error clicks | `UiSounds`, from every lobby button |
 | `Matchmaking/` | Joined queue, left queue, match found | `LobbyController`, when the queue state changes |
 | `Showcase/` | Stingers and reveals for the runway and podium | Phase 4 |
-| `Customization/` | Part fitted, paint applied, build confirmed | The garage panel, later |
+| `Customization/` | Part fitted, paint applied, build confirmed | Practice shop run pickup and install events |
 | `Music/` | Lobby loop, results, podium | Not wired yet |
 
 Commit source files only if they are small (under 2 MB each) and licensed for the repository. Larger
@@ -64,6 +70,6 @@ models applies.
 
 ## Not done yet
 
-- No cue has a sound.
+- Pickup and Install still need approved Roblox asset IDs.
 - The showroom has no ambience or music, and nothing plays engine sounds in the lobby.
-- Sound for Showcase and Customization waits for those systems.
+- Showcase and other customization cues remain open.

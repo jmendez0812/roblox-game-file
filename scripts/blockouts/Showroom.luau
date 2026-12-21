@@ -741,6 +741,89 @@ local function addLounge(model: any)
 		trim("Rail", { x0, x1 }, { 8, 8.4 }, { 13.75, 14.25 }, STEEL, lounge)
 	end
 
+	-- Concierge kiosks at the split. Players can also continue to the full-size doors.
+	local concourse = Kit.folder("Concourse", model)
+	for _, side in { -1, 1 } do
+		local x = side * 12
+		local garage = side > 0
+		local tint = if garage then "#42C5E8" else "#AD80FC"
+		local edge = { color = tint, material = "Neon" }
+		solid("Foot", { x - 3, x + 3 }, { 0, 0.3 }, { 19, 22 }, PLATE, concourse)
+		solid("Plinth", { x - 2.45, x + 2.45 }, { 0.3, 3.6 }, { 19.4, 21.6 }, STEEL, concourse)
+		trim("Lip", { x - 2.5, x + 2.5 }, { 3.5, 3.63 }, { 19.3, 21.7 }, edge, concourse)
+		local kiosk = solid(
+			"Kiosk",
+			{ x - 3.1, x + 3.1 },
+			{ 3.65, 6.45 },
+			{ 19.9, 21.1 },
+			PANEL,
+			concourse
+		)
+		if not garage then
+			kiosk:AddTag("ShowdownTerminal")
+		end
+		signText(kiosk, "Back", {
+			{ if garage then "TUNER SHOP" else "SHOWDOWN", 32, tint, true },
+			{ if garage then "ENTER GARAGE" else "JOIN QUEUE", 19, "#F5FBFF", true },
+		}, 8)
+		prompt(
+			kiosk,
+			if garage then "Garage" else "Matchmaking",
+			if garage then "Enter Garage" else "Find Match",
+			if garage then "Tuner Shop" else "Showdown"
+		)
+		for i = 1, 4 do
+			trim(
+				"Louver",
+				{ x - 2.1, x + 2.1 },
+				{ 0.9 + i * 0.45, 1 + i * 0.45 },
+				{ 21.61, 21.69 },
+				PLATE,
+				concourse
+			)
+		end
+		for i = 0, 5 do
+			local cx = side * (3.5 + i * 1.5)
+			local cz = 30 - i * 1.42
+			local dash = trim(
+				"Inlay",
+				{ cx - 0.1, cx + 0.1 },
+				{ 0.019, 0.035 },
+				{ cz - 0.65, cz + 0.65 },
+				edge,
+				concourse
+			)
+			dash.CFrame *= CFrame.Angles(0, -side * math.rad(46), 0)
+		end
+		-- Warm pool of light and timber acoustic slats behind each lounge.
+		for i = 0, 12 do
+			local sx = side * (26 + i * 1.68)
+			trim(
+				"Slat",
+				{ sx - 0.38, sx + 0.38 },
+				{ 0, 9.8 },
+				{ 43.2, 43.6 },
+				{ material = "Wood", color = "#92684D" },
+				concourse
+			)
+		end
+		local rail = trim(
+			"Cove",
+			{ side * 36 - 11, side * 36 + 11 },
+			{ 9.8, 10.02 },
+			{ 42.6, 43.6 },
+			{ material = "Neon", color = "#D8AC73" },
+			concourse
+		)
+		light("SurfaceLight", rail, {
+			Face = Enum.NormalId.Bottom,
+			Range = 16,
+			Angle = 120,
+			Color = Color3.fromHex("#FFD5A1"),
+			Brightness = 1.2,
+			Shadows = false,
+		})
+	end
 	-- Floor guides from the arrival point to the platform, the arena and the garage.
 	local guides = Kit.folder("Guides", model)
 	trim("Guide", { -0.15, 0.15 }, { 0, 0.03 }, { 12, 40 }, ACCENT, guides)

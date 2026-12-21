@@ -15,6 +15,8 @@ local AudioConfig: { [string]: Cue } = {
 	Confirm = { assetId = "", volume = 0.55, group = "UI" },
 	Back = { assetId = "", volume = 0.4, group = "UI" },
 	Error = { assetId = "", volume = 0.5, group = "UI" },
+	Pickup = { assetId = "", volume = 0.42, group = "UI" },
+	Install = { assetId = "", volume = 0.50, group = "UI" },
 	-- Matchmaking
 	QueueJoined = { assetId = "", volume = 0.6, group = "UI" },
 	QueueLeft = { assetId = "", volume = 0.45, group = "UI" },

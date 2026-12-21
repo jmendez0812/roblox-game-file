@@ -15,6 +15,7 @@ local roblox = require("@lune/roblox")
 
 local GarageSkins = require("./GarageSkins")
 local Kit = require("./ModelKit")
+local addCounters = require("./PartsCounters")
 
 local CFrame, Enum, Instance, Vector3 = roblox.CFrame, roblox.Enum, roblox.Instance, roblox.Vector3
 
@@ -270,12 +271,22 @@ local function build(options: Options?): any
 	garage:SetAttribute("GarageSource", "Parts")
 	if not options or options.skins ~= false then
 		addSkins(garage)
+		-- Continue the existing sealed workshop floor through the public aisle.
+		for _, part in garage:GetDescendants() do
+			if part.Name == "FLR_Lobby" or part.Name == "FLR_Concourse" then
+				part.Material = Enum.Material.SmoothPlastic
+				part.MaterialVariant = "GK_AeroFloor"
+				part:SetAttribute("SkinVariant", "GK_AeroFloor")
+				part.Color = roblox.Color3.new(1, 1, 1)
+			end
+		end
 	end
 
 	local link = CFrame.new(64, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
 	load("GarageAlign").alignToTrack(garage, link)
 
 	addBays(garage, layout, addSite(garage, layout))
+	addCounters(garage)
 	local spawnAnchor = layout.anchors.PlayerSpawn
 	local spawn = marker(
 		"SpawnLocation",
