@@ -189,6 +189,7 @@ local function confirm()
 	render(active)
 
 	local result = RemoteClient.invoke("SetBuild", {
+		matchId = Players.LocalPlayer:GetAttribute("MatchId"),
 		paint = active.draft.paint,
 		parts = active.draft.parts,
 		suspension = active.draft.suspension,
@@ -275,7 +276,9 @@ local function refreshAction()
 	else
 		hud.setAction("Customize")
 	end
-	hud.setCar(if #choices > 1 then name else nil)
+	hud.setCar(
+		if not Players.LocalPlayer:GetAttribute("MatchId") and #choices > 1 then name else nil
+	)
 
 	local needsMarker = own and not session and not isBlocked and distanceTo(own) > MARKER_DISTANCE
 	marker.show(if needsMarker then own else nil)
@@ -283,7 +286,7 @@ end
 
 -- Picks the next car. Nothing changes in the garage until the player brings it out.
 local function nextCar()
-	if session or isBlocked or isSpawning then
+	if Players.LocalPlayer:GetAttribute("MatchId") or session or isBlocked or isSpawning then
 		return
 	end
 	local index = table.find(choices, selected) or 0
@@ -365,6 +368,25 @@ function CustomizationController.setBlocked(blocked: boolean, reason: string?)
 	end
 	hud.setVisible(not isBlocked)
 	refreshAction()
+end
+
+function CustomizationController.openRound(id: string): boolean
+	local model = VehicleController.getOwn()
+	if isBlocked or not model or model:GetAttribute("VehicleId") ~= id then
+		return false
+	end
+	if not session then
+		openSession(model)
+	end
+	return session ~= nil
+end
+
+function CustomizationController.commitRound(): boolean
+	if isConfirming then
+		return false
+	end
+	confirm()
+	return not session or not session.isError
 end
 
 function CustomizationController.start()

@@ -30,6 +30,10 @@ local TERMINAL_TAG = "ShowdownTerminal"
 
 -- A copy, because a developer can change the minimum on a running server (setMinimum).
 local settings = table.clone(GameConfig.matchmaking)
+if game:GetService("RunService"):IsStudio() then
+	settings.minPlayers = 2
+	settings.targetPlayers = 2
+end
 local queue = QueueRules.new()
 local state: Folder
 
@@ -40,7 +44,7 @@ local function now(): number
 end
 
 local function publish()
-	state:SetAttribute("Phase", QueueRules.phase(queue))
+	state:SetAttribute("Phase", if MatchHandoff.busy() then "Busy" else QueueRules.phase(queue))
 	state:SetAttribute("Queued", #queue.entries)
 	state:SetAttribute("StartsAt", queue.startsAt)
 end
@@ -118,6 +122,11 @@ local function update()
 			QueueRules.leave(queue, entry.userId)
 		end
 	end
+	if MatchHandoff.busy() then
+		queue.startsAt = nil
+		publish()
+		return
+	end
 	local roster = QueueRules.update(queue, settings, now())
 	if roster then
 		startMatch(roster)
@@ -171,6 +180,7 @@ function MatchmakingService.start()
 	publish()
 	state.Parent = ReplicatedStorage
 
+	MatchHandoff.bind()
 	RemoteRegistry.bind("JoinQueue", MatchmakingService.join)
 	RemoteRegistry.bind("LeaveQueue", MatchmakingService.leave)
 

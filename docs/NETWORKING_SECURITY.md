@@ -38,7 +38,8 @@ Never call `InvokeClient`. A client can refuse to answer and hold the server thr
 | --- | --- | --- | --- | --- |
 | `GetSessionInfo` | None | Game and protocol version | Burst 3, then one per 2 s | None: public data |
 | `SpawnVehicle` | Vehicle id | Nothing | Burst 2, then one per 2 s | Only Starter vehicles until profiles exist; one car per player |
-| `SetBuild` | `{ paint = { colorHex, finish }, parts = { [slot]: part id }, suspension }` | The build as accepted | Burst 4, then one per second | Changes only the caller's own car; the request cannot name another. All parts are free to use until inventory exists |
+| `RoundAction` | Match ID, Select / Ready / Vote, and vehicle ID or ballot | `true` | Burst 5, then two per second | Checks roster membership, phase, server deadline, slot, duplicate votes, self votes and integer ranges. Ready locks edits immediately. |
+| `SetBuild` | `{ matchId?, paint = { colorHex, finish }, parts = { [slot]: part id }, suspension }` | The build as accepted | Burst 4, then one per second | Checks current match ID and build deadline. Changes only the caller's own car; the request cannot name another. All parts are free to use until inventory exists |
 | `LeaveVehicle` | None | `ExitSpot` (`x`, `y`, `z`, `facingX`, `facingZ`) | Burst 3, then one per second | Only the caller's current car; the server takes physics ownership, checks the exit space, and returns a server-selected stand position |
 | `ResetVehicle` | None | `true` | Burst 2, then one per 2 s | Only the caller's current car; server checks driving state and safe placement, and refuses if no clear reset point exists |
 | `GetToolkitInfo` | None | Whether this player is a developer, and which tools are on | Burst 3, then one per 2 s | The answer only decides what to show. The server checks again on every command |

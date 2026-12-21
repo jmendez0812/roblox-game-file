@@ -2,6 +2,8 @@
 
 **Goal** — Players can walk into a car show, build a car they care about, compete on style and come back to their saved builds. Once the game works, adding another car should be an art task with a repeatable import checklist.
 
+**Phase 2** — [Play the competition with two Studio clients](../README.md#play-a-two-player-round). The first version alternates Clean Build and Midnight Street Racing, offers all five loaners and collects ratings after each car. Results are unranked. The reveal uses a rotating viewport. Solo practice, a full physical stage and persistence remain future work.
+
 **Implementation update** — The phase 0 queue and garage fixes and the phase 1 stationary workshop are implemented on `codex/stationary-showdown`. See [Studio results](TESTING_STRATEGY.md#stationary-release-checks) and [driving configuration](../README.md#driving-and-testing). The findings and verification record below describe the pre-change build. Real device baselines remain open.
 
 **Audit baseline** — [GitHub main at 3e7a3e7](https://github.com/jmendez0812/roblox-game-file/tree/3e7a3e70d2d285c8b4d46ff6dd06ecf64e8bcaa1), verified against the remote. Paths below refer to that revision. The original checkout, `feature/asset-pipeline` at `d0c630c`, lacks 74 commits from main and has one unique documentation commit. Start implementation on a fresh branch from main. Carry this plan and relevant verification notes forward. Leave existing worktrees alone.

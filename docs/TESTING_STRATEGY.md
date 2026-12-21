@@ -1,5 +1,13 @@
 # Testing strategy
 
+## Two-player competition
+
+Run `lune run scripts/studio-test multi.round` in a signed-in Windows Studio environment.
+This runs two clients through three consecutive rounds using the actual UI callbacks. It checks
+the confirmed paint on the frozen entries, refuses self votes, verifies the opposing client
+can view the car, checks scores of 4.40 and 3.60, and checks showroom return and stage cleanup.
+Manual [two-window instructions](../README.md#play-a-two-player-round) cover player input.
+
 ## Stationary release checks
 
 Run each Studio command separately. Reports in `build/studio-test/report.md` are replaced on each run.

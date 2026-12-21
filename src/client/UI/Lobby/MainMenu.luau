@@ -300,7 +300,9 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 		}),
 		Style.text(
 			"caption",
-			`QUICK PLAY  •  {matchmaking.targetPlayers}–{matchmaking.maxPlayers} COMPETITORS`,
+			`QUICK PLAY  •  {if game:GetService("RunService"):IsStudio()
+				then 2
+				else matchmaking.minPlayers}–{matchmaking.maxPlayers} COMPETITORS`,
 			{
 				Font = Style.Fonts.strong,
 				LayoutOrder = 2,

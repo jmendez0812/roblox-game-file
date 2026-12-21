@@ -62,6 +62,93 @@ local function add(id: string, name: string, run: Harness.Run)
 end
 
 return function()
+	Harness.add(
+		"Lobby",
+		"multi.round",
+		"two players build, showcase, rate and requeue",
+		function(_, test)
+			local http = game:GetService("HttpService")
+			local everyone = Players:GetPlayers()
+			local function snapshot()
+				return http:JSONDecode(everyone[1]:GetAttribute("RoundState") or "{}")
+			end
+			local function waitFor(name, slot)
+				local deadline = os.clock() + 45
+				repeat
+					local data = snapshot()
+					if data.phase == name and (not slot or data.show == slot) then
+						task.wait(0.65)
+						test.check(true, name)
+						return data
+					end
+					task.wait(0.15)
+				until os.clock() > deadline
+				test.need(false, `Expected {name}, saw {snapshot().phase}`)
+			end
+			local function press(p, names)
+				local result = Harness.call(p, 20, "roundButtons", names)
+				test.need(
+					result == "ok",
+					p.Name .. " " .. table.concat(names, ", ") .. " " .. tostring(result)
+				)
+			end
+			for attempt = 1, 3 do
+				for _, p in everyone do
+					press(p, { "PlayShowdown", "Find" })
+				end
+				waitFor("Theme")
+				waitFor("Select")
+				press(everyone[1], { "Select_tuner_coupe_01" })
+				press(everyone[2], { "Select_sports_coupe_01" })
+				waitFor("Build")
+				for i, p in everyone do
+					press(p, { if i == 1 then "Redline" else "Sunburst", "LockBuild" })
+				end
+				for i = 1, 2 do
+					local show = waitFor("Showcase", i)
+					local model = ReplicatedStorage:FindFirstChild(show.id)
+						:FindFirstChild(tostring(i))
+					test.check(
+						model:GetAttribute("PaintColor")
+							== (if i == 1 then "#C8141E" else "#F5B81C"),
+						"locked paint"
+					)
+					waitFor("Vote", i)
+					local bad = Harness.call(
+						everyone[i],
+						10,
+						"invoke",
+						"RoundAction",
+						show.id,
+						"Vote",
+						{ slot = i, style = 5, theme = 5, creativity = 5 }
+					)
+					test.check(not bad.ok, "self vote refused")
+					press(everyone[3 - i], {
+						"Entry",
+						if i == 1 then "style5" else "style3",
+						"theme4",
+						"creativity4",
+						"SubmitVote",
+					})
+				end
+				local results = waitFor("Results")
+				test.check(
+					results.rows[1].score == 440 and results.rows[2].score == 360,
+					"weighted results"
+				)
+				task.wait(14)
+				for _, p in everyone do
+					test.check(not p:GetAttribute("MatchId") and isInShowroom(p), "back to lobby")
+				end
+				test.check(
+					ReplicatedStorage:FindFirstChild(results.id) == nil,
+					`stage {attempt} cleared`
+				)
+			end
+		end,
+		{ mode = "multi" }
+	)
 	add(
 		"arrival",
 		"players arrive in the showroom, next to a car that is only for show",
@@ -227,7 +314,8 @@ return function()
 				test.check(joined.ok, `{each.Name} joins: {joined.error or "yes"}`)
 			end
 			test.check(queueCount() == #everyone, `the queue counts both: {queueCount()}`)
-			test.check(startsAt() == nil, "two players are too few to start a match")
+			task.wait(0.5)
+			test.check(startsAt() ~= nil, "two players start the Studio countdown")
 			for _, each in everyone do
 				Harness.call(each, 15, "invoke", "LeaveQueue")
 			end

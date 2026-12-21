@@ -1,11 +1,19 @@
 # Automotive Showdown
 
-A multiplayer Roblox game: *Dress to Impress, but with cars.* Players get a theme, build a
-car against the clock and a budget, show it off, and vote on each other's builds.
+A multiplayer Roblox car customization competition. Players build for a theme, reveal their
+cars, rate each other and see the results. Driving is off. This round is unranked.
 
-**Status** — Walk the showroom, queue and customize five parked cars. Match Found still returns
-players to the lobby. See the [release plan](docs/SHOWDOWN_RELEASE_PLAN.md) and the
-[playtest guide](docs/PLAYTEST_GUIDE.md) to test with friends.
+## Play a two-player round
+
+1. Run `lune run scripts/build-place` and open `build/place.rbxl` in Studio. Use the regular place for manual play.
+2. Select **Server & Clients**, set **2** clients and start the test.
+3. In **both** client windows choose **Play Showdown → Find Match**. The Studio countdown is eight seconds.
+4. Read the theme and choose a loaner in each window. After 25 seconds unselected players get the Hoshi RS.
+5. Customize the cars. **Apply & Ready** confirms changes and locks that car. When both are ready, the reveal starts early. At 90 seconds the server takes the last confirmed build.
+6. Each car gets a five-second turntable reveal. Switch to the other player's window to rate style, theme and creativity from 1 to 5, then submit. Each ballot has a 25-second deadline.
+7. Results last 12 seconds. Both players return to the showroom and can queue again. Competition builds are temporary. The garage restores the previous personal car, if any.
+
+Studio uses a two-player minimum. Outside Studio the queue still requires six and the build timer comes from the theme. No currency, XP or permanent wins are awarded. See the [release plan](docs/SHOWDOWN_RELEASE_PLAN.md).
 
 ## Set up
 

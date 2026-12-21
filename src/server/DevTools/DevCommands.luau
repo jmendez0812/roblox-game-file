@@ -252,6 +252,19 @@ function DevCommands.run(player: Player, name: unknown, argument: unknown): Resu
 	if not DevPermissions.isDeveloper(player) or player.Parent ~= Players then
 		return { ok = false, error = "NotAllowed" }
 	end
+	if
+		player:GetAttribute("MatchId")
+		and (
+			name == "spawnCar"
+			or name == "swapCar"
+			or name == "resetBuild"
+			or name == "despawnCar"
+			or name == "teleport"
+			or name == "runTest"
+		)
+	then
+		return { ok = false, error = "InMatch" }
+	end
 	local command = if type(name) == "string" then commands[name] else nil
 	if not command then
 		return { ok = false, error = "UnknownCommand" }

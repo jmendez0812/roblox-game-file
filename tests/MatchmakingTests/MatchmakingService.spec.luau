@@ -29,6 +29,11 @@ local function simulate(disconnect: boolean, count: number)
 	}
 	local services = {
 		Players = players,
+		RunService = {
+			IsStudio = function()
+				return false
+			end,
+		},
 		ReplicatedStorage = { Shared = shared },
 		Workspace = {
 			GetServerTimeNow = function()
@@ -38,6 +43,10 @@ local function simulate(disconnect: boolean, count: number)
 	}
 	local modules = {
 		["./MatchHandoff"] = {
+			bind = function() end,
+			busy = function()
+				return false
+			end,
 			start = function(roster)
 				table.insert(batches, roster)
 			end,

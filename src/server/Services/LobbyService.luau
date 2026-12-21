@@ -75,7 +75,14 @@ local function placeFeaturedCar(showroom: Instance)
 	model.Parent = mount.Parent
 end
 
-function LobbyService.travel(player: Player, destination: unknown): Types.RemoteResult<boolean>
+function LobbyService.travel(
+	player: Player,
+	destination: unknown,
+	internal: boolean?
+): Types.RemoteResult<boolean>
+	if not internal and player:GetAttribute("MatchId") then
+		return { ok = false, error = "InMatch" }
+	end
 	if destination ~= "Showroom" and destination ~= "Garage" then
 		return { ok = false, error = "InvalidDestination" }
 	end
@@ -107,6 +114,9 @@ function LobbyService.travel(player: Player, destination: unknown): Types.Remote
 	-- Loads the destination around the player first, so they never land on missing ground.
 	pcall(player.RequestStreamAroundAsync, player, arrival.Position)
 
+	if not internal and player:GetAttribute("MatchId") then
+		return { ok = false, error = "InMatch" }
+	end
 	-- The request yielded: check again that nothing changed.
 	humanoid = getHumanoid()
 	if not humanoid or player.Parent ~= Players then
@@ -132,7 +142,9 @@ function LobbyService.start()
 	else
 		warn("[LobbyService] There is no showroom; players arrive in the garage")
 	end
-	RemoteRegistry.bind("Travel", LobbyService.travel)
+	RemoteRegistry.bind("Travel", function(player, destination)
+		return LobbyService.travel(player, destination)
+	end)
 end
 
 return LobbyService

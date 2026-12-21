@@ -67,6 +67,7 @@ local queuePill: TextButton
 local message: TextLabel
 local fade: Frame
 
+local inRound = false
 local LobbyController = {}
 
 local function showMessage(text: string)
@@ -174,13 +175,19 @@ end
 local function refreshHud()
 	local view = MatchmakingController.getView()
 	-- Hidden during a trip, because a press then would be ignored.
-	menuButton.Visible = location == "Showroom" and not isMenuOpen and not isTravelling
-	showroomButton.Visible = location == "Elsewhere" and not isTravelling
-	queuePill.Visible = view.status ~= "Idle" and not isMenuOpen and not panel.isOpen()
+	menuButton.Visible = not inRound
+		and location == "Showroom"
+		and not isMenuOpen
+		and not isTravelling
+	showroomButton.Visible = not inRound and location == "Elsewhere" and not isTravelling
+	queuePill.Visible = not inRound
+		and view.status ~= "Idle"
+		and not isMenuOpen
+		and not panel.isOpen()
 end
 
 local function openMenu()
-	if isMenuOpen then
+	if inRound or isMenuOpen then
 		return
 	end
 	isMenuOpen = true
@@ -203,6 +210,9 @@ local function closeMenu()
 end
 
 local function openMatchmaking(source: Types.QueueSource)
+	if inRound then
+		return
+	end
 	panel.open(source)
 	refreshHud()
 end
@@ -249,7 +259,7 @@ local function readLocation(): Location
 end
 
 local function setLocation(newLocation: Location)
-	if newLocation == location or newLocation == "Unknown" then
+	if inRound or newLocation == location or newLocation == "Unknown" then
 		return
 	end
 	location = newLocation
@@ -486,6 +496,18 @@ function LobbyController.start()
 
 	refreshProfile()
 	bindInput()
+	require("./RoundController").start(makeScreen("Showdown", 12, false), function(active)
+		inRound = active
+		if active then
+			panel.close()
+			closeMenu()
+			CustomizationController.setBlocked(false, "Lobby")
+		else
+			location = "Unknown"
+			setLocation(readLocation())
+		end
+		refreshHud()
+	end, settings)
 	task.spawn(startTurntable)
 	task.spawn(function()
 		while true do

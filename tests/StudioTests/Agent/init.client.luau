@@ -54,6 +54,23 @@ local suites: { [string]: { [string]: (test: any, options: any) -> () } } = {
 }
 
 local actions: { [string]: (...any) -> any } = {
+	roundButtons = function(names)
+		local gui = game:GetService("Players").LocalPlayer.PlayerGui
+		for _, name in names do
+			if name == "Entry" then
+				local view = gui.Showdown:FindFirstChild("Entry", true)
+				if not view or not view:FindFirstChildOfClass("Model") then
+					return "No showcase model"
+				end
+			else
+				local ok, message = pcall(Buttons.press, gui, name, 7)
+				if not ok then
+					return tostring(message)
+				end
+			end
+		end
+		return "ok"
+	end,
 	enter = Car.enter,
 	waitForCar = Car.waitFor,
 	errors = function()

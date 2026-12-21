@@ -302,6 +302,7 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 
 			status.Text = if found
 				then "MATCH FOUND"
+				elseif queued and view.phase == "Busy" then "QUEUED FOR NEXT ROUND"
 				elseif queued and view.phase == "Filling" then "MATCH STARTING SOON"
 				elseif queued then "SEARCHING FOR PLAYERS"
 				else "READY TO COMPETE"
@@ -310,13 +311,12 @@ function MatchmakingPanel.new(canvas: Frame, actions: Actions): MatchmakingPanel
 			bar.set(view.queued / maxPlayers)
 			minimumMark.Position = UDim2.fromScale(view.minPlayers / maxPlayers, 0.5)
 			local players = if view.minPlayers == 1 then "player" else "players"
-			requirement.Text = `A Showdown needs at least {view.minPlayers} {players} and is best with `
-				.. `{view.targetPlayers}–{view.maxPlayers}. It never starts with fewer than {view.minPlayers}.`
+			requirement.Text =
+				`A Showdown needs at least {view.minPlayers} {players}. Up to {view.maxPlayers} can compete.`
 			updateTimer(view)
 
 			note.Visible = found
-			note.Text = "The Showdown itself arrives in the next milestone. For now the match is formed, "
-				.. "then everyone stays in the lobby."
+			note.Text = "Your competition is about to begin."
 			problem.Text = view.problem or ""
 			problem.Visible = view.problem ~= nil
 

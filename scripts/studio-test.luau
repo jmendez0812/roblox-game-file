@@ -112,6 +112,7 @@ local function runBatch(batch: Batch, sessions: { any })
 		and not string.match(wanted, "^parked")
 		and not string.match(wanted, "^lobby")
 		and not string.match(wanted, "^multi.lobby")
+		and not string.match(wanted, "^multi.round")
 	then
 		change = "driving"
 	end

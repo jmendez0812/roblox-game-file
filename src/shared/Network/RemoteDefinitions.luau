@@ -35,6 +35,7 @@ local RemoteDefinitions: { [string]: RemoteDefinition } = {
 
 	-- (source: QueueSource) -> true. Joins the Showdown queue. Quick Play and the arena terminal both
 	-- use this; the terminal only works within reach of it.
+	RoundAction = { burst = 5, perSecond = 2 },
 	JoinQueue = { burst = 3, perSecond = 0.5 },
 
 	-- () -> true. Leaves the Showdown queue.

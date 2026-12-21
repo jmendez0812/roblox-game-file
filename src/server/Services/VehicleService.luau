@@ -180,6 +180,9 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 end
 
 function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteResult<boolean>
+	if player:GetAttribute("MatchId") then
+		return { ok = false, error = "InMatch" }
+	end
 	local definition = if type(vehicleId) == "string" then VehicleConfig[vehicleId] else nil
 	if definition and not VehicleAccess.canUse(definition) then
 		return { ok = false, error = "NotOwned" }
@@ -205,6 +208,16 @@ function VehicleService.setBuild(
 		return { ok = false, error = "VehicleInUse" }
 	end
 
+	local deadline = player:GetAttribute("BuildDeadline")
+	if type(value) == "table" and (value :: any).matchId ~= player:GetAttribute("MatchId") then
+		return { ok = false, error = "StaleBuild" }
+	end
+	if
+		player:GetAttribute("MatchId")
+		and (not deadline or workspace:GetServerTimeNow() >= deadline)
+	then
+		return { ok = false, error = "BuildLocked" }
+	end
 	local result = BuildRules.parse(value, vehicle.definition)
 	if result.ok then
 		VehicleAppearance.apply(vehicle.model, result.value)
