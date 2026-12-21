@@ -38,14 +38,14 @@ local ARENA_HALF_WIDTH, ARENA_HEIGHT, ARENA_DEPTH = 14, 18, 18
 local GARAGE_HALF_WIDTH, GARAGE_HEIGHT = 12, 16
 local PLATFORM_Z = -6
 
-local ACCENT_HEX = "#299DFF"
+local ACCENT_HEX = "#147CCE"
 
 -- Dark grey, not black: the room still reads as dark industrial, but its walls catch the light.
-local FLOOR: Kit.Style = { color = "#2B2F35", material = "Concrete", reflectance = 0.06 }
+local FLOOR: Kit.Style = { color = "#414751", material = "Marble", reflectance = 0.11 }
 local WALLS: Kit.Style = { color = "#353A41", material = "Concrete" }
 local PANEL: Kit.Style = { color = "#202832", material = "SmoothPlastic" }
 local STEEL: Kit.Style = { color = "#101215", material = "Metal" }
-local PLATE: Kit.Style = { color = "#2B3036", material = "DiamondPlate", reflectance = 0.06 }
+local PLATE: Kit.Style = { color = "#39404B", material = "Metal", reflectance = 0.12 }
 local GLASS: Kit.Style = { color = "#8FB3CC", material = "Glass", transparency = 0.72 }
 local DARK_GLASS: Kit.Style = { color = "#0D1116", material = "Glass", transparency = 0.25 }
 local FABRIC: Kit.Style = { color = "#2A2F36", material = "Fabric" }
@@ -204,13 +204,14 @@ local function addShell(model: any)
 		shell
 	)
 
-	-- South and west walls are whole.
+	-- The observation gallery has a full-height curtain wall.
+	solid("WallSouth", { outerWest, outerEast }, { 0, 3 }, { SOUTH, SOUTH + WALL }, WALLS, shell)
 	solid(
-		"WallSouth",
+		"Glazing",
 		{ outerWest, outerEast },
-		{ 0, HEIGHT },
-		{ SOUTH, SOUTH + WALL },
-		WALLS,
+		{ 3, HEIGHT },
+		{ SOUTH, SOUTH + 0.2 },
+		{ material = "Glass", color = "#779CBF", transparency = 0.83 },
 		shell
 	)
 	solid(
@@ -317,8 +318,165 @@ local function hexRing(name: string, x: number, z: number, radius: number, paren
 	light(
 		"PointLight",
 		center,
-		{ Range = 55, Brightness = 1.4, Color = Color3.fromHex("#FFF7EE"), Shadows = true }
+		{ Range = 55, Brightness = 0.86, Color = Color3.fromHex("#FFF7EE"), Shadows = true }
 	)
+end
+
+-- A low-detail city beyond the glazed wall. A deterministic pattern keeps
+-- the skyline identical in every build without loading external textures.
+local function gallery(model: any)
+	local room = Kit.folder("Gallery", model)
+	local violet = { color = "#8846CB", material = "Neon" }
+	local ice = { color = "#5794B1", material = "Neon" }
+	local metal = { color = "#47515E", material = "Metal", reflectance = 0.15 }
+	local function bar(
+		name: string,
+		x: number,
+		y: number,
+		z: number,
+		w: number,
+		h: number,
+		d: number,
+		style: Kit.Style
+	)
+		return trim(
+			name,
+			{ x - w / 2, x + w / 2 },
+			{ y - h / 2, y + h / 2 },
+			{ z - d / 2, z + d / 2 },
+			style,
+			room
+		)
+	end
+	for i = -5, 5 do
+		local x = i * 11
+		bar("Mullion", x, 17, 44.5, 0.48, 30, 1.1, STEEL)
+		bar("Cap", x, 17, 43.92, 0.24, 30, 0.15, metal)
+	end
+	for _, y in { 3, 18, 29 } do
+		bar("Transom", 0, y, 44.4, 120, 0.42, 1.2, STEEL)
+	end
+	bar("Sill", 0, 3.24, 43.9, 120, 0.13, 0.24, ACCENT)
+	-- Dark horizon and layered buildings with intermittent bands of office lights.
+	bar("Horizon", 0, 30, 109, 280, 115, 2, { color = "#323D4A", material = "Neon" })
+	local palette = {
+		{ color = "#40505E", material = "Neon" },
+		{ color = "#71634F", material = "Neon" },
+		{ color = "#495970", material = "Neon" },
+	}
+	for i = -11, 11 do
+		local x = i * 10.5
+		local z = if i % 2 == 0 then 74 else 92
+		local top = 8 + ((i * 71 + i * i * 13 + 4) % 26)
+		local width = 8 + (i * 17) % 6
+		bar(
+			"Tower",
+			x,
+			(top - 14) / 2,
+			z,
+			width,
+			top + 14,
+			7,
+			{ color = if i % 2 == 0 then "#121C32" else "#1E2C47", material = "Neon" }
+		)
+		bar(
+			"Crown",
+			x,
+			top + 0.75,
+			z,
+			width * 0.63,
+			1.5,
+			5,
+			{ color = "#18213B", material = "Neon" }
+		)
+		if i % 3 == 0 then
+			bar("Beacon", x, top + 3, z, 0.19, 4, 0.19, metal)
+			bar(
+				"Warning",
+				x,
+				top + 5,
+				z,
+				0.38,
+				0.36,
+				0.38,
+				{ color = "#FD3446", material = "Neon" }
+			)
+			bar(
+				"Roofline",
+				x,
+				top - 0.12,
+				z - 3.55,
+				width,
+				0.19,
+				0.12,
+				if i > 0 then violet else ACCENT
+			)
+		end
+		for row = 1, math.floor((top + 4) / 1.45) do
+			local pattern = (row * 17 + i * 41 + row * i) % 13
+			if pattern < 4 then
+				continue
+			end
+			local length = width * (0.05 + pattern * 0.017)
+			local dx = (width - length) * ((pattern % 5) - 2) * 0.21
+			bar(
+				"Office",
+				x + dx,
+				top - row * 1.45,
+				z - 3.55,
+				length,
+				0.42,
+				0.12,
+				palette[1 + pattern % 3]
+			)
+		end
+	end
+	for _, side in { -1, 1 } do
+		local color = if side < 0 then ACCENT else violet
+		for i = 0, 5 do
+			local z = 12 + i * 4.9
+			local x = side * (22 + 0.67 * i)
+			bar("Fin", x, 15.8, z, 1.2, 31.6, 2.4, STEEL)
+			bar("Reveal", x - side * 0.62, 15.8, z, 0.15, 31.6, 2.1, metal)
+			local strip = bar("Blade", x - side * 0.74, 15, z - 1, 0.16, 29.8, 0.24, color)
+			if i % 3 == 0 then
+				light(
+					"PointLight",
+					strip,
+					{ Color = strip.Color, Range = 21, Brightness = 1.25, Shadows = false }
+				)
+			end
+		end
+		for _, z in { -33, -16, 1, 18, 35 } do
+			bar("RoofRunner", side * 28, 30, z, 52, 0.28, 0.44, metal)
+			bar("RoofLED", side * 28, 29.82, z, 46, 0.08, 0.21, ice)
+		end
+		for _, z in { -36, -29, -22, 20, 27, 34 } do
+			bar("WallBlade", side * 59.5, 14, z, 0.7, 28, 1.5, STEEL)
+			bar("WallLED", side * 59.09, 14, z, 0.14, 23, 0.27, color)
+		end
+		local bank = bar("Softbox", side * 13, 12, PLATFORM_Z, 0.46, 1.1, 17, STEEL)
+		bank.CFrame *= CFrame.Angles(0, 0, side * math.rad(40))
+		local diffuser = bar("Diffuser", 0, 0, 0, 0.1, 1, 16, ice)
+		diffuser.CFrame = bank.CFrame * CFrame.new(-side * 0.25, 0, 0)
+		light("SurfaceLight", diffuser, {
+			Face = if side < 0 then Enum.NormalId.Right else Enum.NormalId.Left,
+			Angle = 100,
+			Range = 23,
+			Brightness = 0.7,
+			Color = Color3.fromHex(if side < 0 then "#9CD4FF" else "#DDCBFF"),
+			Shadows = false,
+		})
+		for _, z in { -14, 2 } do
+			bar("Suspension", side * 13, 22, z, 0.08, 19.6, 0.08, STEEL)
+		end
+	end
+	for i = -5, 5 do
+		bar("ExpansionJoint", i * 10, 0.007, 0, 0.035, 0.012, 90, STEEL)
+	end
+	for i = -4, 4 do
+		bar("ExpansionJoint", 0, 0.007, i * 10, 120, 0.012, 0.035, STEEL)
+	end
 end
 
 local function addLights(model: any)
@@ -336,16 +494,39 @@ local function addDisplay(model: any)
 	display.Parent = model
 	local at = Vector3.new(0, 0, PLATFORM_Z)
 
-	disc("Plinth", 40, 0, 0.6, at, { color = "#15181C", material = "Concrete" }, display)
-	local ring = disc("LightRing", 35, 0.6, 0.8, at, ACCENT, display)
+	disc("Plinth", 32, 0, 0.62, at, { color = "#15181C", material = "Concrete" }, display)
+	local ring = disc("LightRing", 29.35, 0.62, 0.76, at, ACCENT, display)
 	ring.CanCollide = false
 	ring.CastShadow = false
-	disc("Turntable", 34, 0.8, 1.6, at, PLATE, display)
+	disc("Turntable", 29, 0.76, 1.6, at, PLATE, display)
+	disc(
+		"BrushedEdge",
+		29.06,
+		1.29,
+		1.46,
+		at,
+		{ color = "#787F89", material = "Metal", reflectance = 0.22 },
+		display
+	)
+	disc("Pinstripe", 29.08, 1.08, 1.145, at, ACCENT, display)
+	for i = 0, 47 do
+		local tick = trim(
+			"Index",
+			{ -0.036, 0.036 },
+			{ 1.601, 1.612 },
+			{ 0, if i % 4 == 0 then 0.6 else 0.23 },
+			if i % 4 == 0 then ACCENT else { color = "#8198AC", material = "Metal" },
+			display
+		)
+		tick.CFrame = CFrame.new(at)
+			* CFrame.Angles(0, math.rad(i * 7.5), 0)
+			* CFrame.new(0, 1.606, 13.92)
+	end
 
 	marker("Part", "CarMount", Vector3.new(2, 0.2, 2), CFrame.new(0, 1.5, PLATFORM_Z), display)
 	-- Keeps players off the turntable, so nobody stands inside the car.
 	local barrier =
-		disc("Barrier", 30, 1.6, 9, at, { color = "#000000", transparency = 1 }, display)
+		disc("Barrier", 28, 1.6, 9, at, { color = "#000000", transparency = 1 }, display)
 	barrier.CastShadow = false
 	barrier.CanQuery = false
 
@@ -366,7 +547,7 @@ local function addDisplay(model: any)
 			Face = Enum.NormalId.Bottom,
 			Angle = 55,
 			Range = 34,
-			Brightness = 0.9,
+			Brightness = 0.54,
 			Color = Color3.fromHex("#FFFAF4"),
 			Shadows = true,
 		})
@@ -377,7 +558,7 @@ local function addDisplay(model: any)
 		"Part",
 		"MenuCamera",
 		Vector3.new(1, 1, 1),
-		CFrame.lookAt(Vector3.new(-9, 7.5, 22), Vector3.new(0, 3.2, PLATFORM_Z)),
+		CFrame.lookAt(Vector3.new(0, 6.55, PLATFORM_Z - 24), Vector3.new(0, 2.9, PLATFORM_Z)),
 		model
 	)
 end
@@ -480,7 +661,7 @@ local function addGarageDoor(model: any)
 	local sign = solid("Sign", { x - 0.6, x }, { 18, 23 }, { -14, 14 }, STEEL, door)
 	signText(sign, "Left", {
 		{ "MY GARAGE", 110, "#FFFFFF", true },
-		{ "TUNE  •  CUSTOMIZE  •  DRIVE", 34, "#65C7FF", false },
+		{ "PAINT  •  FITMENT  •  STANCE", 34, "#65C7FF", false },
 	}, 2)
 
 	local console = solid(
@@ -592,6 +773,7 @@ local function build(): any
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 	addShell(model)
+	gallery(model)
 	addLights(model)
 	addDisplay(model)
 	addArena(model)

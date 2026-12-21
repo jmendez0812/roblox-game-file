@@ -27,6 +27,37 @@ end
 
 return {
 	{
+		name = "garage inspection lights and showroom dressing leave the floor and clicks clear",
+		run = function()
+			local counts = { BayNumber = 0, Inspection = 0, Softbox = 0 }
+			for _, folder in
+				{ find("Workspace.Garage.InspectionRigs"), find("Workspace.Showroom.Gallery") }
+			do
+				for _, part in folder:GetChildren() do
+					TestKit.isTrue(
+						part.Anchored
+							and not part.CanCollide
+							and not part.CanQuery
+							and not part.CanTouch,
+						part.Name
+					)
+					if counts[part.Name] then
+						counts[part.Name] += 1
+					end
+					if part.Name == "Inspection" then
+						TestKit.isTrue(
+							not part.SurfaceLight.Shadows and part.SurfaceLight.Brightness > 0,
+							"lit diffuser"
+						)
+					end
+				end
+			end
+			TestKit.equal(counts.BayNumber, 10)
+			TestKit.equal(counts.Inspection, 20)
+			TestKit.equal(counts.Softbox, 2)
+		end,
+	},
+	{
 		name = "scripts map to the correct services and classes",
 		run = function()
 			local expected = {

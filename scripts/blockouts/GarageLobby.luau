@@ -110,6 +110,70 @@ local function marker(className: string, name: string, size: any, frame: any, pa
 	return part
 end
 
+-- Inspection lights share the bay transform so the numbering follows parking order.
+local function inspectionRig(parent: any, base: any, index: number)
+	local steel = { color = "#202735", material = "Metal" }
+	local accent = { color = if index <= 5 then "#29ABDC" else "#9660E2", material = "Neon" }
+	local function beam(
+		name: string,
+		x: number,
+		y: number,
+		z: number,
+		w: number,
+		h: number,
+		d: number,
+		style: Kit.Style
+	)
+		local part = marker("Part", name, Vector3.new(w, h, d), base * CFrame.new(x, y, z), parent)
+		part.Transparency = 0
+		part.Material = Enum.Material[style.material]
+		part.Color = roblox.Color3.fromHex(style.color)
+		return part
+	end
+	local sign = beam("BayNumber", 0, 10.6, -8.6, 10.8, 2.2, 0.44, steel)
+	local gui = Instance.new("SurfaceGui")
+	gui.CanvasSize = roblox.Vector2.new(540, 110)
+	gui.LightInfluence = 0
+	gui.Parent = sign
+	local title = Instance.new("TextLabel")
+	title.Size = roblox.UDim2.fromScale(1, 1)
+	title.BackgroundTransparency = 1
+	title.FontFace = roblox.Font.fromEnum(Enum.Font.GothamBold)
+	title.TextScaled = true
+	title.TextWrapped = true
+	title.TextColor3 = roblox.Color3.fromHex("#D9F4FF")
+	title.Text = string.format(" BAY   /   %02d ", index)
+	title.Parent = gui
+	for _, side in { -1, 1 } do
+		local x = side * 5.25
+		beam("EndCap", x, 10.6, -8.86, 0.23, 2.2, 0.1, accent)
+		beam("Channel", x, 10, 0, 0.64, 0.6, 17.4, steel)
+		local lens = beam(
+			"Inspection",
+			x,
+			9.65,
+			0,
+			0.48,
+			0.12,
+			16.7,
+			{ color = "#AFBECB", material = "Neon" }
+		)
+		local lamp = Instance.new("SurfaceLight")
+		lamp.Face = Enum.NormalId.Bottom
+		lamp.Color = roblox.Color3.fromHex("#EFF4FF")
+		lamp.Range = 16
+		lamp.Angle = 115
+		lamp.Brightness = 0.54
+		lamp.Shadows = false
+		lamp.Parent = lens
+		beam("Edge", x - side * 0.33, 10, 0, 0.06, 0.12, 17, accent)
+		for _, z in { -7, 7 } do
+			beam("Cable", x, 16, z, 0.09, 12, 0.09, steel)
+			beam("Guide", x, 0.07, z, 0.12, 0.06, 3.6, accent)
+		end
+	end
+end
+
 -- Places where VehicleService stands cars. The top of each is the surface the wheels rest on.
 local function addBays(garage: any, layout: any, site: any)
 	local origin = garage:GetPivot()
@@ -119,7 +183,9 @@ local function addBays(garage: any, layout: any, site: any)
 	local function add(name: string, frame: any)
 		marker("Part", name, size, origin * frame * CFrame.new(0, -PAD_HEIGHT / 2, 0), bays)
 	end
-	for _, pad in layout.carSpawns do
+	local rigs = Kit.folder("InspectionRigs", garage)
+	for index, pad in layout.carSpawns do
+		inspectionRig(rigs, origin * facing(pad.position, pad.forward), index)
 		add(pad.name, facing(pad.position, pad.forward))
 	end
 	for index, at in OVERFLOW_PADS do

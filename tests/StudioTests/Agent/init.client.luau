@@ -59,7 +59,14 @@ local actions: { [string]: (...any) -> any } = {
 		for _, name in names do
 			if name == "Entry" then
 				local view = gui.Showdown:FindFirstChild("Entry", true)
-				if not view or not view:FindFirstChildOfClass("Model") then
+				local entry = workspace:FindFirstChild("ShowdownEntry")
+				if
+					not view
+					or not entry
+					or not entry:IsA("Model")
+					or workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable
+					or workspace.Showroom.Display:FindFirstChild("FeaturedCar")
+				then
 					return "No showcase model"
 				end
 			else

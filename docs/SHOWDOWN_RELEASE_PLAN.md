@@ -54,6 +54,18 @@ Each row is a milestone. Finish the completion test before expanding its scope. 
 
 ## The map and graphics
 
+### Phase 3 first pass
+
+The menu now looks across a metal turntable toward a glazed skyline at dusk. Cyan and violet strips mark the edges of the room. The orange Hoshi RS is a display copy. Player builds keep their own paint. The ten indoor bays have numbered signs and paired inspection lights.
+
+The reveal, ballot and results use the same persistent showroom. Each client temporarily replaces the display copy with the server's locked entry. The camera reserves space for the ballot and scales with the car. Reduced motion holds a three-quarter view. During these shots, the client hides avatars and restores them on exit.
+
+To revise the set, edit `scripts/blockouts/Showroom.luau` or `scripts/blockouts/GarageLobby.luau`, run `lune run scripts/build-blockouts`, then `lune run scripts/build-place`. Tune the shared showroom preset in `roblox/src/shared/GarageLighting.luau`. Compare the same car in the editor, reveal and vote before changing exposure. Check both low and high graphics quality.
+
+Remaining visual checks include the phone and six-player performance pass below. The walking lobby, personalized bay signage, department interactions and themed backdrops remain future work.
+
+### Original reference and target
+
 The existing [phone menu](https://github.com/jmendez0812/roblox-game-file/blob/3e7a3e7/docs/previews/lobby/09-phone-main-menu.jpg) predates the latest lighting change. I also reviewed the local graphics-pass captures `after-showroom-menu-view.jpg` and `after-garage.jpg`. The newer showroom is brighter. The white hood loses detail, the cyan ring dominates, and the arena door sits directly behind a small car. In the garage, nearby floor stripes, overhead signs and track exits compete for attention. Recheck these observations in a live build before making a full art pass.
 
 **Proposed look** — A premium motorsport workshop on show night. Keep the existing steel roof structure, skylights and detailed equipment. Use pale concrete, brushed metal, charcoal and warm-white work lights. Reserve blue for interactions and one small color per department for orientation.

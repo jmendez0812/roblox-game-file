@@ -60,7 +60,9 @@ local function placeFeaturedCar(showroom: Instance)
 	local model = base:Clone()
 	model.Name = FEATURED_CAR_NAME
 	model:SetAttribute("DisplayVehicleId", definition.id)
-	VehicleAppearance.apply(model, BuildRules.default(definition))
+	local preview = BuildRules.default(definition)
+	preview.paint = { colorHex = "#E45B22", finish = "Metallic" }
+	VehicleAppearance.apply(model, preview)
 	for _, item in model:GetDescendants() do
 		if item:IsA("Seat") or item:IsA("VehicleSeat") or item:IsA("ProximityPrompt") then
 			item:Destroy()

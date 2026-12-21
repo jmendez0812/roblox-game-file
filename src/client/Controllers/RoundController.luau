@@ -8,6 +8,7 @@ local Themes = require(RS.Shared.Config.ThemeConfig)
 local Style = require("../UI/Lobby/Style")
 local Remote = require("../Network/RemoteClient")
 local Editor = require("./CustomizationController")
+local Stage = require("./ShowroomStage")
 local RoundController = {}
 local blue = Color3.fromRGB(83, 210, 255)
 local mint = Color3.fromRGB(88, 241, 179)
@@ -54,42 +55,98 @@ local function button(
 	}, fn)
 end
 
+local function panel(parent: Frame, x: number, y: number, w: number, h: number)
+	local back = Instance.new("Frame")
+	back.Position = UDim2.fromOffset(x, y)
+	back.Size = UDim2.fromOffset(w, h)
+	back.BackgroundColor3 = dark
+	back.BackgroundTransparency = 0.12
+	back.Parent = parent
+	Style.corner(14).Parent = back
+end
+
+-- Use the persistent showroom's real lights. Only this viewer sees the anonymous entry.
+local stopDisplay: (() -> ())? = nil
 local function display(parent: Frame, id: string, slot: number, small: boolean, reduced: boolean)
-	local viewport = Instance.new("ViewportFrame")
-	viewport.Name = "Entry"
-	viewport.BackgroundColor3 = Color3.fromRGB(26, 38, 54)
-	viewport.Position = UDim2.fromOffset(26, 106)
-	viewport.Size = UDim2.fromOffset(if small then 440 else 848, 340)
-	viewport.Ambient = Color3.fromRGB(184, 193, 214)
-	viewport.LightColor = Color3.fromRGB(255, 247, 230)
-	viewport.LightDirection = Vector3.new(-1, -1, 0.4)
-	viewport.Parent = parent
-	Style.corner(18).Parent = viewport
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 32
-	camera.Parent = viewport
-	viewport.CurrentCamera = camera
+	if small then
+		panel(parent, 470, 102, 420, 348)
+	end
+	local rect = Instance.new("Frame")
+	rect.Name = "Entry"
+	rect.BackgroundTransparency = 1
+	rect.Position = UDim2.fromOffset(26, 106)
+	rect.Size = UDim2.fromOffset(if small then 440 else 848, 340)
+	rect.Parent = parent
 	task.spawn(function()
 		local folder = RS:WaitForChild(id, 8)
 		local source = folder and folder:WaitForChild(tostring(slot), 6)
-		if not source or not source:IsA("Model") or not viewport.Parent then
+		local camera = workspace.CurrentCamera
+		if not source or not source:IsA("Model") or not rect.Parent or not camera then
 			return
 		end
+		local stage = workspace.Showroom.Display
+		local mount = stage.CarMount
+		local axis = mount.CFrame * CFrame.new(0, mount.Size.Y / 2, 0)
+		local featured = stage:FindFirstChild("FeaturedCar")
+		if featured then
+			featured.Parent = nil
+		end
 		local model = source:Clone()
-		model.Parent = viewport
-		local bounds, size = model:GetBoundingBox()
-		local center = bounds.Position
-		local radius = size.Magnitude * (if small then 0.8 else 0.64)
-		local angle = -0.75
-		while viewport.Parent do
-			camera.CFrame = CFrame.lookAt(
-				center + Vector3.new(math.sin(angle), 0.31, -math.cos(angle)) * radius,
-				center
-			)
-			local dt = Run.RenderStepped:Wait()
-			if not reduced then
-				angle += dt * 0.46
+		model.Name = "ShowdownEntry"
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
 			end
+		end
+		local _, size = model:GetBoundingBox()
+		Stage.ground(model)
+		local restore = Stage.clearSightline()
+		local angle = -0.65
+		model:PivotTo(axis * CFrame.Angles(0, angle, 0))
+		model.Parent = workspace
+		local oldType, oldFrame, oldFocus, oldFov =
+			camera.CameraType, camera.CFrame, camera.Focus, camera.FieldOfView
+		camera.CameraType = Enum.CameraType.Scriptable
+		local focus = axis * CFrame.new(0, size.Y * 0.5, 0)
+		local eye = focus.Position + Vector3.new(0, 5, -27)
+		local base = CFrame.lookAt(eye, focus.Position)
+		camera.Focus = focus
+		local function update(dt: number)
+			if not reduced then
+				angle -= dt * 0.35
+				model:PivotTo(axis * CFrame.Angles(0, angle, 0))
+			end
+			-- Fit the entire rotation inside the available voting area, including UI scaling.
+			local view = camera.ViewportSize
+			local area = rect.AbsoluteSize
+			if math.min(area.X, area.Y, view.Y) <= 0 then
+				return
+			end
+			local offset = rect.AbsolutePosition + (area - view) / 2
+			local units = math.max(size.Magnitude * 1.24 / area.X, (size.Y + 5) / area.Y)
+			camera.FieldOfView = math.clamp(
+				math.deg(2 * math.atan(units * view.Y / (2 * (eye - focus.Position).Magnitude))),
+				15,
+				110
+			)
+			camera.CFrame = base * CFrame.new(-offset.X * units, offset.Y * units, 0)
+		end
+		update(0)
+		local connection = Run.RenderStepped:Connect(update)
+		stopDisplay = function()
+			restore()
+			connection:Disconnect()
+			model:Destroy()
+			if featured then
+				featured.Parent = stage
+			end
+			camera.CFrame = oldFrame
+			camera.Focus = oldFocus
+			camera.FieldOfView = oldFov
+			camera.CameraType = oldType
 		end
 	end)
 end
@@ -120,6 +177,10 @@ function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), s
 		local previous = current
 		current = if raw then Http:JSONDecode(raw) else nil
 		local state = current
+		if stopDisplay then
+			stopDisplay()
+			stopDisplay = nil
+		end
 		screen:ClearAllChildren()
 		clock = nil
 		card = nil
@@ -135,12 +196,13 @@ function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), s
 		end
 		local phase = state.phase
 		local building = phase == "Build"
+		local presenting = phase == "Showcase" or phase == "Vote" or phase == "Results"
 		Editor.setBlocked(not building or state.ready == true, "Round")
 		local theme = Themes[state.theme]
 		local background = Instance.new("Frame")
 		background.Size = UDim2.fromScale(1, 1)
 		background.BackgroundColor3 = dark
-		background.BackgroundTransparency = if building then 1 else 0.04
+		background.BackgroundTransparency = if building or presenting then 1 else 0.04
 		background.BorderSizePixel = 0
 		background.Active = not building
 		background.Parent = screen
@@ -152,7 +214,15 @@ function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), s
 		root.Position = if building then UDim2.fromOffset(6, 6) else UDim2.fromScale(0.5, 0.5)
 		root.Parent = background
 		Style.corner(16).Parent = root
-		Style.stroke(Color3.fromRGB(40, 95, 135), 1).Parent = root
+		if presenting then
+			root.BackgroundTransparency = 1
+			panel(root, 10, 2, 880, 96)
+			if phase ~= "Vote" or state.slot == state.show or state.voted then
+				panel(root, 90, 452, 720, 58)
+			end
+		else
+			Style.stroke(Color3.fromRGB(40, 95, 135), 1).Parent = root
+		end
 		Instance.new("UIScale").Parent = root
 		card = root
 		fit()
