@@ -100,22 +100,6 @@ function MatchmakingService.join(player: Player, source: unknown): Types.RemoteR
 	return { ok = true, value = true }
 end
 
-function MatchmakingService.leave(player: Player): Types.RemoteResult<boolean>
-	if not QueueRules.leave(queue, player.UserId) then
-		return { ok = false, error = "NotQueued" }
-	end
-	setStatus(player, nil, nil)
-	-- Stops a countdown at once if this left too few, rather than on the next update.
-	QueueRules.update(queue, settings, now())
-	publish()
-	return { ok = true, value = true }
-end
-
--- Whether the player is in the queue, for other services.
-function MatchmakingService.isQueued(player: Player): boolean
-	return QueueRules.contains(queue, player.UserId)
-end
-
 local function startMatch(roster: { QueueRules.Entry })
 	local players: { Player } = {}
 	for _, entry in roster do
@@ -139,6 +123,21 @@ local function update()
 		startMatch(roster)
 	end
 	publish()
+end
+
+function MatchmakingService.leave(player: Player): Types.RemoteResult<boolean>
+	if not QueueRules.leave(queue, player.UserId) then
+		return { ok = false, error = "NotQueued" }
+	end
+	setStatus(player, nil, nil)
+	-- Stops a countdown at once if this left too few, rather than on the next update.
+	update()
+	return { ok = true, value = true }
+end
+
+-- Whether the player is in the queue, for other services.
+function MatchmakingService.isQueued(player: Player): boolean
+	return QueueRules.contains(queue, player.UserId)
 end
 
 -- The queue's minimum on this server, and the one GameConfig ships with.
@@ -177,8 +176,7 @@ function MatchmakingService.start()
 
 	Players.PlayerRemoving:Connect(function(player)
 		if QueueRules.leave(queue, player.UserId) then
-			QueueRules.update(queue, settings, now())
-			publish()
+			update()
 		end
 	end)
 

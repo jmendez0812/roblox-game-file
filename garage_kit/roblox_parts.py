@@ -25,7 +25,7 @@ def _orient(axes, sizes):
     """Pick the signed box axes closest to world X / Y (Roblox space) so
     axis-aligned boxes come out with an identity rotation."""
     axes, sizes = list(axes), list(sizes)
-    pairs = sorted(((abs(dot(a, w)), i, j) for i, a in enumerate(axes) for j, w in enumerate(_WORLD)), reverse=True)
+    pairs = sorted(((round(abs(dot(a, w)), 10), i, j) for i, a in enumerate(axes) for j, w in enumerate(_WORLD)), reverse=True)
     pick: dict[int, int] = {}
     used = set()
     for _, i, j in pairs:
@@ -108,7 +108,9 @@ def prism_parts(p: Prism) -> list[dict]:
     tr, det = cxx + cyy, cxx * cyy - cxy * cxy
     disc = math.sqrt(max(tr * tr / 4 - det, 0.0))
     l1, l2 = tr / 2 + disc, max(tr / 2 - disc, 1e-12)
-    ang = 0.5 * math.atan2(2 * cxy, cxx - cyy)
+    # An isotropic profile has no preferred axis. Avoid amplifying rounding
+    # noise into different rotations on Windows and Linux.
+    ang = 0.0 if math.hypot(2 * cxy, cxx - cyy) < tr * 1e-8 else 0.5 * math.atan2(2 * cxy, cxx - cyy)
     a1 = unit(add(mul(e1, math.cos(ang)), mul(e2, math.sin(ang))))
     a2 = cross(axis, a1)
     center = add(add(prof[0], mul(e1, cx)), mul(e2, cy))

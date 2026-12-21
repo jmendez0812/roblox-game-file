@@ -3,8 +3,8 @@
 A multiplayer Roblox game: *Dress to Impress, but with cars.* Players get a theme, build a
 car against the clock and a budget, show it off, and vote on each other's builds.
 
-**Status:** You can join the garage lobby, bring out one of three cars, customize it, and drive it out
-to the test track. There are no matches yet. See the [project status](docs/PROJECT_STATUS.md), and the
+**Status** — Walk the showroom, queue and customize five parked cars. Match Found still returns
+players to the lobby. See the [release plan](docs/SHOWDOWN_RELEASE_PLAN.md) and the
 [playtest guide](docs/PLAYTEST_GUIDE.md) to test with friends.
 
 ## Set up
@@ -39,7 +39,20 @@ Restart Studio after installing the plugin.
    appear in Studio as you save.
 4. Choose **Test** in the menu at the top left and press the blue play button. For several
    players, choose **Server & Clients** and set the player count above 0.
-5. Choose a car, press **Bring out**, then **Customize**, or walk to the car and drive it.
+5. Open **My Garage**, choose a car, press **Bring out**, then **Customize**.
+
+### Driving and testing
+
+Driving is off by default. The track stays in ServerStorage and cars stay in their bays.
+To restore driving, change `enabled` in `src/shared/Config/DrivingConfig.luau` to true, rebuild
+and restart the play session. The server moves the stored track into Workspace at startup.
+Keep the flag false for the customization release.
+
+Run `lune run scripts/studio-test parked` for the stationary workshop and
+`lune run scripts/studio-test lobby` for the menu and queue. The default smoke test is parked.
+The legacy garage, track and vehicle tests enable driving in their own test place.
+For a quick driving check run `lune run scripts/studio-test car.tuner_coupe_01.ownership`.
+These tests require signed-in Roblox Studio on Windows.
 
 ## Check your changes
 

@@ -1,8 +1,18 @@
 # Project status
 
+## Stationary workshop
+
+- The showroom, garage, 12 bays and five customizable cars are available. All cars are unlocked for testing.
+- Driving is disabled by default. See [the switch and Studio tests](../README.md#driving-and-testing).
+- The queue handles cancel and disconnect at the deadline through the same handoff as a normal tick.
+- The next milestone is a complete playable round. Match Found still ends after six seconds.
+- [Release plan](SHOWDOWN_RELEASE_PLAN.md) and [playtest guide](PLAYTEST_GUIDE.md).
+
+## Historical notes before the stationary workshop
+
 Updated 2026-12-18. Version 0.7.0.
 
-## Now
+### Previous status
 
 - **Done:** foundation, three customizable cars, parts, body kits, stance, asset pipeline, and one place
   with the garage lobby, the test track and driving.

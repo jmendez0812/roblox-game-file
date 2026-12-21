@@ -21,9 +21,9 @@ local REQUIRED = {
 	"Workspace.Showroom.Bounds",
 	"Workspace.Showroom.MenuCamera",
 	"Workspace.Showroom.Display.CarMount",
-	"Workspace.TestTrack.GarageLink",
-	"Workspace.TestTrack.ResetPoints",
-	"Workspace.TestTrack.Locations",
+	"ServerStorage.TestTrack.GarageLink",
+	"ServerStorage.TestTrack.ResetPoints",
+	"ServerStorage.TestTrack.Locations",
 	"Workspace.Vehicles",
 	"ServerScriptService.Server.ServerBootstrap",
 	"ServerScriptService.Server.DevTools.DevToolkit",
@@ -290,7 +290,7 @@ function PlaceCheck.check(game: any): { string }
 	end
 
 	local garage = workspace.Garage
-	local link = workspace.TestTrack.GarageLink
+	local link = game.ServerStorage.TestTrack.GarageLink
 	if garage.WorldPivotData then
 		-- The gate is 144 studs in front of the lobby's origin: ANC_TrackLink.
 		local gate = garage.WorldPivotData * CFrame.new(0, 0, -144)
@@ -307,7 +307,7 @@ function PlaceCheck.check(game: any): { string }
 
 	-- Meshes are not boxes, so only Studio can check those.
 	if garage:GetAttribute("GarageSource") ~= "Mesh" then
-		checkBays(garage, workspace.TestTrack, report)
+		checkBays(garage, game.ServerStorage.TestTrack, report)
 	end
 	return problems
 end

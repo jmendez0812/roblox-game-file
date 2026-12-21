@@ -19,6 +19,7 @@ local Types = require(Shared.Types)
 local VehicleAccess = require(Shared.Vehicles.VehicleAccess)
 local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
+local DrivingConfig = require(Shared.Config.DrivingConfig)
 local DrivingService = require("./DrivingService")
 local RemoteRegistry = require("../Network/RemoteRegistry")
 
@@ -110,7 +111,9 @@ function VehicleService.despawn(player: Player)
 	local vehicle = active[player]
 	if vehicle then
 		active[player] = nil
-		DrivingService.unregister(player)
+		if DrivingConfig.enabled then
+			DrivingService.unregister(player)
+		end
 		vehicle.model:Destroy()
 	end
 end
@@ -134,12 +137,16 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 		return { ok = false, error = "PlayerLeft" }
 	end
 
-	if DrivingService.isDriven(player) then
+	if DrivingConfig.enabled and DrivingService.isDriven(player) then
 		return { ok = false, error = "VehicleInUse" }
 	end
 	local current = active[player]
 	if current and current.definition == definition then
-		DrivingService.park(player, bayPivot(current.bay))
+		if DrivingConfig.enabled then
+			DrivingService.park(player, bayPivot(current.bay))
+		else
+			current.model:PivotTo(bayPivot(current.bay))
+		end
 		current.model:SetAttribute(Constants.IN_BAY_ATTRIBUTE, true)
 		return { ok = true, value = true }
 	end
@@ -157,7 +164,11 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 	model:SetAttribute(Constants.IN_BAY_ATTRIBUTE, true)
 	model:PivotTo(bayPivot(bay))
 	VehicleAppearance.apply(model, BuildRules.default(definition))
-	DrivingService.register(player, model, definition)
+	if DrivingConfig.enabled then
+		DrivingService.register(player, model, definition)
+	else
+		(model.PrimaryPart :: BasePart).Anchored = true
+	end
 
 	-- The owner always has their whole car loaded; for others it streams as one unit.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
@@ -190,7 +201,7 @@ function VehicleService.setBuild(
 	if not vehicle then
 		return { ok = false, error = "NoVehicle" }
 	end
-	if DrivingService.isDriven(player) then
+	if DrivingConfig.enabled and DrivingService.isDriven(player) then
 		return { ok = false, error = "VehicleInUse" }
 	end
 

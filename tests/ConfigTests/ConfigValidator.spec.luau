@@ -32,6 +32,7 @@ local function problemsAfter(mutate: Mutate): { string }
 	local suspensions = TestKit.deepCopy(SuspensionConfig)
 	local handlings = TestKit.deepCopy(HandlingConfig)
 	local driving = TestKit.deepCopy(DrivingConfig)
+	driving.enabled = true
 	local playtest = TestKit.deepCopy(PlaytestConfig)
 	mutate(game, vehicles, themes, parts, slots, suspensions, handlings, driving, playtest)
 	return ConfigValidator.validate(
@@ -264,6 +265,16 @@ return {
 			expect("needs an entry in HandlingConfig", function(_, handlings)
 				handlings.tuner_coupe_01 = nil
 			end)
+		end,
+	},
+	{
+		name = "stationary cars do not require handling",
+		run = function()
+			local errors = problemsAfter(function(_, _, _, _, _, _, handlings, driving)
+				driving.enabled = false
+				handlings.tuner_coupe_01 = nil
+			end)
+			TestKit.equal(#errors, 0)
 		end,
 	},
 	{

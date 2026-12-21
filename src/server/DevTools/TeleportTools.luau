@@ -67,7 +67,7 @@ local function addGarage()
 			id = `garage.{id}`,
 			label = label,
 			group = "Garage",
-			allowsCar = allowsCar,
+			allowsCar = DrivingConfig.enabled and allowsCar,
 			frame = origin * CFrame.lookAlong(at, facing),
 		})
 	end
@@ -118,6 +118,9 @@ local function addGarage()
 		end
 	end
 
+	if not DrivingConfig.enabled then
+		return
+	end
 	local gate = layout.anchors.TrackLink
 	local out = toVector(gate.forward)
 	add("gate", "Track Gate", toVector(gate.position) - out * GATE_INSET, out, true)
@@ -177,7 +180,9 @@ end
 local function findStanding(character: Model, target: CFrame): CFrame?
 	local ground = RaycastParams.new()
 	ground.FilterType = Enum.RaycastFilterType.Include
-	ground.FilterDescendantsInstances = { Workspace.Garage, Workspace.TestTrack }
+	ground.FilterDescendantsInstances = if DrivingConfig.enabled
+		then { Workspace.Garage, Workspace.TestTrack }
+		else { Workspace.Garage }
 	ground.RespectCanCollide = true
 	local solids = OverlapParams.new()
 	solids.FilterDescendantsInstances = { character }
@@ -240,6 +245,9 @@ function TeleportTools.moveCar(
 	target: CFrame,
 	keepsSpeed: boolean
 ): Types.RemoteResult<boolean>
+	if not DrivingConfig.enabled then
+		return { ok = false, error = "Disabled" }
+	end
 	local vehicle = VehicleService.get(player)
 	if not vehicle then
 		return { ok = false, error = "NoVehicle" }
@@ -259,7 +267,9 @@ end
 
 function TeleportTools.start()
 	addGarage()
-	addTrack()
+	if DrivingConfig.enabled then
+		addTrack()
+	end
 end
 
 return TeleportTools

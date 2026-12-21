@@ -26,6 +26,55 @@ local function modelOf(player: Player): Model
 end
 
 return function()
+	if not require(ReplicatedStorage.Shared.Config.DrivingConfig).enabled then
+		Harness.add(
+			"Garage",
+			"parked.workshop",
+			"stationary cars can be customized and returned",
+			function(player, test)
+				test.check(workspace:FindFirstChild("TestTrack") == nil, "track is offline")
+				for _, remote in { "LeaveVehicle", "ResetVehicle" } do
+					local result = Harness.call(player, 10, "invoke", remote)
+					test.check(
+						not result.ok and result.error == "Disabled",
+						remote .. " is disabled"
+					)
+				end
+				for _, door in require(ReplicatedStorage.Garage.GarageLayout).doors do
+					if
+						string.find(door.name, "_TrackExit_") or string.find(door.name, "_Outer_")
+					then
+						local curtain = workspace.Garage:FindFirstChild(door.name, true)
+						test.check(
+							curtain and curtain:GetAttribute("DoorBottom") == 0,
+							door.name .. " is closed"
+						)
+					end
+				end
+				for _, id in Harness.vehicles() do
+					Harness.bringOut(player, test, id, false)
+					local model = modelOf(player)
+					test.check(
+						model.PrimaryPart.Anchored
+							and not model:FindFirstChildWhichIsA("Seat", true)
+							and not model:FindFirstChildWhichIsA("VehicleSeat", true)
+							and not model:FindFirstChild("DrivePrompt", true),
+						id .. " parked without controls"
+					)
+					local build = BuildRules.default(VehicleConfig[id])
+					build.paint.colorHex = COLOR
+					test.check(VehicleService.setBuild(player, build).ok, id .. " edits")
+					test.check(
+						VehicleService.bringOut(player, id).ok
+							and VehicleAppearance.read(modelOf(player)).paint.colorHex == COLOR,
+						id .. " retains paint"
+					)
+					VehicleService.despawn(player)
+					test.check(model.Parent == nil, id .. " despawns")
+				end
+			end
+		)
+	end
 	for _, id in Harness.vehicles() do
 		local definition = VehicleConfig[id]
 		local options = { vehicle = id }

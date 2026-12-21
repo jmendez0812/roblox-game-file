@@ -55,8 +55,14 @@ RemoteRegistry.bind("GetSessionInfo", function(): Types.RemoteResult<Types.Sessi
 	}
 end)
 
-TestTrackService.start()
-DrivingService.start()
+if DrivingConfig.enabled then
+	game:GetService("ServerStorage"):WaitForChild("TestTrack").Parent = workspace
+	TestTrackService.start()
+	DrivingService.start()
+else
+	RemoteRegistry.refuseUnbound({ "LeaveVehicle", "ResetVehicle" })
+	require("./Services/StationaryGarage").start()
+end
 VehicleService.start()
 ProfileService.start()
 MatchmakingService.start()

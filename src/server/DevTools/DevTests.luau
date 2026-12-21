@@ -153,27 +153,28 @@ add("Project", "project.remotes", "Every remote exists, and no others", function
 	end
 end)
 
-add("Garage", "garage.drive_surfaces", "Car bodies pass through ramps", function(_, test)
-	test.check(
-		not PhysicsService:CollisionGroupsAreCollidable("DriveSurface", "VehicleBody"),
-		"the two collision groups ignore each other"
-	)
-	local found: { [string]: number } = {}
-	for _, model in Workspace.Garage:GetDescendants() do
-		local prop = model:GetAttribute("Prop")
-		if model:IsA("Model") and table.find(DrivingConfig.driveOnProps, prop) then
-			for _, part in model:GetDescendants() do
-				if part:IsA("BasePart") and part.CollisionGroup == "DriveSurface" then
-					found[prop] = (found[prop] or 0) + 1
+if DrivingConfig.enabled then
+	add("Garage", "garage.drive_surfaces", "Car bodies pass through ramps", function(_, test)
+		test.check(
+			not PhysicsService:CollisionGroupsAreCollidable("DriveSurface", "VehicleBody"),
+			"the two collision groups ignore each other"
+		)
+		local found: { [string]: number } = {}
+		for _, model in Workspace.Garage:GetDescendants() do
+			local prop = model:GetAttribute("Prop")
+			if model:IsA("Model") and table.find(DrivingConfig.driveOnProps, prop) then
+				for _, part in model:GetDescendants() do
+					if part:IsA("BasePart") and part.CollisionGroup == "DriveSurface" then
+						found[prop] = (found[prop] or 0) + 1
+					end
 				end
 			end
 		end
-	end
-	for _, prop in DrivingConfig.driveOnProps do
-		test.check((found[prop] or 0) > 0, `{prop} has ramps marked`)
-	end
-end)
-
+		for _, prop in DrivingConfig.driveOnProps do
+			test.check((found[prop] or 0) > 0, `{prop} has ramps marked`)
+		end
+	end)
+end
 add("Garage", "garage.doors", "Every door opens, closes and comes back", function(_, test)
 	for _, state in { "closed", "open", "rest" } do
 		local moved = EnvironmentTools.setDoor("all", state)
@@ -191,7 +192,9 @@ add("Garage", "garage.doors", "Every door opens, closes and comes back", functio
 			if curtain and curtain:IsA("BasePart") then
 				bottom = curtain.Position.Y - curtain.Size.Y / 2
 			end
-			local wanted = door[state]
+			local wanted = if table.find(EnvironmentTools.listDoors(), door.name)
+				then door[state]
+				else door.closed
 			test.check(
 				math.abs(bottom - wanted) < 0.5,
 				string.format(
@@ -257,10 +260,16 @@ for _, id in vehicleIds do
 		local model = (vehicle :: VehicleService.ActiveVehicle).model
 		local root = model.PrimaryPart :: BasePart
 		for _, part in { "DriverSeat", "Ballast" } do
-			test.check(model:FindFirstChild(part) ~= nil, `it has a {part}`)
+			test.check(
+				(model:FindFirstChild(part) ~= nil) == DrivingConfig.enabled,
+				`{part} matches driving mode`
+			)
 		end
 		local prompt = root:FindFirstChild("DrivePrompt") :: ProximityPrompt?
-		test.check(prompt ~= nil and prompt.Enabled, "it offers to drive")
+		test.check(
+			if DrivingConfig.enabled then prompt ~= nil and prompt.Enabled else prompt == nil,
+			"drive prompt matches mode"
+		)
 		test.check(model:GetAttribute("OwnerUserId") == player.UserId, "it belongs to the player")
 		test.check(root.Anchored, "it stands still in its bay")
 		for _, part in model:GetDescendants() do
@@ -269,6 +278,9 @@ for _, id in vehicleIds do
 			end
 		end
 	end)
+	if not DrivingConfig.enabled then
+		continue
+	end
 	add("Cars", `cars.{id}.places`, `{name} fits at every place`, function(player, test)
 		local spawned = VehicleTools.spawn(player, id)
 		test.need(spawned.ok, "it spawns")
@@ -284,25 +296,32 @@ for _, id in vehicleIds do
 	end)
 end
 
-add("Cars", "cars.tuning", "Tuning changes one car and resets", function(player, test)
-	local id = vehicleIds[1]
-	test.need(VehicleTools.spawn(player, id).ok, "a car spawns")
-	local normal = HandlingConfig[id].engine.maxSpeed
-	local gravity = Workspace.Gravity
-	local tuned = VehicleTools.tune(player, "topSpeed", 99)
-	test.check(
-		tuned.ok and tuned.value == (TuningRules.find("topSpeed") :: any).max,
-		"a value past the limit is moved to the limit"
-	)
-	test.check(not VehicleTools.tune(player, "topSpeed", 0 / 0).ok, "a broken number is refused")
-	test.check(not VehicleTools.tune(player, "walkspeed", 1).ok, "an unknown setting is refused")
-	test.check(HandlingConfig[id].engine.maxSpeed == normal, "HandlingConfig did not change")
-	VehicleTools.tune(player, "gravity", 0.5)
-	test.check(math.abs(Workspace.Gravity - gravity / 2) < 0.5, "gravity halves")
-	VehicleTools.resetTuning(player)
-	for key, value in VehicleTools.readTuning(player) do
-		test.check(value == 1, `{key} is back to normal`)
-	end
-end)
-
+if DrivingConfig.enabled then
+	add("Cars", "cars.tuning", "Tuning changes one car and resets", function(player, test)
+		local id = vehicleIds[1]
+		test.need(VehicleTools.spawn(player, id).ok, "a car spawns")
+		local normal = HandlingConfig[id].engine.maxSpeed
+		local gravity = Workspace.Gravity
+		local tuned = VehicleTools.tune(player, "topSpeed", 99)
+		test.check(
+			tuned.ok and tuned.value == (TuningRules.find("topSpeed") :: any).max,
+			"a value past the limit is moved to the limit"
+		)
+		test.check(
+			not VehicleTools.tune(player, "topSpeed", 0 / 0).ok,
+			"a broken number is refused"
+		)
+		test.check(
+			not VehicleTools.tune(player, "walkspeed", 1).ok,
+			"an unknown setting is refused"
+		)
+		test.check(HandlingConfig[id].engine.maxSpeed == normal, "HandlingConfig did not change")
+		VehicleTools.tune(player, "gravity", 0.5)
+		test.check(math.abs(Workspace.Gravity - gravity / 2) < 0.5, "gravity halves")
+		VehicleTools.resetTuning(player)
+		for key, value in VehicleTools.readTuning(player) do
+			test.check(value == 1, `{key} is back to normal`)
+		end
+	end)
+end
 return DevTests

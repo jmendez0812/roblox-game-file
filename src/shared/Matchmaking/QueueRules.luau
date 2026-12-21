@@ -146,6 +146,7 @@ function QueueRules.update(queue: Queue, settings: Settings, now: number): { Ent
 
 	local roster = QueueRules.pickRoster(queue.entries, settings.maxPlayers)
 	if #roster < settings.minPlayers then
+		queue.startsAt = nil
 		-- Parties that do not fit together left too few. Keep waiting for more players.
 		return nil
 	end

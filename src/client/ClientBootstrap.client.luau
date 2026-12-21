@@ -11,7 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local CustomizationController = require("./Controllers/CustomizationController")
-local DrivingController = require("./Controllers/DrivingController")
+local DrivingConfig = require(ReplicatedStorage.Shared.Config.DrivingConfig)
 local LobbyController = require("./Controllers/LobbyController")
 local RemoteClient = require("./Network/RemoteClient")
 local VehicleController = require("./Controllers/VehicleController")
@@ -29,7 +29,9 @@ end
 
 VehicleController.start()
 CustomizationController.start()
-DrivingController.start()
+if DrivingConfig.enabled then
+	require("./Controllers/DrivingController").start()
+end
 -- Waits for the showroom to stream in, so it runs on its own thread.
 task.spawn(LobbyController.start)
 

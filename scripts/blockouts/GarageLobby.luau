@@ -15,7 +15,6 @@ local roblox = require("@lune/roblox")
 
 local GarageSkins = require("./GarageSkins")
 local Kit = require("./ModelKit")
-local buildTestTrack = require("./TestTrack")
 
 local CFrame, Enum, Instance, Vector3 = roblox.CFrame, roblox.Enum, roblox.Instance, roblox.Vector3
 
@@ -207,7 +206,7 @@ local function build(options: Options?): any
 		addSkins(garage)
 	end
 
-	local link = buildTestTrack():FindFirstChild("GarageLink")
+	local link = CFrame.new(64, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
 	load("GarageAlign").alignToTrack(garage, link)
 
 	addBays(garage, layout, addSite(garage, layout))

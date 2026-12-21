@@ -22,6 +22,9 @@
       }
     },
     "ServerStorage": {
+      "TestTrack": {
+        "$path": "world/TestTrack.rbxm"
+      },
       "Assets": {
         "$className": "Folder",
         "Vehicles": {
@@ -43,9 +46,6 @@
       },
       "Garage": {
         "$path": "world/GarageLobby.rbxm"
-      },
-      "TestTrack": {
-        "$path": "world/TestTrack.rbxm"
       },
       "Showroom": {
         "$path": "world/Showroom.rbxm"

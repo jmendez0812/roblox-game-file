@@ -92,7 +92,7 @@ return {
 		name = "the track's street lamps only glow faintly by day",
 		run = function()
 			local lamps = 0
-			for _, light in find("Workspace.TestTrack"):GetDescendants() do
+			for _, light in find("ServerStorage.TestTrack"):GetDescendants() do
 				if light:IsA("SpotLight") then
 					lamps += 1
 					TestKit.isTrue(light.Brightness <= 1, "a lamp is dim by day")
@@ -159,7 +159,7 @@ return {
 				not inside(find("Workspace.Garage.Spawn").CFrame.Position),
 				"garage spawn is outside"
 			)
-			for _, part in find("Workspace.TestTrack"):GetDescendants() do
+			for _, part in find("ServerStorage.TestTrack"):GetDescendants() do
 				if part:IsA("BasePart") then
 					TestKit.isTrue(
 						not inside(part.CFrame.Position),
@@ -187,7 +187,7 @@ return {
 	{
 		name = "the test track has ground at the garage's level and a place to reset cars to",
 		run = function()
-			local track = find("Workspace.TestTrack")
+			local track = find("ServerStorage.TestTrack")
 			local ground = track.Ground:FindFirstChild("Ground")
 			local garageFloor = find("Workspace.Garage.S1_Floors.FLR_Lobby")
 			local function top(part: any): number

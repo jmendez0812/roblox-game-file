@@ -6,6 +6,8 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local DrivingConfig = require(ReplicatedStorage.Shared.Config.DrivingConfig)
+local StationaryGarage = require("../Services/StationaryGarage")
 local Types = require(ReplicatedStorage.Shared.Types)
 
 type Result = Types.RemoteResult<any>
@@ -30,7 +32,9 @@ local EnvironmentTools = {}
 local function doorNames(): { string }
 	local names: { string } = {}
 	for _, door in garageModule("GarageLayout").doors do
-		table.insert(names, door.name)
+		if DrivingConfig.enabled or not StationaryGarage.isExterior(door.name) then
+			table.insert(names, door.name)
+		end
 	end
 	return names
 end

@@ -95,6 +95,9 @@ def test_a_directx_normal_map_is_reported(tmp_path):
 def test_painter_failing_leaves_no_old_maps(tmp_path, monkeypatch):
     old = tmp_path / "Workshop_ColorMap.png"
     old.write_bytes(b"old")
+    # The stand-in never writes a reply. Do not wait the production four minutes.
+    monkeypatch.setattr(painter, "TIMEOUT", 1)
+    monkeypatch.setattr(painter, "CLOSING_SECONDS", 1)
     monkeypatch.setattr(painter, "find_painter", lambda: pathlib.Path(sys.executable))
     with pytest.raises(painter.PainterError):
         painter.run({"out": str(tmp_path), "layers": []})
