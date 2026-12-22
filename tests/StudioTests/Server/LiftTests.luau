@@ -35,6 +35,19 @@ return function()
 				Harness.bringOut(p, test, id, false)
 				local car = Vehicle.get(p)
 				local rest = car.model:GetPivot()
+				local slab = workspace.Garage.S1_Floors.FLR_Lobby
+				local finish = game.MaterialService:FindFirstChild(slab.MaterialVariant, true)
+				test.check(
+					slab.Material == Enum.Material.Concrete
+						and finish ~= nil
+						and finish:IsA("MaterialVariant")
+						and finish.Name == "GK_AeroFloor",
+					id .. " concrete floor"
+				)
+				test.check(
+					car.bay.ServiceCart.Drawer:FindFirstChild("BrushedFinish") ~= nil,
+					id .. " brushed drawer"
+				)
 				local rig = car.bay.HydraulicLift
 				at(p, rig.Console.CFrame * CFrame.new(0, 0, -3))
 				test.need(Lift.toggle(p, car.bay), id .. " raised")
@@ -42,6 +55,12 @@ return function()
 				test.check(
 					car.bay.ServiceCart.Telemetry.DiagnosticDisplay.Readout.Text == "RAISED",
 					id .. " station follows lift"
+				)
+				local line = rig.Manifold.PressureLine
+				test.check(
+					line.Attachment1.Parent:IsDescendantOf(rig.Carriage)
+						and rig.Carriage.TelescopingSleeve.Position.Y > rest.Y + Plan.fullHeight,
+					id .. " moving hardware"
 				)
 				local chassis = car.model.PrimaryPart
 				local bottom = chassis.Position.Y - chassis.Size.Y / 2

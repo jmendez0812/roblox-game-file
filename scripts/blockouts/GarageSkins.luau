@@ -255,8 +255,13 @@ function GarageSkins.materials(data: Data): any?
 		end
 		local variant: any = Instance.new("MaterialVariant")
 		variant.Name = VARIANT_PREFIX .. tile
-		variant.BaseMaterial = Enum.Material.SmoothPlastic
-		variant.StudsPerTile = if rooms[1] then rooms[1].tile or 16 else 16
+		variant.BaseMaterial = if tile == "AeroFloor"
+			then Enum.Material.Concrete
+			else Enum.Material.SmoothPlastic
+		variant.StudsPerTile = if tile == "AeroFloor"
+			then 12
+			elseif rooms[1] then rooms[1].tile or 16
+			else 16
 		for _, map in MAPS do
 			local id = data.textureIds[`{tile}_{map}`]
 			if id and id ~= "" then
@@ -280,7 +285,9 @@ end
 
 -- Gives a part a tiling material. The attribute tells GarageSetup to keep it at run time.
 local function surface(part: any, tile: string)
-	part.Material = Enum.Material.SmoothPlastic
+	part.Material = if tile == "AeroFloor"
+		then Enum.Material.Concrete
+		else Enum.Material.SmoothPlastic
 	part.MaterialVariant = VARIANT_PREFIX .. tile
 	part.Color = Color3.new(1, 1, 1)
 	part:SetAttribute("SkinVariant", VARIANT_PREFIX .. tile)

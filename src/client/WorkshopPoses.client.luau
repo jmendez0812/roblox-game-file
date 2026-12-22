@@ -1,4 +1,5 @@
 -- Render the replicated work pose on each client so it can follow the local rig.
+local toolReach = require("./ToolReach")
 local Audio = require("./UI/WorkshopAudio")
 local Plan = require(game.ReplicatedStorage.Shared.Config.ServicePlan)
 local Players = game:GetService("Players")
@@ -166,6 +167,10 @@ local function pose(character: Model, hand: BasePart, stamp: number?)
 			joint.Transform = basis:Inverse() * rotation * basis
 		end
 	end
+	local solve = if stamp and typeof(target) == "Vector3"
+		then toolReach(character, joints, kind, target)
+		else nil
+	held:SetAttribute("ArmIK", solve ~= nil)
 	local animator = character:FindFirstChildWhichIsA("Animator", true)
 	local update = Run.PreSimulation:Connect(function()
 		if animator and animator.EvaluationThrottled then
@@ -294,6 +299,9 @@ local function pose(character: Model, hand: BasePart, stamp: number?)
 			"LeftElbow",
 			angle((if overhead then 33 elseif paint then 27 else 21) * reach - brace, 0, 0)
 		)
+		if solve then
+			solve(reach, lug, pass, swing, recoil, moving)
+		end
 	end)
 	return function()
 		update:Disconnect()

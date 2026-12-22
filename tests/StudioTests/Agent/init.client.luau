@@ -71,6 +71,30 @@ local actions: { [string]: (...any) -> any } = {
 	workView = function(name, owner)
 		local actor = if owner then workspace[owner] else game.Players.LocalPlayer.Character
 		local tool = actor:WaitForChild(name, 1)
+		if tool and actor:FindFirstChild("RightHand") then
+			if not tool:GetAttribute("ArmIK") then
+				return "missing IK"
+			end
+			local tip = tool:FindFirstChild("Bit")
+				or tool:FindFirstChild("Socket")
+				or tool:FindFirstChild("Air")
+			if not tip then
+				return "missing tip"
+			end
+			local stamp = actor:GetAttribute("FittingAt")
+			while tool.Parent and workspace:GetServerTimeNow() - stamp < 0.87 do
+				task.wait()
+			end
+			local target = actor:GetAttribute("WorkTarget")
+			if not target then
+				return "lost target"
+			end
+			local distance = (tip.Position - target).Magnitude
+			print("Workshop reach", actor:GetAttribute("WorkKind"), distance)
+			if distance ~= distance or distance > (if name == "SprayGun" then 1.65 else 1.12) then
+				return "missed mount"
+			end
+		end
 		return if tool and tool:FindFirstChildWhichIsA("WeldConstraint", true)
 			then "ok"
 			else "missing"

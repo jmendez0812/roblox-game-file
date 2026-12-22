@@ -52,6 +52,58 @@ local charcoal = Color3.fromHex("212831")
 local rubber = Color3.fromHex("10151C")
 local red = Color3.fromHex("AF3036")
 
+-- Fine horizontal grain on top of a reflective metal face. A single gradient
+-- per drawer keeps the brushed highlights independent of its width.
+local function brushed(face: BasePart)
+	face.Color = Color3.fromHex("99A6AF")
+	face.Material = Enum.Material.Metal
+	face.Reflectance = 0.12
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "BrushedFinish"
+	gui.Face = Enum.NormalId.Front
+	gui.CanvasSize = Vector2.new(512, 72)
+	gui.LightInfluence = 1
+	gui.MaxDistance = 32
+	gui.Parent = face
+	local layer = Instance.new("Frame")
+	layer.Size = UDim2.fromScale(1, 1)
+	layer.BorderSizePixel = 0
+	layer.BackgroundColor3 = Color3.new(1, 1, 1)
+	layer.BackgroundTransparency = 0.76
+	layer.Parent = gui
+	local keys = {}
+	for i, level in
+		{
+			0.1,
+			0.95,
+			0.41,
+			0.67,
+			0.2,
+			0.53,
+			0.31,
+			0.87,
+			0.34,
+			0.65,
+			0.26,
+			0.82,
+			0.45,
+			0.94,
+			0.2,
+			0.46,
+			0.84,
+			0.16,
+			0.63,
+			0.08,
+		}
+	do
+		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / 19, Color3.new(level, level, level)))
+	end
+	local grain = Instance.new("UIGradient")
+	grain.Rotation = 90
+	grain.Color = ColorSequence.new(keys)
+	grain.Parent = layer
+end
+
 local function equipment(bay: BasePart, car: Model, vehicleName: string)
 	local kit = Instance.new("Model")
 	kit.Name = "ServiceCart"
@@ -86,8 +138,9 @@ local function equipment(bay: BasePart, car: Model, vehicleName: string)
 	part("Cabinet", v(3.6, 2.48, 1.94), at(0, 1.72, 0), charcoal)
 	for i = 0, 4 do
 		local y = 0.76 + i * 0.48
-		part("Drawer", v(3.38, 0.425, 0.1), at(0, y, -0.99), red)
-		part("Pull", v(3, 0.065, 0.13), at(0, y + 0.12, -1.09), steel)
+		brushed(part("Drawer", v(3.38, 0.425, 0.1), at(0, y, -0.99), steel))
+		part("Pull", v(3, 0.075, 0.13), at(0, y + 0.12, -1.09), charcoal)
+		part("Latch", v(0.23, 0.09, 0.04), at(1.35, y - 0.06, -1.055), red)
 	end
 	part("Bench", v(3.78, 0.16, 2.08), at(0, 3, 0), steel).Material = Enum.Material.DiamondPlate
 	part("Mat", v(3.4, 0.046, 1.8), at(0, 3.1, 0), rubber)
@@ -152,7 +205,9 @@ local function equipment(bay: BasePart, car: Model, vehicleName: string)
 	for _, row in scanner do
 		local p = part(row.name, row.size, row.frame, row.color, row.round)
 		p.Material = row.material
-		if p.Name == "Telemetry" then
+		if p.Name == "Drawer" then
+			brushed(p)
+		elseif p.Name == "Telemetry" then
 			update = display(p, bay, car, vehicleName)
 		elseif p.Name == "Hook" then
 			local start, finish = Instance.new("Attachment"), Instance.new("Attachment")

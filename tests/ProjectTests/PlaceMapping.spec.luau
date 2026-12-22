@@ -31,6 +31,12 @@ return {
 		name = "shop counters match the client pickup positions and have working lights",
 		run = function()
 			local garage = find("Workspace.Garage")
+			local finish = find("MaterialService.GarageMaterials.GK_AeroFloor")
+			TestKit.equal(finish.BaseMaterial, roblox.Enum.Material.Concrete)
+			TestKit.equal(finish.StudsPerTile, 12)
+			for _, map in { "ColorMap", "NormalMap", "RoughnessMap" } do
+				TestKit.isTrue(string.match(finish[map], "^rbxassetid://%d+$") ~= nil, map)
+			end
 			local counters = garage.PartsCounters
 			for id, station in Workshop.stations do
 				local stand = counters:FindFirstChild(id)

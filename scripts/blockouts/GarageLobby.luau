@@ -281,7 +281,7 @@ local function build(options: Options?): any
 		-- Continue the existing sealed workshop floor through the public aisle.
 		for _, part in garage:GetDescendants() do
 			if part.Name == "FLR_Lobby" or part.Name == "FLR_Concourse" then
-				part.Material = Enum.Material.SmoothPlastic
+				part.Material = Enum.Material.Concrete
 				part.MaterialVariant = "GK_AeroFloor"
 				part:SetAttribute("SkinVariant", "GK_AeroFloor")
 				part.Color = roblox.Color3.new(1, 1, 1)

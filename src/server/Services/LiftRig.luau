@@ -95,10 +95,49 @@ function Rig.new(bay: BasePart)
 		part("Barrel", v(4.5, 0.39, 0.39), at(x, 6.54, -0.77) * upright, dark, false, true)
 		part("Gland", v(0.22, 0.45, 0.45), at(x, 4.32, -0.77) * upright, yellow, false, true)
 		part("Ram", v(4.25, 0.22, 0.22), at(x, 2.81, -0.77) * upright, steel, true, true)
+		-- Hydraulic feed and the return hose bend with the travelling carriage.
+		local manifold = part("Manifold", v(0.42, 0.55, 0.56), at(x + s * 0.59, 7.91, 0), dark)
+		local union = part(
+			"HoseUnion",
+			v(0.24, 0.19, 0.19),
+			at(x + s * 0.72, 1.02, 0) * upright,
+			steel,
+			true,
+			true
+		)
+		local supply = Instance.new("Attachment")
+		supply.Axis = v(s, 0, 0)
+		supply.Position = v(s * 0.2, 0, 0)
+		supply.Parent = manifold
+		local returnPort = Instance.new("Attachment")
+		returnPort.Axis = v(-1, 0, 0)
+		returnPort.Parent = union
+		local hose = Instance.new("Beam")
+		hose.Name = "PressureLine"
+		hose.Attachment0 = supply
+		hose.Attachment1 = returnPort
+		hose.Width0 = 0.115
+		hose.Width1 = 0.115
+		hose.CurveSize0 = 0.74
+		hose.CurveSize1 = 1.15
+		hose.FaceCamera = true
+		hose.Color = ColorSequence.new(Color3.fromHex("10151B"))
+		hose.Parent = manifold
+		part("ValveBlock", v(0.36, 0.54, 0.73), at(x + s * 0.64, 0.73, 0), steel, true)
+		for _, y in { 4.67, 8.34 } do
+			part("CylinderBand", v(0.13, 0.46, 0.46), at(x, y, -0.77) * upright, steel, false, true)
+		end
+		for i = 1, 7 do
+			part("LockNotch", v(0.38, 0.11, 0.055), at(x, 1.25 + i * 0.56, 0.58), dark)
+		end
 		part("Crosshead", v(1.19, 0.87, 2.04), at(x, 0.64, 0), blue, true)
 		part("SafetyStripe", v(1.22, 0.12, 2.07), at(x, 0.83, 0), yellow, true)
 		for _, z in { -1, 1 } do
 			local arm = part("SwingArm", v(0.48, 0.27, 4), CFrame.identity, yellow, true)
+			local sleeve =
+				part("TelescopingSleeve", v(0.61, 0.36, 2), CFrame.identity, yellow, true)
+			local collar = part("SleeveCollar", v(0.64, 0.39, 0.15), CFrame.identity, dark, true)
+			part("PivotBolt", v(0.19, 0.4, 0.4), at(x, 1.14, 0.56 * z) * upright, steel, true, true)
 			local pad = part("Contact", v(0.18, 0.83, 0.83), CFrame.identity, dark, true, true)
 			pad.Material = Enum.Material.Rubber
 			local pin = part("Adjuster", v(0.35, 0.33, 0.33), CFrame.identity, steel, true, true)
@@ -122,6 +161,11 @@ function Rig.new(bay: BasePart)
 				local a = v(x, 0.48, z * 0.56)
 				arm.Size = v(0.5, 0.28, (b - a).Magnitude)
 				arm.CFrame = base * CFrame.lookAt((a + b) / 2, b)
+				arm.Color = steel
+				local span = arm.Size.Z
+				sleeve.Size = v(0.61, 0.36, span * 0.55)
+				sleeve.CFrame = arm.CFrame * at(0, 0, span * 0.225)
+				collar.CFrame = arm.CFrame * at(0, 0, -span * 0.05)
 				local height = math.max(0.08, contact - 0.26)
 				pin.Size = v(height, 0.33, 0.33)
 				pin.CFrame = base * at(b.X, 0.2 + height / 2, b.Z) * upright
@@ -136,6 +180,13 @@ function Rig.new(bay: BasePart)
 		deck.WorldPivot = base
 	end
 	align(nil)
+	-- Flush trench drain behind each car, outside the wheel runways.
+	local drain = part("DrainFrame", v(5.2, 0.028, 0.52), at(0, floor + 0.014, 9.6), steel)
+	drain.Material = Enum.Material.DiamondPlate
+	part("DrainChannel", v(5, 0.021, 0.32), at(0, floor + 0.03, 9.6), dark)
+	for i = -7, 7 do
+		part("DrainBar", v(0.055, 0.022, 0.34), at(i * 0.33, floor + 0.041, 9.6), steel)
+	end
 	local panel = part("Console", v(1.34, 1.83, 0.5), at(-5.92, 3.4 + floor, -1.23), dark)
 	local lamp = part("Status", v(1.07, 0.16, 0.1), at(-5.92, 3.96 + floor, -1.52), green)
 	lamp.Material = Enum.Material.Neon
