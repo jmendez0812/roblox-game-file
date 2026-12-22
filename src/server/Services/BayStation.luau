@@ -1,14 +1,61 @@
 -- Dress only occupied bays. All distances are relative to the car's parking pad.
 local Station = {}
+local scanner = require("./ScanStation")
+
+local function display(screen: BasePart, bay: BasePart, car: Model, name: string)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "DiagnosticDisplay"
+	gui.Face = Enum.NormalId.Front
+	gui.CanvasSize = Vector2.new(560, 320)
+	gui.LightInfluence = 0
+	gui.MaxDistance = 42
+	gui.Parent = screen
+	local function line(label: string, y: number, h: number, color: string)
+		local row = Instance.new("TextLabel")
+		row.Size = UDim2.fromOffset(520, h)
+		row.Position = UDim2.fromOffset(20, y)
+		row.BackgroundTransparency = 1
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.TextColor3 = Color3.fromHex(color)
+		row.Font = Enum.Font.Code
+		row.TextSize = h * 0.72
+		row.Text = label
+		row.Parent = gui
+		return row
+	end
+	line(
+		string.format("BAY %02d    /    SERVICE LINK", tonumber(car:GetAttribute("BayNumber")) or 0),
+		16,
+		36,
+		"7FE6F3"
+	)
+	line(name, 67, 55, "EEF6FA")
+	line("HYDRAULIC PLATFORM", 150, 30, "91ABBA")
+	local status = line("ONLINE", 185, 58, "A1EBAC")
+	status.Name = "Readout"
+	local finish = line("", 266, 34, "DDDFE8")
+	local function update()
+		local rig = bay:FindFirstChild("HydraulicLift")
+		local state = if rig then tostring(rig:GetAttribute("State")) else "Online"
+		status.Text = string.upper(state)
+		status.TextColor3 = Color3.fromHex(
+			if state == "Lowered" then "A1EBAC" elseif state == "Raised" then "69CAFF" else "FFC45A"
+		)
+		finish.Text = "BODY FINISH    /    #"
+			.. tostring(car:GetAttribute("PaintColor")):gsub("^#", "")
+	end
+	update()
+	return update
+end
 local steel = Color3.fromHex("8994A1")
 local charcoal = Color3.fromHex("212831")
 local rubber = Color3.fromHex("10151C")
 local red = Color3.fromHex("AF3036")
 
-local function equipment(bay: BasePart)
+local function equipment(bay: BasePart, car: Model, vehicleName: string)
 	local kit = Instance.new("Model")
 	kit.Name = "ServiceCart"
-	local origin = bay.CFrame * CFrame.new(-8.3, bay.Size.Y / 2, 4.6) * CFrame.Angles(0, -0.42, 0)
+	local origin = bay.CFrame * CFrame.new(-8.3, -bay.Position.Y, 4.6) * CFrame.Angles(0, -0.42, 0)
 	local function part(name: string, size: Vector3, frame: CFrame, color: Color3, round: boolean?)
 		local p = Instance.new("Part")
 		p.Name = name
@@ -99,22 +146,75 @@ local function equipment(bay: BasePart)
 	loop.Color = ColorSequence.new(rubber)
 	loop.FaceCamera = true
 	loop.Parent = hose
-	for _, offset in { v(0, 6, -6), v(-5, 6, 6), v(3, 5, 7) } do
-		local anchor = part(
-			"TaskLight",
-			v(0.1, 0.1, 0.1),
-			origin:ToObjectSpace(bay.CFrame * at(offset)),
-			steel
-		)
-		anchor.Transparency = 1
-		local light = Instance.new("PointLight")
-		light.Range = 15
-		light.Brightness = 1.15
-		light.Color = Color3.fromHex("EAF3FF")
-		light.Shadows = false
-		light.Parent = anchor
+	local base = bay.CFrame * at(0, -bay.Position.Y, 0)
+	origin = base * at(8.35, 0, 4.75) * CFrame.Angles(0, 0.29, 0)
+	local update = function() end
+	for _, row in scanner do
+		local p = part(row.name, row.size, row.frame, row.color, row.round)
+		p.Material = row.material
+		if p.Name == "Telemetry" then
+			update = display(p, bay, car, vehicleName)
+		elseif p.Name == "Hook" then
+			local start, finish = Instance.new("Attachment"), Instance.new("Attachment")
+			start.Position = v(-0.12, 0, -0.16)
+			finish.Position = v(-0.12, 0, 0.16)
+			start.Axis = v(0, -1, -0.44)
+			finish.Axis = v(0, 1, -0.44)
+			start.Parent, finish.Parent = p, p
+			local cable = loop:Clone()
+			cable.Attachment0, cable.Attachment1 = start, finish
+			cable.CurveSize0, cable.CurveSize1 = 2.65, 2.65
+			cable.Parent = p
+		end
 	end
+	origin = base
+	for _, side in { -1, 1 } do
+		local mat = part("AntiFatigue", v(3.56, 0.115, 3.4), at(side * 8.38, 0.0585, 1.64), rubber)
+		mat.Material = Enum.Material.Rubber
+		for i = -1, 1 do
+			part(
+				"GripRib",
+				v(3.25, 0.025, 0.062),
+				at(side * 8.38, 0.122, 1.64 + i * 0.29),
+				charcoal
+			)
+		end
+		local lamp = CFrame.lookAt(v(side * 5.92, 7.52, 1.38), v(side * 1.5, 2.5, 3.7))
+			* CFrame.Angles(0, math.pi, 0)
+		part("Bracket", v(0.27, 0.31, 0.95), at(side * 5.92, 7.52, 0.94), steel)
+		part("InspectionHousing", v(0.58, 2.46, 0.29), lamp, charcoal)
+		local strip =
+			part("TaskLight", v(0.39, 2.25, 0.08), lamp * at(0, 0, 0.17), Color3.fromHex("ECF7FF"))
+		strip.Material = Enum.Material.Neon
+		local light = Instance.new("SurfaceLight")
+		light.Face = Enum.NormalId.Back
+		light.Angle = 123
+		light.Range = 13
+		light.Brightness = 1.6
+		light.Color = Color3.fromHex(if side == 1 then "FFE7C9" else "D8EBFF")
+		light.Parent = strip
+	end
+	-- Soft fill from the occupied overhead inspection rails.
+	local fill = part("Bounce", v(6, 0.1, 3), at(0, 9, -4), steel)
+	fill.Transparency = 1
+	local softbox = Instance.new("SurfaceLight")
+	softbox.Face = Enum.NormalId.Bottom
+	softbox.Angle = 115
+	softbox.Brightness = 1.12
+	softbox.Range = 14
+	softbox.Color = Color3.fromHex("F5F8FF")
+	softbox.Parent = fill
 	kit.Parent = bay
+	local rig = bay:FindFirstChild("HydraulicLift")
+	local changed = if rig then rig:GetAttributeChangedSignal("State"):Connect(update) else nil
+	local paint = car:GetAttributeChangedSignal("PaintColor"):Connect(update)
+	return function()
+		if changed then
+			changed:Disconnect()
+		end
+		paint:Disconnect()
+		kit:Destroy()
+	end
 end
 
 function Station.assign(bay: BasePart, player: Player, car: Model, name: string)
@@ -148,7 +248,7 @@ function Station.assign(bay: BasePart, player: Player, car: Model, name: string)
 	end
 	paint()
 	local changed = car:GetAttributeChangedSignal("PaintColor"):Connect(paint)
-	equipment(bay)
+	local cleanup = equipment(bay, car, name)
 	return function()
 		changed:Disconnect()
 		bay:SetAttribute("OwnerUserId", nil)
@@ -158,10 +258,7 @@ function Station.assign(bay: BasePart, player: Player, car: Model, name: string)
 		if board then
 			board.Text = original
 		end
-		local kit = bay:FindFirstChild("ServiceCart")
-		if kit then
-			kit:Destroy()
-		end
+		cleanup()
 	end
 end
 return Station

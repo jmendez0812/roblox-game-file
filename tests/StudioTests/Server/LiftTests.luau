@@ -38,6 +38,11 @@ return function()
 				local rig = car.bay.HydraulicLift
 				at(p, rig.Console.CFrame * CFrame.new(0, 0, -3))
 				test.need(Lift.toggle(p, car.bay), id .. " raised")
+				task.wait()
+				test.check(
+					car.bay.ServiceCart.Telemetry.DiagnosticDisplay.Readout.Text == "RAISED",
+					id .. " station follows lift"
+				)
 				local chassis = car.model.PrimaryPart
 				local bottom = chassis.Position.Y - chassis.Size.Y / 2
 				local count = 0

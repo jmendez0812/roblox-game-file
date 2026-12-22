@@ -9,9 +9,22 @@ Two workshop effects are ready for owner upload. The MP3 masters are local in `b
 
 Generated with ElevenLabs Sound Effects v2 in [Workshop Foley](https://elevenlabs.io/app/flows/DdKPC4dOfnyoWoOZe9RC). Check the account license before commercial release. Grant audio access to the experience when importing.
 
+## Phase 3.2 spatial masters
+
+The [Workshop Foley flow](https://elevenlabs.io/app/flows/DdKPC4dOfnyoWoOZe9RC) contains the raw ElevenLabs Sound Effects v2 takes. The processed mono 44.1 kHz MP3s are in the local `build/workshop-audio/Ready` directory and `build/WorkshopFoley.zip`. Keep the masters outside Git until distribution rights are confirmed.
+
+| Cue | Selected generation | Playback |
+| --- | --- | --- |
+| Pump | `LBk6AjrvOxRmluadNg3q` | Loop while moving, lower pitch on descent |
+| Impact | `upO2EpbtceXEvSR3481M` | One burst per socket contact |
+| Ratchet | `YHSH9LXb3N2GSR5F9DJp` | One short series of pawl clicks per stroke |
+| Spray | `WcVy6zRcnt59gi4nIIqj` | Air hiss during paint passes |
+
+Upload the **Ready** clips to the experience owner's Roblox account, grant the experience access and enter each approved ID in the matching AudioConfig cue. The spatial player uses bundled layers until the corresponding master loads. Test the mix near the vehicle and at the next bay. The latch still uses the bundled clip.
+
 ## Spatial workshop effects
 
-`src/client/UI/WorkshopAudio.luau` uses Roblox's bundled `action_falling.ogg`, `volume_slider.ogg` and `action_jump_land.mp3` under `rbxasset://sounds/`. A filtered loop and pitched tone follow hydraulic travel, with a short latch sound at each end. The mechanic's tool uses timed pulses or an air hiss. Effects attenuate from 7 to 40 studs and follow the interface sound volume. These effects require no owner uploads. The separate Pickup and Install confirmation cues still need uploaded IDs.
+`src/client/UI/WorkshopAudio.luau` uses Roblox's bundled `action_falling.ogg`, `volume_slider.ogg` and `action_jump_land.mp3` under `rbxasset://sounds/`. A filtered loop and pitched tone follow hydraulic travel, with a short latch sound at each end. The mechanic's tool uses timed pulses or an air hiss. Effects attenuate from 7 to 40 studs and follow the interface sound volume. These fallback effects require no owner uploads. The separate Pickup and Install confirmation cues still need uploaded IDs.
 
 ## How a sound gets into the game
 

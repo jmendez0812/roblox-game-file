@@ -77,6 +77,19 @@ function Rig.new(bay: BasePart)
 			part("Edge", v(0.08, 0.05, 13.95), at(s * 3.66, 0.015, 0), yellow)
 		end
 		part("Foot", v(1.55, 0.18, 2.14), at(x, floor + 0.09, 0), dark)
+		for _, dx in { -0.6, 0.6 } do
+			for _, dz in { -0.84, 0.84 } do
+				part(
+					"AnchorBolt",
+					v(0.11, 0.21, 0.21),
+					at(x + dx, floor + 0.22, dz) * upright,
+					steel,
+					false,
+					true
+				)
+			end
+		end
+		part("EndCap", v(0.96, 0.18, 1.24), at(x, 9, 0), dark)
 		part("Column", v(0.84, 9 - floor, 1.13), at(x, (9 + floor) / 2, 0), blue)
 		part("Guide", v(0.14, 8.7 - floor, 0.59), at(x - s * 0.46, (8.7 + floor) / 2, 0), steel)
 		part("Barrel", v(4.5, 0.39, 0.39), at(x, 6.54, -0.77) * upright, dark, false, true)

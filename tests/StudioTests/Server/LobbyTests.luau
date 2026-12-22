@@ -254,6 +254,26 @@ return function()
 				bay and bay:FindFirstChild("ServiceCart") and car:GetAttribute("BayNumber") > 0,
 				"personal bay and workshop tools"
 			)
+			local kit = bay.ServiceCart
+			test.check(
+				kit.Telemetry.DiagnosticDisplay.Readout.Text == "LOWERED",
+				"diagnostics online"
+			)
+			test.check(
+				kit.TaskLight.SurfaceLight.Enabled
+					and kit.AntiFatigue.Material == Enum.Material.Rubber,
+				"bay lighting and floor"
+			)
+			local clear = true
+			for _, p in kit:GetChildren() do
+				if
+					p:IsA("BasePart")
+					and (not p.Anchored or p.CanCollide or p.CanQuery or p.CanTouch)
+				then
+					clear = false
+				end
+			end
+			test.check(clear, "clear service area")
 			local denied = Harness.call(player, 10, "invoke", "WorkshopCase", "Fit")
 			test.check(not denied.ok, "cannot start work without cases")
 			local before = car:GetAttribute("PaintColor")

@@ -73,6 +73,14 @@ local function prop(character: Model, hand: BasePart, tablet: boolean, kind: str
 		piece("Grip", v(0.24, 0.23, 0.72), at(0, 0, 0), ink)
 		piece("Nozzle", v(0.88, 0.23, 0.23), at(0, -0.42, -0.28) * angle(0, 0, 90), chrome, true)
 		piece("Cup", v(0.53, 0.43, 0.43), at(0, -0.27, -0.64) * angle(0, 90, 0), chrome, true)
+		piece("Lid", v(0.07, 0.49, 0.49), at(0, -0.27, -0.91) * angle(0, 90, 0), ink, true)
+		piece(
+			"AirCap",
+			v(0.14, 0.16, 0.16),
+			at(0, -0.86, -0.28) * angle(0, 0, 90),
+			Color3.fromHex("C59146"),
+			true
+		)
 		local jet = piece("Air", v(0.1, 0.1, 0.1), at(0, -0.88, -0.28), chrome)
 		jet.Transparency = 1
 		local mist = Instance.new("ParticleEmitter")
@@ -90,6 +98,9 @@ local function prop(character: Model, hand: BasePart, tablet: boolean, kind: str
 		mist.Parent = jet
 	elseif kind == "Suspension" or kind == "Aero" then
 		piece("Handle", v(0.24, 0.5, 0.24), at(0, 0, 0), ink)
+		for i = -1, 1 do
+			piece("Knurl", v(0.253, 0.048, 0.253), at(0, i * 0.15, 0), Color3.fromHex("485966"))
+		end
 		piece("Shaft", v(0.97, 0.125, 0.125), at(0, -0.64, 0) * angle(0, 0, 90), chrome, true)
 		piece("Head", v(0.21, 0.34, 0.34), at(0, -1.13, 0) * angle(0, 90, 0), chrome, true)
 		piece("Socket", v(0.26, 0.17, 0.17), at(0, -1.13, -0.21) * angle(0, 90, 0), ink, true)
@@ -104,7 +115,25 @@ local function prop(character: Model, hand: BasePart, tablet: boolean, kind: str
 			Color3.fromHex("EC692B"),
 			true
 		)
+		for i = 0, 2 do
+			piece(
+				"CoolingRing",
+				v(0.043, 0.554, 0.554),
+				at(0, 0.13 - i * 0.095, -0.39) * angle(0, 0, 90),
+				ink,
+				true
+			)
+		end
+		piece("Gearbox", v(0.22, 0.48, 0.48), at(0, -0.59, -0.39) * angle(0, 0, 90), chrome, true)
 		piece("Chuck", v(0.36, 0.36, 0.36), at(0, -0.74, -0.39) * angle(0, 0, 90), ink, true)
+		local diode = piece("WorkLED", v(0.11, 0.045, 0.065), at(0, -0.17, -0.035), cyan)
+		local light = Instance.new("SpotLight")
+		light.Face = Enum.NormalId.Bottom
+		light.Angle = 54
+		light.Range = 4
+		light.Brightness = 1.25
+		light.Enabled = false
+		light.Parent = diode
 		piece("Bit", v(0.44, 0.16, 0.16), at(0, -1.1, -0.39) * angle(0, 0, 90), chrome, true)
 	end
 	model.Parent = character
@@ -114,6 +143,7 @@ end
 local function pose(character: Model, hand: BasePart, stamp: number?)
 	local kind = tostring(character:GetAttribute("WorkKind"))
 	local held = prop(character, hand, stamp == nil, kind)
+	local led = held:FindFirstChildWhichIsA("SpotLight", true)
 	local mist = held:FindFirstChildWhichIsA("ParticleEmitter", true)
 	local body = held:FindFirstChildWhichIsA("BasePart")
 	local audio = if stamp and body then Audio.tool(body, kind) else nil
@@ -152,18 +182,32 @@ local function pose(character: Model, hand: BasePart, stamp: number?)
 		local t = math.clamp((workspace:GetServerTimeNow() - stamp) / Plan.duration, 0, 1)
 		local reach = math.clamp(math.min(t * 4, (1 - t) * 5), 0, 1)
 		reach = reach * reach * (3 - 2 * reach)
-		if audio then
-			audio(t)
-		end
-		if mist then
-			mist.Enabled = t > 0.2 and t < 0.8 and not reduced
-		end
-		local moving = if reduced then 0 else reach
-		local wave = math.sin(t * math.pi * 6) * moving
 		local wheel = kind == "Wheels"
 		local lower = kind == "Suspension"
 		local overhead = kind == "Exhaust"
 		local paint = kind == "Paint"
+		local ratchet = lower or kind == "Aero"
+		-- A shared server clock drives contact, sound and recoil on every client.
+		local active = t >= 0.22 and t < 0.82
+		local cycle = math.clamp((t - 0.22) / 0.6, 0, 1) * 3
+		local stroke = math.min(2, math.floor(cycle))
+		local phase = cycle - stroke
+		local contact = active and (paint or ratchet or phase < 0.79)
+		if audio then
+			audio(contact, stroke, phase)
+		end
+		if mist then
+			mist.Enabled = active and not reduced
+		end
+		if led then
+			led.Enabled = active and not reduced
+		end
+		local moving = if reduced then 0 else reach
+		-- Fast power stroke, slower reset. Soften both extremes.
+		local travel = if phase < 0.38 then phase / 0.38 else (1 - phase) / 0.62
+		local swing = (travel * travel * (3 - 2 * travel) * 2 - 1) * moving
+		local recoil = if contact then math.sin(phase * math.pi * 14) * moving else 0
+		local pass = -math.cos(cycle * math.pi) * moving
 		local crouch = if wheel then 53 elseif lower then 43 else 0
 		local bend = crouch * reach
 		local drop = if torso and torso:IsA("BasePart")
@@ -195,32 +239,61 @@ local function pose(character: Model, hand: BasePart, stamp: number?)
 			elseif overhead then -5
 			else -8
 		local lean = if overhead then 11 elseif paint then -6 elseif lower then -22 else -13
-		local sweep = if paint then 23 * wave elseif wheel then 6 * wave else 0
-		local drive = if lower
-			then 12 * wave
-			elseif overhead then 3 * wave
-			elseif paint then 0
-			else 5 * wave
+		-- Step between lug positions, or overlap three horizontal spray passes.
+		local index = math.min(2, stroke + math.clamp((phase - 0.78) / 0.22, 0, 1))
+		local lug = index * math.pi * 2 / 3
+		local sweep = if paint
+			then 20 * pass
+			elseif wheel then math.sin(lug) * 5 * moving
+			elseif overhead then 3 * pass
+			else 0
+		local drive = if ratchet
+			then (if lower then 10 else 7) * swing
+			elseif paint then (1 - index) * 4 * moving
+			elseif wheel then 4 * math.cos(lug) * moving + recoil
+			else 1.6 * recoil
 		local flex = if not joints.RightElbow then 0 elseif overhead then 40 else 21
-		set("Waist", angle(lean * reach, sweep * 0.35, 0))
+		local brace = if paint then 0 elseif ratchet then 3 * swing else recoil
+		set(
+			"Waist",
+			angle(
+				lean * reach + brace * 0.36,
+				sweep * 0.29,
+				if lower then -5 * reach else -2 * reach
+			)
+		)
 		if joints.RootJoint then
 			-- R6 has no knees or waist. Settle into a staggered stance.
 			set("RootJoint", at(0, -drop * 0.56, 0) * angle(lean * reach, 0, 0))
 			set("RightHip", angle(bend * 0.65 - lean * reach, 0, 0))
 			set("LeftHip", angle(-bend * 0.65 - lean * reach, 0, 0))
 		end
-		set("Neck", angle((pitch - lean) * reach, 0, 0))
+		set("Neck", angle((pitch - lean) * reach + drive * 0.22, sweep * 0.36, 0))
 		set(
 			"RightShoulder",
 			angle((90 + pitch + toolPitch - lean - flex) * reach + drive, 14 * reach + sweep, 0)
 		)
 		set("RightElbow", angle(flex * reach - drive * 0.55, 0, 0))
-		set("RightWrist", angle(0, if paint then 0 else wave * 16, 0))
+		set(
+			"RightWrist",
+			angle(
+				-drive * 0.31,
+				if paint then -sweep * 0.72 elseif ratchet then 14 * swing else 2.7 * recoil,
+				if ratchet then 5 * swing else 0
+			)
+		)
 		set(
 			"LeftShoulder",
-			angle((if paint then 16 else 64 + pitch - lean) * reach, -16 * reach, 0)
+			angle(
+				(if paint then 16 else 64 + pitch - lean) * reach + brace,
+				-16 * reach + sweep * 0.34,
+				0
+			)
 		)
-		set("LeftElbow", angle(20 * reach, 0, 0))
+		set(
+			"LeftElbow",
+			angle((if overhead then 33 elseif paint then 27 else 21) * reach - brace, 0, 0)
+		)
 	end)
 	return function()
 		update:Disconnect()

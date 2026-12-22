@@ -65,9 +65,9 @@ GarageLighting.presets = {
 	showroom = {
 		clock = 18.45,
 		brightness = 1.5,
-		ambient = Color3.fromRGB(111, 119, 139), -- indoor fill: no black corners
-		outdoor = Color3.fromRGB(119, 132, 157),
-		exposure = -0.14,
+		ambient = Color3.fromRGB(132, 141, 155), -- indoor fill: no black corners
+		outdoor = Color3.fromRGB(139, 150, 171),
+		exposure = -0.035,
 		diffuse = 0.7,
 		specular = 0.9,
 		-- Clear air: a thicker haze washed the track out to white at the horizon.
