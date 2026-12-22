@@ -13,6 +13,8 @@ Choose **Explore Lobby** and walk to the cyan Tuner Shop kiosk, or enter through
 - Each pickup adds a labeled case to your back. **Install all** fits the preview parts and scans the car in one short sequence. Enable **Reduce Motion** to skip it.
 - **Cancel order** restores your original build. Changing location back to the showroom or entering a match clears an unfinished order.
 
+Your assigned bay displays your name and car, with accent lighting matched to the confirmed paint. A mobile tool chest and compressor appear while the bay is occupied. The hotbar tablet is visible in your hands. During installation your avatar moves into place and uses a cordless driver at the rear for exhaust orders or beside the front wheel for other orders. Reduced motion skips the move and fitting sequence.
+
 Each department supplies all its selected parts in one visit. Practice orders are optional and give no rewards. Timed competitions keep the quick editor. See [workshop audio](assets/Audio/README.md) and the [vehicle artist brief](docs/CAR_ARTIST_BRIEF.md).
 
 ## Play a two-player round

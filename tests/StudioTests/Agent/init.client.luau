@@ -65,6 +65,9 @@ local actions: { [string]: (...any) -> any } = {
 				end
 				user.Character.Humanoid:EquipTool(device)
 				task.wait(0.3)
+				if not user.Character:WaitForChild("HeldTablet", 2) then
+					return "Physical tablet missing"
+				end
 				if not gui.Customization.WorkOrder.Visible then
 					return "Order hidden"
 				end
@@ -78,6 +81,13 @@ local actions: { [string]: (...any) -> any } = {
 						moved = true
 					end
 				end)
+				local driver = false
+				local actor = game.Players.LocalPlayer.Character
+				local motionCheck = RunService.RenderStepped:Connect(function()
+					if actor:FindFirstChild("SocketDriver") then
+						driver = true
+					end
+				end)
 				local saw = false
 				local listener = workspace.ChildAdded:Connect(function(v)
 					if v.Name == "FitmentScan" then
@@ -87,6 +97,18 @@ local actions: { [string]: (...any) -> any } = {
 				Buttons.press(gui, "MainAction", 7)
 				listener:Disconnect()
 				motion:Disconnect()
+				motionCheck:Disconnect()
+				if not driver then
+					return "Driver missing, scan=" .. tostring(saw) .. ", weld=" .. tostring(moved)
+				end
+				-- The remote response can arrive before the replicated attribute clears.
+				local deadline = os.clock() + 0.55
+				while actor:FindFirstChild("SocketDriver") and os.clock() < deadline do
+					task.wait()
+				end
+				if actor:FindFirstChild("SocketDriver") then
+					return "Driver stuck after fitting"
+				end
 				if not moved then
 					return "Exhaust did not move into position"
 				end

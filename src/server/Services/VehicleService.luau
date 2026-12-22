@@ -21,10 +21,16 @@ local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local DrivingConfig = require(Shared.Config.DrivingConfig)
 local DrivingService = require("./DrivingService")
+local Station = require("./BayStation")
 local PartsCargo = require("./PartsCargo")
 local RemoteRegistry = require("../Network/RemoteRegistry")
 
-export type ActiveVehicle = { model: Model, bay: BasePart, definition: Types.VehicleDefinition }
+export type ActiveVehicle = {
+	model: Model,
+	bay: BasePart,
+	definition: Types.VehicleDefinition,
+	release: () -> (),
+}
 
 local vehiclesFolder = Workspace:WaitForChild(Constants.VEHICLES_FOLDER_NAME)
 
@@ -112,6 +118,7 @@ function VehicleService.despawn(player: Player)
 	PartsCargo.clear(player)
 	local vehicle = active[player]
 	if vehicle then
+		vehicle.release()
 		active[player] = nil
 		if DrivingConfig.enabled then
 			DrivingService.unregister(player)
@@ -177,7 +184,12 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 	model.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	model:AddPersistentPlayer(player)
 
-	active[player] = { model = model, bay = bay, definition = definition }
+	active[player] = {
+		model = model,
+		bay = bay,
+		definition = definition,
+		release = Station.assign(bay, player, model, definition.displayName),
+	}
 	model.Parent = vehiclesFolder
 	return { ok = true, value = true }
 end

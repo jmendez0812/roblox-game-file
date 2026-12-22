@@ -71,8 +71,8 @@ return {
 					end
 				end
 			end
-			TestKit.equal(counts.BayNumber, 10)
-			TestKit.equal(counts.Inspection, 20)
+			TestKit.equal(counts.BayNumber, 12)
+			TestKit.equal(counts.Inspection, 24)
 			TestKit.equal(counts.Softbox, 2)
 		end,
 	},

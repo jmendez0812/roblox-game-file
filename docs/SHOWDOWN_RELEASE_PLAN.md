@@ -66,7 +66,7 @@ To revise the set, edit `scripts/blockouts/Showroom.luau` or `scripts/blockouts/
 
 The walking lobby has Showdown and Tuner Shop kiosks. The garage reuses the existing Painter floor maps, with five rolling counters and individual task lights. Practice orders group cosmetic changes by department, show the pending build locally, and submit one normal validated build on return. The inventory tablet tracks the route. The server checks pickup distance and attaches one visible case per department. Install all plays a local fitting animation unless reduced motion is enabled. Order identity and progression remain client-side and would need server validation before adding rewards or mandatory pickups.
 
-Run `lune run scripts/studio-test lobby.shoprun` to verify a practice order and `lune run scripts/studio-test multi.round` for competition. Remaining work includes personalized bay signage, themed backdrops, and the phone and six-player performance pass below.
+Run `lune run scripts/studio-test lobby.shoprun` to verify a practice order and `lune run scripts/studio-test multi.round` for competition. All twelve bays have owner and vehicle signs, paint accents and portable equipment while occupied. Clients render the held tablet and mechanic poses from character attributes. Remaining work includes themed backdrops and the phone and six-player performance pass below.
 
 ### Original reference and target
 

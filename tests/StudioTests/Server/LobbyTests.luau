@@ -244,6 +244,18 @@ return function()
 			test.need(spawn.ok, "spawned practice car")
 			task.wait(1)
 			local car = Workspace.Vehicles:FindFirstChildOfClass("Model") :: Model
+			local bay = nil
+			for _, pad in garage.Bays:GetChildren() do
+				if pad:GetAttribute("OwnerUserId") == player.UserId then
+					bay = pad
+				end
+			end
+			test.need(
+				bay and bay:FindFirstChild("ServiceCart") and car:GetAttribute("BayNumber") > 0,
+				"personal bay and workshop tools"
+			)
+			local denied = Harness.call(player, 10, "invoke", "WorkshopCase", "Fit")
+			test.check(not denied.ok, "cannot start work without cases")
 			local before = car:GetAttribute("PaintColor")
 			local far = Harness.call(player, 10, "invoke", "WorkshopCase", "Exhaust")
 			test.check(not far.ok, "no remote pickups")

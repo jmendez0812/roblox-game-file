@@ -130,6 +130,7 @@ function LobbyService.travel(
 	end
 	PartsCargo.clear(player)
 	local character = player.Character :: Model
+	character:SetAttribute("HoldingTablet", nil)
 	character:PivotTo(arrival)
 	return { ok = true, value = true }
 end

@@ -112,7 +112,7 @@ local function marker(className: string, name: string, size: any, frame: any, pa
 end
 
 -- Inspection lights share the bay transform so the numbering follows parking order.
-local function inspectionRig(parent: any, base: any, index: number)
+local function inspectionRig(parent: any, base: any, index: number, bayName: string)
 	local steel = { color = "#202735", material = "Metal" }
 	local accent = { color = if index <= 5 then "#29ABDC" else "#9660E2", material = "Neon" }
 	local function beam(
@@ -132,6 +132,8 @@ local function inspectionRig(parent: any, base: any, index: number)
 		return part
 	end
 	local sign = beam("BayNumber", 0, 10.6, -8.6, 10.8, 2.2, 0.44, steel)
+	sign:SetAttribute("BayName", bayName)
+	sign:SetAttribute("Number", index)
 	local gui = Instance.new("SurfaceGui")
 	gui.CanvasSize = roblox.Vector2.new(540, 110)
 	gui.LightInfluence = 0
@@ -145,9 +147,12 @@ local function inspectionRig(parent: any, base: any, index: number)
 	title.TextColor3 = roblox.Color3.fromHex("#D9F4FF")
 	title.Text = string.format(" BAY   /   %02d ", index)
 	title.Parent = gui
+	local function stripe(part: any)
+		part:SetAttribute("BayName", bayName)
+	end
 	for _, side in { -1, 1 } do
 		local x = side * 5.25
-		beam("EndCap", x, 10.6, -8.86, 0.23, 2.2, 0.1, accent)
+		stripe(beam("EndCap", x, 10.6, -8.86, 0.23, 2.2, 0.1, accent))
 		beam("Channel", x, 10, 0, 0.64, 0.6, 17.4, steel)
 		local lens = beam(
 			"Inspection",
@@ -170,7 +175,7 @@ local function inspectionRig(parent: any, base: any, index: number)
 		beam("Edge", x - side * 0.33, 10, 0, 0.06, 0.12, 17, accent)
 		for _, z in { -7, 7 } do
 			beam("Cable", x, 16, z, 0.09, 12, 0.09, steel)
-			beam("Guide", x, 0.07, z, 0.12, 0.06, 3.6, accent)
+			stripe(beam("Guide", x, 0.07, z, 0.12, 0.06, 3.6, accent))
 		end
 	end
 end
@@ -186,12 +191,14 @@ local function addBays(garage: any, layout: any, site: any)
 	end
 	local rigs = Kit.folder("InspectionRigs", garage)
 	for index, pad in layout.carSpawns do
-		inspectionRig(rigs, origin * facing(pad.position, pad.forward), index)
+		inspectionRig(rigs, origin * facing(pad.position, pad.forward), index, pad.name)
 		add(pad.name, facing(pad.position, pad.forward))
 	end
 	for index, at in OVERFLOW_PADS do
 		local frame = facing({ at[1], 0, at[2] }, { 0, 0, -1 })
-		add(string.format("ANC_CarSpawn_Overflow_%02d", index), frame)
+		local name = string.format("ANC_CarSpawn_Overflow_%02d", index)
+		inspectionRig(rigs, origin * frame, #layout.carSpawns + index, name)
+		add(name, frame)
 		for _, side in { -1, 1 } do
 			local line = Kit.block("PadLine", { 0, 0.4 }, { 0, 0.05 }, { 0, 19 }, ACCENT)
 			line.CFrame = origin * frame * CFrame.new(side * 5, 0.04, 0)

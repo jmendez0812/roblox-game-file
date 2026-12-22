@@ -31,7 +31,21 @@ garage:SetAttribute("FinishesLoading", true)
 if #Players:GetPlayers() == 0 then
 	Players.PlayerAdded:Wait()
 end
-task.wait(5)
+-- A local server can start several seconds before the second Studio window.
+-- Allow its initial character and vehicle assets to finish loading first.
+local deadline = os.clock() + 18
+local readySince: number? = nil
+repeat
+	task.wait(0.25)
+	local ready = true
+	for _, player in Players:GetPlayers() do
+		if not player:GetAttribute("StudioSessionReady") then
+			ready = false
+			break
+		end
+	end
+	readySince = if ready then readySince or os.clock() else nil
+until (readySince and os.clock() - readySince >= 4) or os.clock() >= deadline
 for _, batch in batches do
 	for surface, mesh in batch do
 		if mesh.Parent then

@@ -4,6 +4,7 @@ local E = require("./Elements")
 local Parts = require(RS.Shared.Config.PartConfig)
 local Workshop = require(RS.Shared.Config.Workshop)
 local player = game:GetService("Players").LocalPlayer
+local Remote = require("../Network/RemoteClient")
 local Tablet = {}
 local cyan = Color3.fromHex("#5DE0EB")
 local muted = Color3.fromHex("#9DAEBD")
@@ -45,6 +46,7 @@ function Tablet.new(screen: ScreenGui, action: () -> (), available: () -> boolea
 	})
 	local scale = E.create("UIScale", { Parent = panel })
 	local function fit()
+		panel.Position = UDim2.fromScale(if screen.AbsoluteSize.X > 1050 then 0.76 else 0.5, 0.5)
 		scale.Scale =
 			math.min(1, (screen.AbsoluteSize.X - 24) / 466, (screen.AbsoluteSize.Y - 20) / 458)
 	end
@@ -105,8 +107,15 @@ function Tablet.new(screen: ScreenGui, action: () -> (), available: () -> boolea
 		tag.TextXAlignment = Enum.TextXAlignment.Center
 	end
 	local tool: Tool? = nil
+	local function display(show: boolean)
+		if panel.Visible == show then
+			return
+		end
+		panel.Visible = show
+		task.spawn(Remote.invoke, "WorkshopCase", if show then "Tablet" else "Stow")
+	end
 	local function close()
-		panel.Visible = false
+		display(false)
 		if tool and tool.Parent == player.Character then
 			tool.Parent = player:FindFirstChildOfClass("Backpack")
 		end
@@ -136,7 +145,7 @@ function Tablet.new(screen: ScreenGui, action: () -> (), available: () -> boolea
 	local function update(enabled: boolean, name: string, order: any, main: string)
 		local backpack = player:FindFirstChildOfClass("Backpack")
 		if not enabled or not backpack or not available() or (order and order.busy) then
-			panel.Visible = false
+			display(false)
 			lastOrder = nil
 			last = ""
 			if tool then
@@ -153,11 +162,11 @@ function Tablet.new(screen: ScreenGui, action: () -> (), available: () -> boolea
 			device.RequiresHandle = false
 			device.Equipped:Connect(function()
 				if available() then
-					panel.Visible = true
+					display(true)
 				end
 			end)
 			device.Unequipped:Connect(function()
-				panel.Visible = false
+				display(false)
 			end)
 			device.Parent = backpack
 			tool = device
@@ -202,7 +211,7 @@ function Tablet.new(screen: ScreenGui, action: () -> (), available: () -> boolea
 			end
 			row(
 				total + 1,
-				"Your bay",
+				string.format("Your bay %02d", tonumber(order.car:GetAttribute("BayNumber")) or 0),
 				"Install the full order",
 				if order.index > total then "READY" else "LAST",
 				cyan

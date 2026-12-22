@@ -45,15 +45,21 @@ end
 -- Before anything slow, so nobody uninvited gets to play first.
 PlaytestGuard.start()
 
-RemoteRegistry.bind("GetSessionInfo", function(): Types.RemoteResult<Types.SessionInfo>
-	return {
-		ok = true,
-		value = {
-			gameVersion = Constants.GAME_VERSION,
-			protocolVersion = Constants.PROTOCOL_VERSION,
-		},
-	}
-end)
+RemoteRegistry.bind(
+	"GetSessionInfo",
+	function(player: Player): Types.RemoteResult<Types.SessionInfo>
+		if game:GetService("RunService"):IsStudio() then
+			player:SetAttribute("StudioSessionReady", true)
+		end
+		return {
+			ok = true,
+			value = {
+				gameVersion = Constants.GAME_VERSION,
+				protocolVersion = Constants.PROTOCOL_VERSION,
+			},
+		}
+	end
+)
 
 if DrivingConfig.enabled then
 	game:GetService("ServerStorage"):WaitForChild("TestTrack").Parent = workspace

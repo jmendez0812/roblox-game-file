@@ -62,7 +62,8 @@ end
 local function destination(item: Order): (Vector3, string)
 	local station = Workshop.stations[item.route[item.index]]
 	if not station then
-		return item.car:GetPivot().Position + Vector3.yAxis * 3, "Your bay"
+		return item.car:GetPivot().Position + Vector3.yAxis * 3,
+			string.format("Your bay %02d", tonumber(item.car:GetAttribute("BayNumber")) or 0)
 	end
 	return workspace.Garage:GetPivot():PointToWorldSpace(Vector3.new(station.x, 3, station.z)),
 		station.label
@@ -227,7 +228,20 @@ function ShopRun.act(hud: any)
 		item.cancel.Visible = false
 		item.marker.Enabled = false
 		hud.setAction("Installing...")
-		Installation.play(item.car, item.restore, hud)
+		if not player:GetAttribute("ReduceMotion") then
+			local response = Remote.invoke("WorkshopCase", "Fit")
+			if order ~= item then
+				return
+			end
+			if not response.ok then
+				item.busy = false
+				item.cancel.Visible = true
+				hud.setMessage("Stand beside your bay to install")
+				ShopRun.refresh(hud)
+				return
+			end
+			Installation.play(item.car, item.restore, hud)
+		end
 		if order ~= item then
 			return
 		end

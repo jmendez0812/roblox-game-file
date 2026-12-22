@@ -40,7 +40,7 @@ plain values, and covers the objects whose names match `meshes`. All fields are 
 
 Studio combines the individual maps into a texture pack. Rebuilding with only the source map IDs forces Studio to upload again, which can hit HTTP 429 when a server and two clients load together. The generators reuse the IDs in `art/texture-packs.json` when the material class and all four map IDs match. Keep the map IDs immutable. If you replace a map, use its new asset ID.
 
-Local Studio clients can still request packs when surfaces replicate. In Studio play only, the server restores the garage's decorative surfaces by the generated `FinishSet` attribute, starting five seconds after the first player joins and spacing the groups 1.2 seconds apart. Geometry and collision remain present throughout. Published servers skip this step. Run `lune run scripts/studio-test multi.round` to check the two-client startup and three competitions.
+Local Studio clients can still request packs when surfaces replicate. In Studio play only, the server restores the garage's decorative surfaces by the generated `FinishSet` attribute, starting after four seconds with all connected clients ready (18 second timeout) and spacing the groups 1.2 seconds apart. Geometry and collision remain present throughout. Published servers skip this step. Run `lune run scripts/studio-test multi.round` to check the two-client startup and three competitions.
 
 For new textures, regenerate the affected models and build the place. Open that place in one Studio window, let texture processing finish, and save a local copy as `build/packed.rbxl`. Use a copy from this project and owner. Then run the following from the repo root.
 
