@@ -62,7 +62,7 @@ end
 local function destination(item: Order): (Vector3, string)
 	local station = Workshop.stations[item.route[item.index]]
 	if not station then
-		return item.car:GetPivot().Position + Vector3.yAxis * 3,
+		return item.car:GetPivot().Position + Vector3.yAxis * 2,
 			string.format("Your bay %02d", tonumber(item.car:GetAttribute("BayNumber")) or 0)
 	end
 	return workspace.Garage:GetPivot():PointToWorldSpace(Vector3.new(station.x, 3, station.z)),
@@ -103,7 +103,7 @@ function ShopRun.refresh(hud: any)
 			"%d/%d collected   •   %s",
 			item.index - 1,
 			count,
-			if installing then "Return to your bay" else title
+			if installing then title .. "  /  Auto lift & fit" else title
 		)
 	)
 end
@@ -154,7 +154,7 @@ function ShopRun.start(
 		Size = UDim2.fromOffset(146, 46),
 		Parent = screen,
 	}, function()
-		if order and not order.busy then
+		if order and (not order.busy or order.index > #order.route) then
 			ShopRun.cancel()
 			hud.setMessage("Order cancelled")
 		end
@@ -225,35 +225,10 @@ function ShopRun.act(hud: any)
 		Sounds.play("Pickup")
 	else
 		item.busy = true
-		item.cancel.Visible = false
 		item.marker.Enabled = false
 		hud.setAction("Installing...")
-		if not player:GetAttribute("ReduceMotion") then
-			local response = Remote.invoke("WorkshopCase", "Fit")
-			if order ~= item then
-				return
-			end
-			if not response.ok then
-				item.busy = false
-				item.cancel.Visible = true
-				hud.setMessage("Stand beside your bay to install")
-				ShopRun.refresh(hud)
-				return
-			end
-			Installation.play(item.car, item.restore, hud)
-		end
-		if order ~= item then
-			return
-		end
-		if player:GetAttribute("MatchId") then
-			ShopRun.cancel()
-			return
-		end
-		local draft = item.draft
-		local result = Remote.invoke(
-			"SetBuild",
-			{ paint = draft.paint, parts = draft.parts, suspension = draft.suspension }
-		)
+		Installation.play(item.car, item.restore, hud)
+		local result = Remote.invoke("WorkshopCase", "Fit", item.car, item.draft)
 		if order ~= item then
 			return
 		end

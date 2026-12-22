@@ -276,6 +276,11 @@ local function onMainAction()
 		ShopRun.act(hud)
 		return
 	end
+	local own = VehicleController.getOwn()
+	if own and own:GetAttribute("LiftState") and own:GetAttribute("LiftState") ~= "Lowered" then
+		hud.setMessage("Lower the car at the illuminated lift console first")
+		return
+	end
 	if model and not isFarAway(model) then
 		openSession(model)
 	else
@@ -298,7 +303,9 @@ local function refreshAction()
 	local own = VehicleController.getOwn()
 	local model = getSelected()
 	local name = selected.displayName
-	if not model then
+	if own and own:GetAttribute("LiftState") and own:GetAttribute("LiftState") ~= "Lowered" then
+		hud.setAction("Lift  /  " .. tostring(own:GetAttribute("LiftState")))
+	elseif not model then
 		hud.setAction(`Bring out {name}`)
 	elseif isFarAway(model) then
 		hud.setAction(`Return {name}`)

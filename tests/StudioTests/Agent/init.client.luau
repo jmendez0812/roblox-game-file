@@ -54,6 +54,27 @@ local suites: { [string]: { [string]: (test: any, options: any) -> () } } = {
 }
 
 local actions: { [string]: (...any) -> any } = {
+	liftView = function(bayName, carName, y, height)
+		local rig = workspace.Garage.Bays[bayName].HydraulicLift
+		local car = workspace.Vehicles[carName]
+		local function synced()
+			return rig:GetAttribute("State") == "Raised"
+				and math.abs(car:GetPivot().Y - y - height) < 0.15
+				and math.abs(rig.Carriage.Crosshead.Position.Y - 0.64 - y - height) < 0.2
+		end
+		local deadline = os.clock() + 1
+		while not synced() and os.clock() < deadline do
+			task.wait()
+		end
+		return if synced() then "ok" else "out of sync"
+	end,
+	workView = function(name, owner)
+		local actor = if owner then workspace[owner] else game.Players.LocalPlayer.Character
+		local tool = actor:WaitForChild(name, 1)
+		return if tool and tool:FindFirstChildWhichIsA("WeldConstraint", true)
+			then "ok"
+			else "missing"
+	end,
 	roundButtons = function(names)
 		local gui = game:GetService("Players").LocalPlayer.PlayerGui
 		for _, name in names do

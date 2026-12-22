@@ -94,7 +94,7 @@ function Cargo.request(
 		not car
 		or player:GetAttribute("MatchId")
 		or type(department) ~= "string"
-		or (department ~= "Fit" and not Workshop.stations[department])
+		or not Workshop.stations[department]
 	then
 		return { ok = false, error = "Unavailable" }
 	end
@@ -109,41 +109,6 @@ function Cargo.request(
 		or not root:IsA("BasePart")
 	then
 		return { ok = false, error = "NoCharacter" }
-	end
-	if department == "Fit" then
-		local cases = character:FindFirstChild("WorkshopCargo")
-		local pivot = car:GetPivot()
-		if
-			not cases
-			or not car:GetAttribute("IsInBay")
-			or humanoid.SeatPart
-			or character:GetAttribute("FittingAt")
-			or (root.Position - (pivot.Position + Vector3.yAxis * 3)).Magnitude > 14
-		then
-			return { ok = false, error = "OutOfRange" }
-		end
-		-- Orient the player at the work surface using the server's parked model.
-		local rear = cases:FindFirstChild("Exhaust") ~= nil
-		local size = car:GetExtentsSize()
-		local z = if rear then size.Z * 0.5 + 2.98 else -size.Z * 0.31
-		local x = if rear then -1.25 else size.X * 0.5 + 2.93
-		local height = humanoid.HipHeight + root.Size.Y / 2
-		if humanoid.RigType == Enum.HumanoidRigType.R6 then
-			height += 2
-		end
-		local station = pivot * CFrame.new(x, height + 0.12, z)
-		local facing = if rear then Vector3.new(0.25, 0, -1) else Vector3.new(-1, 0, 0)
-		character:PivotTo(station * CFrame.lookAt(Vector3.zero, facing))
-		root.AssemblyLinearVelocity = Vector3.zero
-		character:SetAttribute("HoldingTablet", nil)
-		local stamp = workspace:GetServerTimeNow()
-		character:SetAttribute("FittingAt", stamp)
-		task.delay(3, function()
-			if character:GetAttribute("FittingAt") == stamp then
-				character:SetAttribute("FittingAt", nil)
-			end
-		end)
-		return { ok = true, value = true }
 	end
 	local counter = workspace.Garage.PartsCounters:FindFirstChild(department)
 	local cabinet = counter and counter:FindFirstChild("Cabinet")

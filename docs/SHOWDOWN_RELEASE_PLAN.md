@@ -64,9 +64,17 @@ To revise the set, edit `scripts/blockouts/Showroom.luau` or `scripts/blockouts/
 
 ### Phase 3 workshop pass
 
-The walking lobby has Showdown and Tuner Shop kiosks. The garage reuses the existing Painter floor maps, with five rolling counters and individual task lights. Practice orders group cosmetic changes by department, show the pending build locally, and submit one normal validated build on return. The inventory tablet tracks the route. The server checks pickup distance and attaches one visible case per department. Install all plays a local fitting animation unless reduced motion is enabled. Order identity and progression remain client-side and would need server validation before adding rewards or mandatory pickups.
+The walking lobby has Showdown and Tuner Shop kiosks. The garage reuses the existing Painter floor maps, with five rolling counters and individual task lights. Practice orders group cosmetic changes by department, show the pending build locally, and submit one normal validated build on return. The inventory tablet tracks the route. The server checks pickup distance and attaches one visible case per department. Install all submits the draft to the server, which verifies the required cases and runs the lift before committing the build. The route display and preview remain local. Practice cases have no economic value.
 
 Run `lune run scripts/studio-test lobby.shoprun` to verify a practice order and `lune run scripts/studio-test multi.round` for competition. All twelve bays have owner and vehicle signs, paint accents and portable equipment while occupied. Clients render the held tablet and mechanic poses from character attributes. Remaining work includes themed backdrops and the phone and six-player performance pass below.
+
+### Phase 3.1 hydraulic service
+
+The stationary server fits a two-post rig to each generated parking marker. It removes only overlapping decorative lift props in the running game. The legacy driving build keeps its original lift props. Each active car retains its anchored root and welded assembly. The server moves the carriage and vehicle together relative to the bay marker and restores collision after the landing area clears.
+
+Adjust heights, travel speed, automatic return time, work duration and attachment names in `src/shared/Config/ServicePlan.luau`. Each order visits every changed body slot, one representative front wheel and one rear suspension station when selected, and the exhaust mount when needed. One successful commit applies the full set. A cancellation or interrupted session resets to the parked transform immediately. The E prompt checks the owning player and distance independently of its client visibility.
+
+Run the four stationary suites separately with `lune run scripts/studio-test` followed by `parked`, `lobby.shoprun`, `multi.lifts` or `multi.round`. The dedicated lift session disconnects its second simulated player as its last test.
 
 ### Original reference and target
 

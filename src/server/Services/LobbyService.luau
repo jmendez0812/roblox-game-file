@@ -28,6 +28,7 @@ local ARRIVAL_SPREAD = 3
 local ARRIVAL_HEIGHT = 3.5
 local FEATURED_CAR_NAME = "FeaturedCar"
 
+local Lift = require("./LiftService")
 local PartsCargo = require("./PartsCargo")
 local LobbyService = {}
 
@@ -128,6 +129,7 @@ function LobbyService.travel(
 	if humanoid.SeatPart then
 		return { ok = false, error = "InVehicle" }
 	end
+	Lift.reset(player)
 	PartsCargo.clear(player)
 	local character = player.Character :: Model
 	character:SetAttribute("HoldingTablet", nil)

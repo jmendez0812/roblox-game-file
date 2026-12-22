@@ -21,6 +21,7 @@ local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
 local DrivingConfig = require(Shared.Config.DrivingConfig)
 local DrivingService = require("./DrivingService")
+local Lift = require("./LiftService")
 local Station = require("./BayStation")
 local PartsCargo = require("./PartsCargo")
 local RemoteRegistry = require("../Network/RemoteRegistry")
@@ -118,6 +119,7 @@ function VehicleService.despawn(player: Player)
 	PartsCargo.clear(player)
 	local vehicle = active[player]
 	if vehicle then
+		Lift.detach(player)
 		vehicle.release()
 		active[player] = nil
 		if DrivingConfig.enabled then
@@ -151,6 +153,7 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 	end
 	local current = active[player]
 	if current and current.definition == definition then
+		Lift.reset(player)
 		PartsCargo.clear(player)
 		if DrivingConfig.enabled then
 			DrivingService.park(player, bayPivot(current.bay))
@@ -191,6 +194,9 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 		release = Station.assign(bay, player, model, definition.displayName),
 	}
 	model.Parent = vehiclesFolder
+	if not DrivingConfig.enabled then
+		Lift.attach(player, bay, model)
+	end
 	return { ok = true, value = true }
 end
 
@@ -201,6 +207,9 @@ function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteR
 	local definition = if type(vehicleId) == "string" then VehicleConfig[vehicleId] else nil
 	if definition and not VehicleAccess.canUse(definition) then
 		return { ok = false, error = "NotOwned" }
+	end
+	if Lift.locked(player) then
+		return { ok = false, error = "LiftBusy" }
 	end
 	return VehicleService.bringOut(player, vehicleId)
 end
@@ -223,6 +232,9 @@ function VehicleService.setBuild(
 		return { ok = false, error = "VehicleInUse" }
 	end
 
+	if Lift.locked(player) then
+		return { ok = false, error = "LiftBusy" }
+	end
 	local deadline = player:GetAttribute("BuildDeadline")
 	if type(value) == "table" and (value :: any).matchId ~= player:GetAttribute("MatchId") then
 		return { ok = false, error = "StaleBuild" }
@@ -245,10 +257,19 @@ function VehicleService.start()
 	checkPartModels()
 	loadBaseModels()
 	loadBays()
+	if not DrivingConfig.enabled then
+		Lift.init(bays)
+	end
 
 	RemoteRegistry.bind("SpawnVehicle", VehicleService.spawn)
 	RemoteRegistry.bind("SetBuild", VehicleService.setBuild)
-	RemoteRegistry.bind("WorkshopCase", function(player, id)
+	RemoteRegistry.bind("WorkshopCase", function(player, id, car, draft)
+		if id == "Fit" then
+			return Lift.fit(player, car, draft)
+		end
+		if id == "Clear" then
+			Lift.reset(player)
+		end
 		local vehicle = active[player]
 		return PartsCargo.request(player, id, vehicle and vehicle.model)
 	end)

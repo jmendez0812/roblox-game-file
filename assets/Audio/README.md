@@ -9,6 +9,10 @@ Two workshop effects are ready for owner upload. The MP3 masters are local in `b
 
 Generated with ElevenLabs Sound Effects v2 in [Workshop Foley](https://elevenlabs.io/app/flows/DdKPC4dOfnyoWoOZe9RC). Check the account license before commercial release. Grant audio access to the experience when importing.
 
+## Spatial workshop effects
+
+`src/client/UI/WorkshopAudio.luau` uses Roblox's bundled `action_falling.ogg`, `volume_slider.ogg` and `action_jump_land.mp3` under `rbxasset://sounds/`. A filtered loop and pitched tone follow hydraulic travel, with a short latch sound at each end. The mechanic's tool uses timed pulses or an air hiss. Effects attenuate from 7 to 40 studs and follow the interface sound volume. These effects require no owner uploads. The separate Pickup and Install confirmation cues still need uploaded IDs.
+
 ## How a sound gets into the game
 
 1. Make or license the sound (see [Sources](#sources)). Keep the source file in the folder for its area,

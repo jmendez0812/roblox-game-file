@@ -1,4 +1,6 @@
 -- Render the replicated work pose on each client so it can follow the local rig.
+local Audio = require("./UI/WorkshopAudio")
+local Plan = require(game.ReplicatedStorage.Shared.Config.ServicePlan)
 local Players = game:GetService("Players")
 local Run = game:GetService("RunService")
 local cyan = Color3.fromHex("54DDE9")
@@ -10,9 +12,13 @@ local function angle(x: number, y: number, z: number)
 	return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
 end
 
-local function prop(character: Model, hand: BasePart, tablet: boolean)
+local function prop(character: Model, hand: BasePart, tablet: boolean, kind: string)
 	local model = Instance.new("Model")
-	model.Name = if tablet then "HeldTablet" else "SocketDriver"
+	model.Name = if tablet
+		then "HeldTablet"
+		elseif kind == "Paint" then "SprayGun"
+		elseif kind == "Suspension" or kind == "Aero" then "Ratchet"
+		else "SocketDriver"
 	local grip = at(0, if hand.Name == "Right Arm" then -0.92 else -0.22, 0)
 	local function piece(
 		name: string,
@@ -43,6 +49,7 @@ local function prop(character: Model, hand: BasePart, tablet: boolean)
 		weld.Part1 = p
 		weld.Parent = p
 		p.Parent = model
+		return p
 	end
 	if tablet then
 		grip *= at(-0.84, -0.18, 0) * angle(-121, 0, 0)
@@ -62,6 +69,30 @@ local function prop(character: Model, hand: BasePart, tablet: boolean)
 		for i = -1, 1 do
 			piece("Badge", v(0.12, 0.42, 0.035), at(i * 0.22, 0, -0.098) * angle(0, 0, -28), cyan)
 		end
+	elseif kind == "Paint" then
+		piece("Grip", v(0.24, 0.23, 0.72), at(0, 0, 0), ink)
+		piece("Nozzle", v(0.88, 0.23, 0.23), at(0, -0.42, -0.28) * angle(0, 0, 90), chrome, true)
+		piece("Cup", v(0.53, 0.43, 0.43), at(0, -0.27, -0.64) * angle(0, 90, 0), chrome, true)
+		local jet = piece("Air", v(0.1, 0.1, 0.1), at(0, -0.88, -0.28), chrome)
+		jet.Transparency = 1
+		local mist = Instance.new("ParticleEmitter")
+		mist.Name = "Mist"
+		mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		mist.Color = ColorSequence.new((character:GetAttribute("SprayColor") or chrome) :: Color3)
+		mist.Transparency = NumberSequence.new(0.75, 1)
+		mist.Size = NumberSequence.new(0.14, 1.1)
+		mist.EmissionDirection = Enum.NormalId.Bottom
+		mist.SpreadAngle = Vector2.new(17, 17)
+		mist.Rate = 48
+		mist.Lifetime = NumberRange.new(0.18, 0.25)
+		mist.Speed = NumberRange.new(5, 7)
+		mist.Enabled = false
+		mist.Parent = jet
+	elseif kind == "Suspension" or kind == "Aero" then
+		piece("Handle", v(0.24, 0.5, 0.24), at(0, 0, 0), ink)
+		piece("Shaft", v(0.97, 0.125, 0.125), at(0, -0.64, 0) * angle(0, 0, 90), chrome, true)
+		piece("Head", v(0.21, 0.34, 0.34), at(0, -1.13, 0) * angle(0, 90, 0), chrome, true)
+		piece("Socket", v(0.26, 0.17, 0.17), at(0, -1.13, -0.21) * angle(0, 90, 0), ink, true)
 	else
 		piece("Handle", v(0.26, 0.3, 0.81), at(0, 0, 0.05), ink)
 		piece("Battery", v(0.54, 0.52, 0.3), at(0, 0, 0.53), ink)
@@ -81,7 +112,14 @@ local function prop(character: Model, hand: BasePart, tablet: boolean)
 end
 
 local function pose(character: Model, hand: BasePart, stamp: number?)
-	local held = prop(character, hand, stamp == nil)
+	local kind = tostring(character:GetAttribute("WorkKind"))
+	local held = prop(character, hand, stamp == nil, kind)
+	local mist = held:FindFirstChildWhichIsA("ParticleEmitter", true)
+	local body = held:FindFirstChildWhichIsA("BasePart")
+	local audio = if stamp and body then Audio.tool(body, kind) else nil
+	local reduced = Players.LocalPlayer:GetAttribute("ReduceMotion") == true
+	local target = character:GetAttribute("WorkTarget")
+	local torso = character:FindFirstChild("HumanoidRootPart")
 	local joints: { [string]: any } = {}
 	for _, joint in character:GetDescendants() do
 		if joint:IsA("Motor6D") or joint:IsA("AnimationConstraint") then
@@ -91,7 +129,7 @@ local function pose(character: Model, hand: BasePart, stamp: number?)
 	end
 	local function set(name: string, rotation: CFrame)
 		local joint = joints[name]
-		if joint and joint.Parent then
+		if joint and joint.Parent and (joint:IsA("Motor6D") or joint.Attachment0) then
 			local basis = if joint:IsA("Motor6D")
 				then joint.C0.Rotation
 				else joint.Attachment0.CFrame.Rotation
@@ -111,16 +149,77 @@ local function pose(character: Model, hand: BasePart, stamp: number?)
 			set("Neck", angle(-16, 0, 0))
 			return
 		end
-		local t = math.clamp((workspace:GetServerTimeNow() - stamp) / 2.1, 0, 1)
+		local t = math.clamp((workspace:GetServerTimeNow() - stamp) / Plan.duration, 0, 1)
 		local reach = math.clamp(math.min(t * 4, (1 - t) * 5), 0, 1)
 		reach = reach * reach * (3 - 2 * reach)
-		local stroke = math.sin(t * math.pi * 8) * reach
-		set("Waist", angle(-24 * reach, 6 * reach, 0))
-		set("Neck", angle(-14 * reach, 0, 0))
-		set("RightShoulder", angle(20 + 34 * reach + stroke * 5, 9 * reach, 0))
-		set("RightElbow", angle(22 + 8 * stroke, 0, 0))
-		set("RightWrist", angle(0, stroke * 18, 0))
-		set("LeftShoulder", angle(50 * reach, -14 * reach, 0))
+		if audio then
+			audio(t)
+		end
+		if mist then
+			mist.Enabled = t > 0.2 and t < 0.8 and not reduced
+		end
+		local moving = if reduced then 0 else reach
+		local wave = math.sin(t * math.pi * 6) * moving
+		local wheel = kind == "Wheels"
+		local lower = kind == "Suspension"
+		local overhead = kind == "Exhaust"
+		local paint = kind == "Paint"
+		local crouch = if wheel then 53 elseif lower then 43 else 0
+		local bend = crouch * reach
+		local drop = if torso and torso:IsA("BasePart")
+			then torso.Size.Y * (1 - math.cos(math.rad(bend)))
+			else 0
+		if joints.Root then
+			set("Root", at(0, -drop, 0))
+			for _, side in { "Left", "Right" } do
+				set(side .. "Hip", angle(bend, 0, 0))
+				set(side .. "Knee", angle(-2 * bend, 0, 0))
+				set(side .. "Ankle", angle(bend, 0, 0))
+			end
+		end
+		local pitch = 0
+		if typeof(target) == "Vector3" and torso and torso:IsA("BasePart") then
+			local delta = target - torso.Position
+			pitch = math.deg(
+				math.atan2(
+					delta.Y - 0.65 + drop,
+					math.max(1, Vector3.new(delta.X, 0, delta.Z).Magnitude)
+				)
+			)
+		end
+		-- Account for the raised wrist and the driver barrel above the grip.
+		local toolPitch = if wheel
+			then -14
+			elseif lower then -11
+			elseif paint then -9
+			elseif overhead then -5
+			else -8
+		local lean = if overhead then 11 elseif paint then -6 elseif lower then -22 else -13
+		local sweep = if paint then 23 * wave elseif wheel then 6 * wave else 0
+		local drive = if lower
+			then 12 * wave
+			elseif overhead then 3 * wave
+			elseif paint then 0
+			else 5 * wave
+		local flex = if not joints.RightElbow then 0 elseif overhead then 40 else 21
+		set("Waist", angle(lean * reach, sweep * 0.35, 0))
+		if joints.RootJoint then
+			-- R6 has no knees or waist. Settle into a staggered stance.
+			set("RootJoint", at(0, -drop * 0.56, 0) * angle(lean * reach, 0, 0))
+			set("RightHip", angle(bend * 0.65 - lean * reach, 0, 0))
+			set("LeftHip", angle(-bend * 0.65 - lean * reach, 0, 0))
+		end
+		set("Neck", angle((pitch - lean) * reach, 0, 0))
+		set(
+			"RightShoulder",
+			angle((90 + pitch + toolPitch - lean - flex) * reach + drive, 14 * reach + sweep, 0)
+		)
+		set("RightElbow", angle(flex * reach - drive * 0.55, 0, 0))
+		set("RightWrist", angle(0, if paint then 0 else wave * 16, 0))
+		set(
+			"LeftShoulder",
+			angle((if paint then 16 else 64 + pitch - lean) * reach, -16 * reach, 0)
+		)
 		set("LeftElbow", angle(20 * reach, 0, 0))
 	end)
 	return function()

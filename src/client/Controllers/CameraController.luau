@@ -54,6 +54,8 @@ local stick = Vector2.zero
 local zoomOut, zoomIn = 0, 0
 
 local CameraController = {}
+local workPoint: Vector3? = nil
+local workOffset = Vector3.zero
 
 local function zoomBy(studs: number)
 	goal.distance = math.clamp(goal.distance + studs, MIN_DISTANCE, MAX_DISTANCE)
@@ -105,7 +107,12 @@ local function update(deltaTime: number)
 	current.distance += (goal.distance - current.distance) * alpha
 
 	local pivot = model:GetPivot()
-	local focus = pivot.Position + Vector3.new(0, FOCUS_HEIGHT, 0)
+	local center = pivot.Position + Vector3.new(0, FOCUS_HEIGHT, 0)
+	workOffset = workOffset:Lerp(
+		if workPoint then workPoint - center else Vector3.zero,
+		1 - math.exp(-6 * deltaTime)
+	)
+	local focus = center + workOffset
 	local direction = (pivot.Rotation * CFrame.Angles(0, current.yaw, 0) * CFrame.Angles(
 		current.pitch,
 		0,
@@ -219,6 +226,17 @@ function CameraController.lookFrom(degrees: number)
 	goal.yaw += (turn + math.pi) % (2 * math.pi) - math.pi
 end
 
+-- Approach each work area using the same orbit and obstacle handling.
+function CameraController.workAt(point: Vector3?, yaw: number, pitch: number)
+	if not target or not workspace.CurrentCamera then
+		return
+	end
+	workPoint = point
+	CameraController.lookFrom(yaw)
+	goal.pitch = math.rad(pitch)
+	goal.distance = if point then 12 else fittingDistance(target, workspace.CurrentCamera)
+end
+
 function CameraController.focus(model: Model)
 	CameraController.release()
 	local camera = Workspace.CurrentCamera
@@ -266,6 +284,8 @@ function CameraController.release()
 		return
 	end
 	target = nil
+	workPoint = nil
+	workOffset = Vector3.zero
 	RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
 	for _, connection in connections do
 		connection:Disconnect()
