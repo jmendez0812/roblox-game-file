@@ -535,18 +535,25 @@ function LobbyController.start()
 
 	refreshProfile()
 	bindInput()
-	require("./RoundController").start(makeScreen("Showdown", 12, false), function(active)
-		inRound = active
-		if active then
-			panel.close()
-			closeMenu()
-			CustomizationController.setBlocked(false, "Lobby")
-		else
-			location = "Unknown"
-			setLocation(readLocation())
+	require("./RoundController").start(
+		makeScreen("Showdown", 12, false),
+		function(active)
+			inRound = active
+			if active then
+				panel.close()
+				closeMenu()
+				CustomizationController.setBlocked(false, "Lobby")
+			else
+				location = "Unknown"
+				setLocation(readLocation())
+			end
+			refreshHud()
+		end,
+		settings,
+		function()
+			return location == "Showroom" and not isTravelling and not panel.isOpen()
 		end
-		refreshHud()
-	end, settings)
+	)
 	task.spawn(startTurntable)
 	task.spawn(function()
 		while true do

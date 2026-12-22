@@ -39,6 +39,8 @@ local function publish(round: any)
 				id = round.id,
 				phase = round.phase,
 				deadline = round.deadline,
+				started = round.started,
+				roster = round.roster,
 				theme = round.theme,
 				slot = entry.slot,
 				vehicle = entry.choice,
@@ -55,11 +57,33 @@ end
 
 local function phase(round: any, name: string, seconds: number)
 	round.phase = name
-	round.deadline = now() + seconds
+	round.started = now()
+	round.deadline = round.started + seconds
 	for _, entry in round.entries do
 		entry.player:SetAttribute("BuildDeadline", if name == "Build" then round.deadline else nil)
 	end
 	publish(round)
+	-- A public feed carries presentation data only. Votes and readiness
+	-- remain per player and never trigger a spectator refresh.
+	local broadcast = name == "Intro" or name == "Showcase" or name == "Vote" or name == "Results"
+	RS:SetAttribute(
+		"ShowdownLive",
+		if broadcast
+			then Http:JSONEncode({
+				id = round.id,
+				phase = name,
+				started = round.started,
+				deadline = round.deadline,
+				theme = round.theme,
+				show = if round.showing then round.showing.slot else nil,
+				rows = round.rows,
+				count = #round.entries,
+				roster = round.roster,
+				message = round.message,
+				spectator = true,
+			})
+			else nil
+	)
 end
 
 local function everyone(round: any, check: (any) -> boolean): boolean
@@ -112,10 +136,20 @@ local function action(
 	elseif command == "Vote" and round.phase == "Vote" then
 		local target = round.showing
 		local score = Rules.score(value)
-		if target == entry or not score or value.slot ~= target.slot or target.votes[player] then
+		if
+			type(value) ~= "table"
+			or target == entry
+			or not score
+			or value.slot ~= target.slot
+			or target.votes[player]
+		then
 			return { ok = false, error = "InvalidVote" }
 		end
 		target.votes[player] = score
+		-- Retain validated category totals for the scorecards only.
+		for _, category in { "style", "theme", "creativity" } do
+			target.totals[category] += value[category]
+		end
 	else
 		return { ok = false, error = "WrongPhase" }
 	end
@@ -130,6 +164,29 @@ function MatchHandoff.bind()
 			active.byPlayer[player].left = true
 		end
 	end)
+end
+
+local function capture(round: any, folder: Folder): boolean
+	-- Freeze the server's last confirmed appearance, independent of client preview and streaming.
+	for _, entry in round.entries do
+		local vehicle = VehicleService.get(entry.player)
+		if not vehicle then
+			return false
+		end
+		local copy = vehicle.model:Clone()
+		copy.Name = tostring(entry.slot)
+		copy:SetAttribute("OwnerUserId", nil)
+		copy.ModelStreamingMode = Enum.ModelStreamingMode.Default
+		for _, part in copy:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+			end
+		end
+		copy:PivotTo(CFrame.identity)
+		copy.Parent = folder
+	end
+
+	return true
 end
 
 local function play(round: any): boolean
@@ -163,6 +220,24 @@ local function play(round: any): boolean
 			return false
 		end
 	end
+	-- Stream the selected loaners before the timed editor opens. Reuse the
+	-- same slot numbers for the final builds, in a separate snapshot.
+	local grid = Instance.new("Folder")
+	grid.Name = "Grid"
+	grid.Parent = round.stage
+	local roster = {}
+	for _, entry in round.entries do
+		table.insert(roster, { name = entry.player.DisplayName, vehicle = entry.choice })
+	end
+	round.roster = roster
+	if not capture(round, grid) then
+		return false
+	end
+	phase(round, "Intro", 3.2 + math.min(2.35, 12 / #roster) * #roster)
+	if not waitPhase(round) then
+		return false
+	end
+	grid:Destroy()
 	phase(
 		round,
 		"Build",
@@ -174,23 +249,8 @@ local function play(round: any): boolean
 		return false
 	end
 	phase(round, "Locked", timing.lock)
-	-- Freeze the server's last confirmed appearance, independent of client preview and streaming.
-	for _, entry in round.entries do
-		local vehicle = VehicleService.get(entry.player)
-		if not vehicle then
-			return false
-		end
-		local copy = vehicle.model:Clone()
-		copy.Name = tostring(entry.slot)
-		copy:SetAttribute("OwnerUserId", nil)
-		copy.ModelStreamingMode = Enum.ModelStreamingMode.Default
-		for _, part in copy:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.Anchored = true
-			end
-		end
-		copy:PivotTo(CFrame.identity)
-		copy.Parent = round.stage
+	if not capture(round, round.stage) then
+		return false
 	end
 	if not waitPhase(round) then
 		return false
@@ -212,6 +272,17 @@ local function play(round: any): boolean
 	end
 	round.showing = nil
 	round.rows = Rules.ranking(round.entries)
+	for _, row in round.rows do
+		if row.count > 0 then
+			local totals = round.entries[row.slot].totals
+			row.breakdown = string.format(
+				"Style %.1f     /     Theme %.1f     /     Creativity %.1f",
+				totals.style / row.count,
+				totals.theme / row.count,
+				totals.creativity / row.count
+			)
+		end
+	end
 	if round.rows[#round.rows].count == 0 then
 		round.message = "Incomplete voting • No winner"
 	end
@@ -250,7 +321,12 @@ function MatchHandoff.start(players: { Player })
 		{ id = id, entries = {}, byPlayer = {}, theme = lastTheme, stage = stage, deadline = 0 }
 	active = round
 	for slot, player in players do
-		local entry = { slot = slot, player = player, votes = {} }
+		local entry = {
+			slot = slot,
+			player = player,
+			votes = {},
+			totals = { style = 0, theme = 0, creativity = 0 },
+		}
 		table.insert(round.entries, entry)
 		round.byPlayer[player] = entry
 		entry.removing = player.CharacterRemoving:Connect(function()

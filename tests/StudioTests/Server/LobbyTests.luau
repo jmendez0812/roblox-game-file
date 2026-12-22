@@ -100,9 +100,44 @@ return function()
 				waitFor("Select")
 				press(everyone[1], { "Select_tuner_coupe_01" })
 				press(everyone[2], { "Select_sports_coupe_01" })
+				local intro = waitFor("Intro")
+				local function view(i)
+					return Harness.call(everyone[i], 4, "broadcastView")
+				end
+				local opening = view(1)
+				test.check(
+					opening.second
+						and opening.lights == 2
+						and opening.parts < 130
+						and opening.level > 1100,
+					"opening pair and stage budget"
+				)
+				if attempt == 1 then
+					press(everyone[1], { "SkipShot" })
+					task.wait(0.5)
+					test.check(view(1).skip and not view(2).skip, "local skip only")
+				end
+				local function sample(seconds)
+					task.wait(math.max(0, intro.started + seconds - workspace:GetServerTimeNow()))
+					return view(2)
+				end
+				local first = sample(2.7)
+				local second = sample(4.95)
+				test.check(first.shot == "Reveal1" and second.shot == "Reveal2", "both solo shots")
+				test.check(
+					first.sound and second.brightness > 0 and first.level ~= second.level,
+					"moving camera, live ambience and spotlights"
+				)
+				test.check(sample(6.7).shot == "Grid", "final comparison")
 				waitFor("Build")
+				test.check(view(1).clean, "intro cleanup")
 				for i, p in everyone do
-					press(p, { if i == 1 then "Redline" else "Sunburst", "LockBuild" })
+					press(
+						p,
+						if i == 1
+							then { "Redline", "LockBuild" }
+							else { "Sunburst", "Exhaust", "exhaust_solvane_oval", "LockBuild" }
+					)
 				end
 				for i = 1, 2 do
 					local show = waitFor("Showcase", i)
@@ -113,6 +148,14 @@ return function()
 							== (if i == 1 then "#C8141E" else "#F5B81C"),
 						"locked paint"
 					)
+					if i == 2 then
+						task.wait(math.max(0, show.started + 2.5 - Workspace:GetServerTimeNow()))
+						local cut = view(1)
+						test.check(
+							cut.detail == "Twin Oval" and cut.shot == "Detail2/1",
+							"fitted exhaust close-up"
+						)
+					end
 					waitFor("Vote", i)
 					local bad = Harness.call(
 						everyone[i],
@@ -126,7 +169,7 @@ return function()
 					test.check(not bad.ok, "self vote refused")
 					press(everyone[3 - i], {
 						"Entry",
-						if i == 1 then "style5" else "style3",
+						if i == 1 or attempt == 3 then "style5" else "style3",
 						"theme4",
 						"creativity4",
 						"SubmitVote",
@@ -138,10 +181,28 @@ return function()
 					"garage finishes restored"
 				)
 				test.check(
-					results.rows[1].score == 440 and results.rows[2].score == 360,
+					results.rows[1].score == 440
+						and string.find(results.rows[1].breakdown, "Style 5.0", 1, true) ~= nil
+						and results.rows[2].score == (if attempt == 3 then 440 else 360),
 					"weighted results"
 				)
-				task.wait(14)
+				task.wait(2.8)
+				local final = view(1)
+				test.check(
+					final.shot == "Verdict"
+						and final.second
+						and final.heading
+							== (if attempt == 3
+								then "SHARED FIRST PLACE"
+								else results.rows[1].name .. " wins"),
+					"correct winner or shared podium"
+				)
+				task.wait(11.2)
+				local returned = view(1)
+				test.check(
+					returned.clean and returned.level < 1100,
+					"stage released and lobby camera restored"
+				)
 				for _, p in everyone do
 					test.check(not p:GetAttribute("MatchId") and isInShowroom(p), "back to lobby")
 				end
@@ -152,6 +213,59 @@ return function()
 			end
 		end,
 		{ mode = "multi" }
+	)
+	Harness.add(
+		"Lobby",
+		"multi.broadcast",
+		"spectator follows server time and leaves safely on disconnect",
+		function(_, test)
+			local players = Harness.players()
+			test.need(#players == 3, "three clients connected")
+			local a, b, observer = players[1], players[2], players[3]
+			local handoff = require(game.ServerScriptService.Server.Services.MatchHandoff)
+			handoff.start({ a, b })
+			local function press(who, names)
+				local result = Harness.call(who, 15, "roundButtons", names)
+				test.need(result == "ok", tostring(result))
+			end
+			local function view(who)
+				return Harness.call(who, 4, "broadcastView")
+			end
+			press(a, { "Select_sports_coupe_01" })
+			press(b, { "Select_tuner_coupe_01" })
+			press(observer, { "WatchShow" })
+			local feed = game.HttpService:JSONDecode(ReplicatedStorage:GetAttribute("ShowdownLive"))
+			task.wait(math.max(0, feed.started + 2.5 - workspace:GetServerTimeNow()))
+			local guest = view(observer)
+			test.check(
+				guest.shot == view(a).shot and guest.second and not guest.vote,
+				"joined in sync"
+			)
+			local denied = Harness.call(observer, 4, "invoke", "RoundAction", feed.id, "Ready")
+			test.check(not denied.ok, "viewer cannot act")
+			press(observer, { "LeaveShow" })
+			test.check(view(observer).clean, "leave clears stage")
+			press(observer, { "WatchShow" })
+			task.wait(0.5)
+			test.need(view(observer).second, "rejoined")
+			b:Kick("Studio presentation disconnect check")
+			local deadline = os.clock() + 12
+			while handoff.busy() and os.clock() < deadline do
+				task.wait(0.2)
+			end
+			test.check(
+				not handoff.busy() and not ReplicatedStorage:GetAttribute("ShowdownLive"),
+				"stage released"
+			)
+			for _, who in { a, observer } do
+				local result = view(who)
+				test.check(
+					result.clean and result.level < 1100 and not who:GetAttribute("MatchId"),
+					"camera recovered"
+				)
+			end
+		end,
+		{ mode = "broadcast" }
 	)
 	add(
 		"arrival",

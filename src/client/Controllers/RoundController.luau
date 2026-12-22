@@ -8,7 +8,9 @@ local Themes = require(RS.Shared.Config.ThemeConfig)
 local Style = require("../UI/Lobby/Style")
 local Remote = require("../Network/RemoteClient")
 local Editor = require("./CustomizationController")
-local Stage = require("./ShowroomStage")
+local Director = require("./ShowdownDirector")
+local ShowHUD = require("../UI/ShowdownHUD")
+local Controls = require("./CharacterControls")
 local RoundController = {}
 local blue = Color3.fromRGB(83, 210, 255)
 local mint = Color3.fromRGB(88, 241, 179)
@@ -45,7 +47,7 @@ local function button(
 	w: number,
 	fn: () -> ()
 ): TextButton
-	return Style.button("primary", {
+	return Style.button(if w == 64 then "secondary" else "primary", {
 		Name = name,
 		Text = title,
 		Position = UDim2.fromOffset(x, y),
@@ -55,103 +57,24 @@ local function button(
 	}, fn)
 end
 
-local function panel(parent: Frame, x: number, y: number, w: number, h: number)
-	local back = Instance.new("Frame")
-	back.Position = UDim2.fromOffset(x, y)
-	back.Size = UDim2.fromOffset(w, h)
-	back.BackgroundColor3 = dark
-	back.BackgroundTransparency = 0.12
-	back.Parent = parent
-	Style.corner(14).Parent = back
-end
-
--- Use the persistent showroom's real lights. Only this viewer sees the anonymous entry.
-local stopDisplay: (() -> ())? = nil
-local function display(parent: Frame, id: string, slot: number, small: boolean, reduced: boolean)
-	if small then
-		panel(parent, 470, 102, 420, 348)
+function RoundController.start(
+	screen: ScreenGui,
+	transition: (boolean) -> (),
+	settings: any,
+	canWatch: () -> boolean
+)
+	local director: any = nil
+	local watching = false
+	local invite: TextButton? = nil
+	local function leave()
+		watching = false
+		if director then
+			director.stop()
+			director = nil
+		end
+		Controls.setEnabled(true)
+		transition(false)
 	end
-	local rect = Instance.new("Frame")
-	rect.Name = "Entry"
-	rect.BackgroundTransparency = 1
-	rect.Position = UDim2.fromOffset(26, 106)
-	rect.Size = UDim2.fromOffset(if small then 440 else 848, 340)
-	rect.Parent = parent
-	task.spawn(function()
-		local folder = RS:WaitForChild(id, 8)
-		local source = folder and folder:WaitForChild(tostring(slot), 6)
-		local camera = workspace.CurrentCamera
-		if not source or not source:IsA("Model") or not rect.Parent or not camera then
-			return
-		end
-		local stage = workspace.Showroom.Display
-		local mount = stage.CarMount
-		local axis = mount.CFrame * CFrame.new(0, mount.Size.Y / 2, 0)
-		local featured = stage:FindFirstChild("FeaturedCar")
-		if featured then
-			featured.Parent = nil
-		end
-		local model = source:Clone()
-		model.Name = "ShowdownEntry"
-		for _, part in model:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.Anchored = true
-				part.CanCollide = false
-				part.CanQuery = false
-				part.CanTouch = false
-			end
-		end
-		local _, size = model:GetBoundingBox()
-		Stage.ground(model)
-		local restore = Stage.clearSightline()
-		local angle = -0.65
-		model:PivotTo(axis * CFrame.Angles(0, angle, 0))
-		model.Parent = workspace
-		local oldType, oldFrame, oldFocus, oldFov =
-			camera.CameraType, camera.CFrame, camera.Focus, camera.FieldOfView
-		camera.CameraType = Enum.CameraType.Scriptable
-		local focus = axis * CFrame.new(0, size.Y * 0.5, 0)
-		local eye = focus.Position + Vector3.new(0, 5, -27)
-		local base = CFrame.lookAt(eye, focus.Position)
-		camera.Focus = focus
-		local function update(dt: number)
-			if not reduced then
-				angle -= dt * 0.35
-				model:PivotTo(axis * CFrame.Angles(0, angle, 0))
-			end
-			-- Fit the entire rotation inside the available voting area, including UI scaling.
-			local view = camera.ViewportSize
-			local area = rect.AbsoluteSize
-			if math.min(area.X, area.Y, view.Y) <= 0 then
-				return
-			end
-			local offset = rect.AbsolutePosition + (area - view) / 2
-			local units = math.max(size.Magnitude * 1.24 / area.X, (size.Y + 5) / area.Y)
-			camera.FieldOfView = math.clamp(
-				math.deg(2 * math.atan(units * view.Y / (2 * (eye - focus.Position).Magnitude))),
-				15,
-				110
-			)
-			camera.CFrame = base * CFrame.new(-offset.X * units, offset.Y * units, 0)
-		end
-		update(0)
-		local connection = Run.RenderStepped:Connect(update)
-		stopDisplay = function()
-			restore()
-			connection:Disconnect()
-			model:Destroy()
-			if featured then
-				featured.Parent = stage
-			end
-			camera.CFrame = oldFrame
-			camera.Focus = oldFocus
-			camera.FieldOfView = oldFov
-			camera.CameraType = oldType
-		end
-	end)
-end
-
-function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), settings: any)
 	local current: any = nil
 	local clock: TextLabel? = nil
 	local card: Frame? = nil
@@ -174,29 +97,71 @@ function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), s
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	local function render()
 		local raw = player:GetAttribute("RoundState")
+		local feed = RS:GetAttribute("ShowdownLive")
 		local previous = current
-		current = if raw then Http:JSONDecode(raw) else nil
+		if raw or not feed then
+			watching = false
+		end
+		local snapshot = raw or (if watching then feed else nil)
+		current = if snapshot then Http:JSONDecode(snapshot) else nil
 		local state = current
-		if stopDisplay then
-			stopDisplay()
-			stopDisplay = nil
+		local phase = state and state.phase
+		local presenting = phase == "Intro"
+			or phase == "Showcase"
+			or phase == "Vote"
+			or phase == "Results"
+		if
+			director
+			and (
+				not presenting
+				or not previous
+				or previous.id ~= state.id
+				or previous.spectator ~= state.spectator
+			)
+		then
+			director.stop()
+			director = nil
 		end
 		screen:ClearAllChildren()
+		invite = nil
 		clock = nil
 		card = nil
 		if not state then
 			if previous then
 				Editor.setBlocked(false, "Round")
-				transition(false)
+				leave()
+			end
+			if feed and not player:GetAttribute("MatchId") then
+				invite = Style.button("secondary", {
+					Name = "WatchShow",
+					Text = "WATCH LIVE",
+					TextSize = 16,
+					Size = UDim2.fromOffset(148, 44),
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -18, 0, 68),
+					Visible = canWatch(),
+					Parent = screen,
+				}, function()
+					if
+						canWatch()
+						and not player:GetAttribute("MatchId")
+						and RS:GetAttribute("ShowdownLive")
+					then
+						watching = true
+						render()
+					end
+				end)
 			end
 			return
 		end
 		if not previous then
 			transition(true)
 		end
-		local phase = state.phase
+		if state.spectator then
+			Controls.setEnabled(false)
+		end
 		local building = phase == "Build"
-		local presenting = phase == "Showcase" or phase == "Vote" or phase == "Results"
+
 		Editor.setBlocked(not building or state.ready == true, "Round")
 		local theme = Themes[state.theme]
 		local background = Instance.new("Frame")
@@ -216,10 +181,6 @@ function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), s
 		Style.corner(16).Parent = root
 		if presenting then
 			root.BackgroundTransparency = 1
-			panel(root, 10, 2, 880, 96)
-			if phase ~= "Vote" or state.slot == state.show or state.voted then
-				panel(root, 90, 452, 720, 58)
-			end
 		else
 			Style.stroke(Color3.fromRGB(40, 95, 135), 1).Parent = root
 		end
@@ -270,8 +231,31 @@ function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), s
 			end
 			return
 		end
-		label(root, "AUTOMOTIVE   /   SHOWDOWN", 26, 14, 320, 30, 16, blue)
-		clock = label(root, "", 765, 10, 112, 40, 24, light)
+		local voting = phase == "Vote"
+			and not state.spectator
+			and state.slot ~= state.show
+			and not state.voted
+		if presenting then
+			if not director then
+				director = Director.new()
+			end
+			local view = ShowHUD(root, state, voting, function()
+				if director then
+					director.skip()
+				end
+			end, function()
+				watching = false
+				render()
+			end, settings.reduceMotion)
+			clock = view.clock
+			director.play(state, view, settings.reduceMotion)
+			if not voting then
+				return
+			end
+		else
+			label(root, "AUTOMOTIVE   /   SHOWDOWN", 26, 14, 320, 30, 16, blue)
+			clock = label(root, "", 765, 10, 112, 40, 24, light)
+		end
 		if phase == "Theme" then
 			label(root, "THEME REVEAL", 0, 128, 900, 42, 22, mint)
 			label(root, theme.displayName, 0, 188, 900, 88, 54, light)
@@ -324,98 +308,38 @@ function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), s
 				19,
 				mint
 			)
-		elseif phase == "Showcase" or phase == "Vote" then
-			local voting = phase == "Vote" and state.slot ~= state.show and not state.voted
-			label(
-				root,
-				`BUILD {state.show} / {state.count}     •     {theme.displayName}`,
-				0,
-				49,
-				900,
-				46,
-				26,
-				light
-			)
-			display(root, state.id, state.show, voting, settings.reduceMotion)
-			if voting then
-				local values: any = { slot = state.show }
-				for row, key in { "style", "theme", "creativity" } do
-					local y = 104 + (row - 1) * 92
-					label(root, string.upper(key), 488, y, 380, 34, 18, blue)
-					local buttons: { TextButton } = {}
-					for n = 1, 5 do
-						buttons[n] = button(
-							root,
-							key .. n,
-							tostring(n),
-							500 + (n - 1) * 73,
-							y + 36,
-							64,
-							function()
-								values[key] = n
-								for index, b in buttons do
-									b.Text = if index == n then "✓ " .. index else tostring(index)
-								end
-								errorText.Text = ""
+		elseif voting then
+			local values: any = { slot = state.show }
+			for row, key in { "style", "theme", "creativity" } do
+				local y = 104 + (row - 1) * 92
+				label(root, string.upper(key), 488, y, 380, 34, 18, blue)
+				local buttons: { TextButton } = {}
+				for n = 1, 5 do
+					buttons[n] = button(
+						root,
+						key .. n,
+						tostring(n),
+						500 + (n - 1) * 73,
+						y + 36,
+						64,
+						function()
+							values[key] = n
+							for index, b in buttons do
+								b.Text = if index == n then "✓ " .. index else tostring(index)
+								b.TextColor3 = if index == n then mint else light
 							end
-						)
-					end
+							errorText.Text = ""
+						end
+					)
 				end
-				button(root, "SubmitVote", "SUBMIT RATINGS", 500, 398, 356, function()
-					if values.style and values.theme and values.creativity then
-						send("Vote", values)
-					else
-						errorText.Text = "Choose one rating in each row."
-					end
-				end)
-			else
-				label(
-					root,
-					if state.slot == state.show
-						then "YOUR BUILD   •   No self-voting"
-						elseif state.voted then "VOTE RECORDED"
-						else "Ratings open after the reveal",
-					0,
-					448,
-					900,
-					48,
-					20,
-					mint
-				)
 			end
-		elseif phase == "Results" then
-			local best = state.rows[1]
-			local tied = state.rows[2] and state.rows[2].score == best.score
-			label(
-				root,
-				if state.message
-					then state.message
-					elseif tied then "Shared first place"
-					else best.name .. " wins!",
-				0,
-				44,
-				900,
-				55,
-				32,
-				light
-			)
-			display(root, state.id, best.slot, true, settings.reduceMotion)
-			for i, row in state.rows do
-				local text = if row.count == 0
-					then "No votes"
-					else string.format("%.2f / 5", row.score / 100)
-				label(
-					root,
-					`#{row.rank}    {row.name}     {text}`,
-					470,
-					110 + (i - 1) * 27,
-					420,
-					27,
-					18,
-					if row.slot == state.slot then mint else light
-				)
-			end
-			label(root, "Unranked   •   Returning to the showroom", 0, 450, 900, 52, 20, blue)
+			button(root, "SubmitVote", "SUBMIT RATINGS", 500, 398, 356, function()
+				if values.style and values.theme and values.creativity then
+					send("Vote", values)
+				else
+					errorText.Text = "Choose one rating in each row."
+				end
+			end)
 		else
 			local titles: any = {
 				Loading = "Getting your cars ready",
@@ -426,7 +350,26 @@ function RoundController.start(screen: ScreenGui, transition: (boolean) -> (), s
 		end
 	end
 	player:GetAttributeChangedSignal("RoundState"):Connect(render)
+	RS:GetAttributeChangedSignal("ShowdownLive"):Connect(function()
+		if not player:GetAttribute("RoundState") and not player:GetAttribute("MatchId") then
+			render()
+		end
+	end)
+	player:GetAttributeChangedSignal("MatchId"):Connect(function()
+		if not player:GetAttribute("RoundState") then
+			render()
+		end
+	end)
+	player.CharacterRemoving:Connect(function()
+		if watching then
+			watching = false
+			render()
+		end
+	end)
 	Run.Heartbeat:Connect(function()
+		if invite then
+			invite.Visible = canWatch()
+		end
 		if clock and current then
 			local seconds = math.max(0, math.ceil(current.deadline - workspace:GetServerTimeNow()))
 			clock.Text = string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)

@@ -32,6 +32,10 @@ function UiSounds.workshopGroup(): SoundGroup
 	return getGroup("Workshop")
 end
 
+function UiSounds.presentationGroup(): SoundGroup
+	return getGroup("Presentation")
+end
+
 function UiSounds.play(cue: string)
 	local config = AudioConfig[cue]
 	if not config or config.assetId == "" then

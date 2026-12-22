@@ -165,10 +165,11 @@ local succeeded, problem = pcall(function()
 		local sessions = {}
 		for _, session in batch.sessions do
 			if sessionNames[session.name] then
-				table.insert(
-					sessions,
-					{ name = session.name, players = session.players, tests = wanted }
-				)
+				table.insert(sessions, {
+					name = if wanted == "multi.broadcast" then "broadcast" else session.name,
+					players = if wanted == "multi.broadcast" then 3 else session.players,
+					tests = wanted,
+				})
 			end
 		end
 		if #sessions > 0 then

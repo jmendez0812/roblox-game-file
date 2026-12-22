@@ -99,6 +99,43 @@ local actions: { [string]: (...any) -> any } = {
 			then "ok"
 			else "missing"
 	end,
+	broadcastView = function()
+		local stage = workspace:FindFirstChild("ShowdownStudio")
+		local gui = game.Players.LocalPlayer.PlayerGui.Showdown
+		local title = gui:FindFirstChild("Headline", true)
+		local detail = gui:FindFirstChild("BuildDetail", true)
+		local cam = workspace.CurrentCamera
+		if not stage then
+			return {
+				clean = not workspace:FindFirstChild("ShowdownEntry")
+					and not workspace:FindFirstChild("ComparisonEntry"),
+				camera = cam.CameraType.Name,
+				level = cam.CFrame.Y,
+			}
+		end
+		local room = stage:FindFirstChild("Room")
+		local count = 0
+		local brightness = 0
+		for _, p in stage:GetDescendants() do
+			if p:IsA("SpotLight") then
+				count += 1
+				brightness += p.Brightness
+			end
+		end
+		return {
+			shot = stage:GetAttribute("Shot"),
+			detail = detail and detail.Text,
+			skip = stage:GetAttribute("Skipped"),
+			second = workspace:FindFirstChild("ComparisonEntry") ~= nil,
+			heading = title and title.Text,
+			lights = count,
+			brightness = brightness,
+			sound = room and room.IsLoaded and room.Playing,
+			level = cam.CFrame.Y,
+			parts = #stage:GetDescendants(),
+			vote = gui:FindFirstChild("SubmitVote", true) ~= nil,
+		}
+	end,
 	roundButtons = function(names)
 		local gui = game:GetService("Players").LocalPlayer.PlayerGui
 		for _, name in names do
@@ -172,7 +209,9 @@ local actions: { [string]: (...any) -> any } = {
 					or not entry
 					or not entry:IsA("Model")
 					or workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable
-					or workspace.Showroom.Display:FindFirstChild("FeaturedCar")
+					or not workspace:FindFirstChild("ShowdownStudio")
+					or not entry.PrimaryPart.Anchored
+					or entry.PrimaryPart.CanCollide
 				then
 					return "No showcase model"
 				end
