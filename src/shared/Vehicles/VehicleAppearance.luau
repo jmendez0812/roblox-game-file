@@ -161,15 +161,40 @@ local function applyPaint(model: Model, paint: Types.Paint)
 
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") and part:HasTag(ModelContract.PAINTABLE_TAG) then
+			part:SetAttribute("CoatBase", color)
+			part:SetAttribute("Pearl", paint.finish == "Pearlescent")
 			part.Color = color
 			part.Material = material
 			part.Reflectance = style.reflectance
+		elseif part:IsA("MeshPart") then
+			if
+				part.Name == "Window"
+				or (
+					part.Name == "Glass"
+					and (model:GetAttribute("VehicleId") or model:GetAttribute("DisplayVehicleId")) == "tuner_coupe_01"
+					and part.Parent == model:FindFirstChild("Body")
+				)
+			then
+				part.Transparency = 0.61
+				part.Reflectance = 0.13
+				part.Color = Color3.fromHex("233447")
+			elseif part.Name == "Leather" then
+				part.Material = Enum.Material.Leather
+			elseif part.Name == "Brake" then
+				part.Material = Enum.Material.Metal
+				part.Color = Color3.fromHex("DA3528")
+			elseif part.Name == "Alloy" then
+				part.Reflectance = 0.24
+			elseif part.Name == "Headlight" then
+				part.Color = Color3.fromHex("D5EDFF")
+			end
 		end
 	end
 end
 
 -- Makes `build` real and records it so every client can read it. Server only.
 function VehicleAppearance.apply(model: Model, build: Types.VehicleBuild)
+	model:AddTag("ShowdownVehicle")
 	local fitted = getFolder(model, FITTED_FOLDER)
 	for slot, partId in build.parts do
 		if fittedPartId(fitted, slot) ~= partId then
@@ -242,7 +267,7 @@ end
 
 -- The definition of a spawned vehicle, or nil if the model is not one.
 function VehicleAppearance.getDefinition(model: Model): Types.VehicleDefinition?
-	local vehicleId = model:GetAttribute("VehicleId")
+	local vehicleId = model:GetAttribute("VehicleId") or model:GetAttribute("DisplayVehicleId")
 	return if type(vehicleId) == "string" then VehicleConfig[vehicleId] else nil
 end
 

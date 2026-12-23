@@ -101,6 +101,21 @@ local rigs: { [string]: Rig } = {
 	},
 }
 
+for id, car in require("../../src/shared/Config/ImportedCars") do
+	local y = car.diameter / 2
+	rigs[id] = {
+		x = { -car.width / 2, car.width / 2 },
+		y = { 0.85, car.height },
+		z = { -car.length / 2, car.length / 2 },
+		attachments = {
+			FrontLeftWheel = { -car.frontTrack, y, car.front },
+			FrontRightWheel = { car.frontTrack, y, car.front },
+			RearLeftWheel = { -car.rearTrack, y, car.rear },
+			RearRightWheel = { car.rearTrack, y, car.rear },
+		},
+	}
+end
+
 local VehicleRigs = { rigs = rigs }
 
 -- Gives `model` its Root, with attachments, as the PrimaryPart.

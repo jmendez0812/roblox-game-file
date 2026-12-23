@@ -135,7 +135,7 @@ return function()
 					press(
 						p,
 						if i == 1
-							then { "Redline", "LockBuild" }
+							then { "Redline", "Pearlescent", "LockBuild" }
 							else { "Sunburst", "Exhaust", "exhaust_solvane_oval", "LockBuild" }
 					)
 				end
@@ -148,6 +148,13 @@ return function()
 							== (if i == 1 then "#C8141E" else "#F5B81C"),
 						"locked paint"
 					)
+					if i == 1 then
+						test.check(
+							model:GetAttribute("PaintFinish") == "Pearlescent"
+								and model.Body.Paint:GetAttribute("Pearl") == true,
+							"pearl replicated onto locked build"
+						)
+					end
 					if i == 2 then
 						task.wait(math.max(0, show.started + 2.5 - Workspace:GetServerTimeNow()))
 						local cut = view(1)

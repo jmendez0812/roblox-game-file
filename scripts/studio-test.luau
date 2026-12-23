@@ -114,6 +114,7 @@ local function runBatch(batch: Batch, sessions: { any })
 		and not string.match(wanted, "^multi.lobby")
 		and not string.match(wanted, "^multi.round")
 		and wanted ~= "multi.lifts"
+		and wanted ~= "multi.broadcast"
 	then
 		change = "driving"
 	end

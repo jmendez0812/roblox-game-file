@@ -1,6 +1,8 @@
 # Asset pipeline
 
-This page covers cars. For garage models, see [Blender](BLENDER_WORKFLOW.md) and
+For a new GLB, FBX or OBJ from Blender or Meshy, start with [Import a road car](CAR_IMPORT.md).
+
+This page covers the longer production review for cars. For garage models, see [Blender](BLENDER_WORKFLOW.md) and
 [Painter](SUBSTANCE_WORKFLOW.md).
 
 `tools/asset_pipeline/vehicle_pipeline.py` takes a car from a reference or generated model to an
@@ -62,7 +64,7 @@ somewhere unusual, set `BLENDER` to its full path.
 
 States move one step at a time. Changing the source of an approved car sends it back to REVIEW.
 
-## Adding a generated car
+## Adding a car through the review workflow
 
 1. Add the vehicle to `VehicleConfig`, with its size.
 2. Run `new` with the file. For a car already in CONCEPT, put the file in its `source` folder and set
@@ -73,9 +75,7 @@ States move one step at a time. Changing the source of an approved car sends it 
    errors.
 5. Fill in `license`, show the owner the renders, then run `state <id> APPROVED`.
 
-**Not built yet:** `scripts/build-models` reads only `art/export/manifest.json`, which comes from scripted
-models. Feeding a processed generated car into it is part of the second vehicle's milestone, when there
-is a real one to test with.
+The review workflow above expects a catalogue entry. For a new road car with swappable game wheels, use the [direct import workflow](CAR_IMPORT.md). It generates the assembly manifest, catalogue entry and lift rig, including when the source came from Meshy.
 
 ## Importing to Roblox
 

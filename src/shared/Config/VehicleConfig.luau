@@ -183,4 +183,29 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 	},
 }
 
+for id, car in require("./ImportedCars") do
+	assert(not vehicles[id], "Duplicate imported car " .. id)
+	vehicles[id] = {
+		id = id,
+		baseModelName = id,
+		displayName = car.name,
+		description = "Custom road build with interchangeable wheels.",
+		category = "Tuner",
+		defaultPaint = { colorHex = "#D8DCE0", finish = "Gloss" },
+		defaultSuspension = "Stock",
+		slots = { "Wheels" },
+		stockParts = { Wheels = "wheels_apex_five" },
+		suspensionPresets = { "Stock", "Lowered", "Slammed" },
+		fitmentTags = { id, "road_wheels" },
+		dimensions = {
+			length = car.length,
+			width = car.width,
+			height = car.height,
+			wheelDiameter = car.diameter,
+			wheelbase = car.rear - car.front,
+		},
+		unlock = { kind = "Starter" },
+	}
+end
+
 return vehicles

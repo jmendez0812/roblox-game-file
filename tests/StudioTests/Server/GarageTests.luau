@@ -61,9 +61,41 @@ return function()
 							and not model:FindFirstChild("DrivePrompt", true),
 						id .. " parked without controls"
 					)
+					local detail = Harness.call(player, 10, "carDetails", model.Name)
+					test.check(
+						type(detail) == "table"
+							and detail.Rotor == 4
+							and detail.CaliperBridge == 4
+							and detail.Vent == 96,
+						id .. " wheel alignment and cosmetic isolation: " .. tostring(detail)
+					)
+					if not require(Shared.Config.ImportedCars)[id] then
+						test.check(
+							type(detail) == "table"
+								and detail.Optic == 2
+								and detail.Display == 5
+								and detail.Gauge == 2
+								and detail.Shifter == 1,
+							id .. " lamps and cockpit"
+						)
+					end
 					local build = BuildRules.default(VehicleConfig[id])
 					build.paint.colorHex = COLOR
+					build.paint.finish = "Pearlescent"
 					test.check(VehicleService.setBuild(player, build).ok, id .. " edits")
+					local pearl = Harness.call(player, 10, "inspectPaint", model.Name)
+					test.check(
+						pearl == "ok",
+						id .. " pearl shifts at grazing angle: " .. tostring(pearl)
+					)
+					build.paint.finish = "Matte"
+					test.check(
+						VehicleService.setBuild(player, build).ok
+							and model.Body.Paint.Reflectance == 0
+							and not model.Body.Paint:GetAttribute("Pearl"),
+						id .. " matte reset"
+					)
+
 					test.check(
 						VehicleService.bringOut(player, id).ok
 							and VehicleAppearance.read(modelOf(player)).paint.colorHex == COLOR,

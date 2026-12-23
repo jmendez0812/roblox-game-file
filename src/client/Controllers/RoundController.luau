@@ -277,11 +277,21 @@ function RoundController.start(
 				table.insert(ids, id)
 			end
 			table.sort(ids)
+			local list = Instance.new("ScrollingFrame")
+			list.Position = UDim2.fromOffset(0, 193)
+			list.Size = UDim2.fromOffset(890, 228)
+			list.BackgroundTransparency = 1
+			list.BorderSizePixel = 0
+			list.ScrollBarThickness = 6
+			list.CanvasSize = UDim2.fromOffset(0, math.ceil(#ids / 3) * 112)
+			list.Parent = root
 			for i, id in ids do
-				local x = if i <= 3 then 43 + (i - 1) * 276 else 181 + (i - 4) * 276
-				local y = if i <= 3 then 208 else 320
+				local row = math.floor((i - 1) / 3)
+				local columns = math.min(3, #ids - row * 3)
+				local x = 43 + (3 - columns) * 138 + ((i - 1) % 3) * 276
+				local y = 15 + row * 112
 				local pick = button(
-					root,
+					list,
 					"Select_" .. id,
 					Vehicles[id].displayName,
 					x,
@@ -291,7 +301,7 @@ function RoundController.start(
 						send("Select", id)
 					end
 				)
-				label(root, Vehicles[id].category, x, y + 49, 262, 36, 17, light)
+				label(list, Vehicles[id].category, x, y + 49, 262, 36, 17, light)
 				if state.vehicle then
 					Style.setEnabled(pick, false)
 				end

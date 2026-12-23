@@ -10,6 +10,7 @@ import importlib
 import json
 import math
 import pathlib
+import re
 import sys
 
 import bmesh
@@ -125,7 +126,34 @@ def load_mesh_source(job):
         for obj in objs:
             kit.reduce(obj, target / total)
 
-    notes["missingComponents"] = sorted(set(job["components"]) - {o.name for o in objs})
+    original_names = {obj.name for obj in objs}
+    if job["action"] == "package":
+        # Source wheels act as measurement guides. The game supplies the fitted set.
+        for obj in objs:
+            if re.match(r"^(wheel|tire|tyre|rim|brake)s?(?:[._ -]|$)", obj.name, re.I):
+                job["components"].setdefault(obj.name, "Wheels")
+        guides = [obj for obj in objs if job["components"].get(obj.name) == "Wheels"]
+        notes["guides"] = []
+        for right in (False, True):
+            for front in (False, True):
+                points = [v.co for obj in guides for v in obj.data.vertices
+                          if (v.co.x > 0) == right and (v.co.y > 0) == front]
+                if not points:
+                    raise ValueError("Separate the four wheels from the body and name them Wheel.FL, Wheel.FR, Wheel.RL and Wheel.RR")
+                lo = [min(p[i] for p in points) for i in range(3)]
+                hi = [max(p[i] for p in points) for i in range(3)]
+                notes["guides"].append([*[(a+b)/2 for a,b in zip(lo, hi)], hi[2]-lo[2], hi[1]-lo[1]])
+        for obj in guides:
+            kit.delete(obj)
+        objs = scene_meshes()
+        if not objs:
+            raise ValueError("No body meshes remain")
+        for obj in objs:
+            for mat in obj.data.materials:
+                if mat and mat.name in kit.MATERIALS:
+                    settings["materials"].setdefault(mat.name, mat.name)
+
+    notes["missingComponents"] = sorted(set(job["components"]) - original_names)
 
     # Gives every surface a material from kit.MATERIALS, and groups the meshes by slot.
     unmapped, groups = set(), {}
@@ -186,6 +214,45 @@ def thumbnail(job):
     return {}
 
 
+def package(job):
+    kit.MATERIALS.update({"Window": ("#233447", 0, .12, 0), "Leather": ("#8E2A1E", 0, .6, 0)})
+    unknown = set(job["import"]["materials"].values()) - set(kit.MATERIALS)
+    if unknown:
+        raise ValueError(f"Unknown target materials: {sorted(unknown)}. Choose from {sorted(kit.MATERIALS)}")
+    notes = load_mesh_source(job)
+    if notes["unmappedMaterials"] or notes["missingComponents"]:
+        raise ValueError(f"Map materials {notes['unmappedMaterials']} or correct missing objects {notes['missingComponents']}")
+    if not any(o.data.materials[0].name == "Paint" for o in scene_meshes()):
+        raise ValueError("Assign Paint to at least one body surface")
+    meshes = []
+    for obj in scene_meshes():
+        mat = obj.data.materials[0].name
+        obj.name = job["id"] + "__" + mat
+        obj.data.name = obj.name
+        lo, hi = bounds([obj])
+        x, y, z = [(a + b) / 2 for a, b in zip(lo, hi)]
+        w, length, height = [b - a for a, b in zip(lo, hi)]
+        meshes.append(dict(mesh=obj.name, material=mat, center=[x, z, -y],
+                           size=[w, height, length], triangles=kit.triangles(obj)))
+    low, high = bounds(scene_meshes())
+    bpy.ops.export_scene.gltf(filepath=job["output"], export_format="GLB", export_yup=True,
+                              export_animations=False)
+    kit.reset()
+    bpy.ops.import_scene.gltf(filepath=job["output"])
+    for obj in scene_meshes():
+        bake_transform(obj)
+    if {obj.name for obj in scene_meshes()} != {m["mesh"] for m in meshes}:
+        raise ValueError("GLB round trip lost a mesh name")
+    for obj in scene_meshes():
+        a, b = bounds([obj])
+        actual = [b[i] - a[i] for i in (0, 2, 1)]
+        expected = next(m["size"] for m in meshes if m["mesh"] == obj.name)
+        if max(abs(u - v) for u, v in zip(actual, expected)) > .005:
+            raise ValueError(f"Size changed when exporting {obj.name}")
+    return dict(meshes=meshes, width=high[0] - low[0], height=high[2], clearance=low[2],
+                guides=notes["guides"], triangles=describe()["triangles"])
+
+
 def make_sample(job):
     """A crude car with the faults of a generated model: wrong size, turned and off centre."""
     parts = [
@@ -214,7 +281,7 @@ def make_sample(job):
 def main():
     job = json.loads(pathlib.Path(sys.argv[sys.argv.index("--") + 1]).read_text("utf-8"))
     kit.reset()
-    actions = {"process": process, "export": export, "thumbnail": thumbnail, "sample": make_sample}
+    actions = {"package": package, "process": process, "export": export, "thumbnail": thumbnail, "sample": make_sample}
     result = actions[job["action"]](job)
     pathlib.Path(job["answer"]).write_text(json.dumps(result), "utf-8")
 

@@ -129,7 +129,7 @@ return {
 		end,
 	},
 	{
-		name = "MVP content: five vehicles, five themes, twelve players",
+		name = "MVP content: five original vehicles plus imports, five themes, twelve players",
 		run = function()
 			local vehicleCount, themeCount = 0, 0
 			for _ in VehicleConfig do
@@ -138,7 +138,12 @@ return {
 			for _ in ThemeConfig do
 				themeCount += 1
 			end
-			TestKit.equal(vehicleCount, 5, "vehicles")
+			local imports = 0
+			for id in require("../../src/shared/Config/ImportedCars") do
+				assert(VehicleConfig[id], "Missing registered vehicle " .. id)
+				imports += 1
+			end
+			TestKit.equal(vehicleCount, 5 + imports, "vehicles")
 			TestKit.equal(themeCount, 5, "themes")
 			TestKit.equal(GameConfig.match.maxPlayers, 12, "maxPlayers")
 		end,

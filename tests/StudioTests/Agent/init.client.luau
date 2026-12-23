@@ -54,6 +54,82 @@ local suites: { [string]: { [string]: (test: any, options: any) -> () } } = {
 }
 
 local actions: { [string]: (...any) -> any } = {
+	inspectPaint = function(carName)
+		local car = workspace.Vehicles[carName]
+		local panel = car.Body.Paint
+		local camera = workspace.CurrentCamera
+		local previous = camera.CFrame
+		local offset = Vector3.new(0, 1, -11)
+		RunService:BindToRenderStep("InspectPaint", Enum.RenderPriority.Last.Value, function()
+			camera.CFrame =
+				CFrame.lookAt(car:GetPivot():PointToWorldSpace(offset), car:GetPivot().Position)
+		end)
+		task.wait(0.55)
+		local first = panel.Color
+		offset = Vector3.new(11, 1, 0)
+		task.wait(0.55)
+		local second = panel.Color
+		RunService:UnbindFromRenderStep("InspectPaint")
+		camera.CFrame = previous
+		if not panel:GetAttribute("Pearl") or first == second then
+			return tostring(first) .. " => " .. tostring(second)
+		end
+		return "ok"
+	end,
+	carDetails = function(carName)
+		local car = workspace.Vehicles:WaitForChild(carName, 4)
+		-- The dev spawn command leaves the camera in the lobby. Move inside
+		-- the same proximity budget as a player inspecting their own wheel.
+		local camera = workspace.CurrentCamera
+		local previous = camera.CFrame
+		RunService:BindToRenderStep("InspectWheel", Enum.RenderPriority.Last.Value, function()
+			local target = car:GetPivot().Position
+			camera.CFrame = CFrame.lookAt(target + Vector3.new(10, 3, -8), target)
+		end)
+		local function finish(value)
+			RunService:UnbindFromRenderStep("InspectWheel")
+			camera.CFrame = previous
+			return value
+		end
+		local deadline = os.clock() + 3
+		repeat
+			for _, folder in workspace:GetChildren() do
+				if folder.Name == "VehicleDetail" and folder:GetAttribute("Vehicle") == carName then
+					local counts = {}
+					for _, p in folder:GetChildren() do
+						if p.CanCollide or p.CanQuery or p.CanTouch or not p.Anchored then
+							return finish("unsafe")
+						end
+						if p.Name == "Rotor" then
+							local nearest = math.huge
+							for _, mount in car.PrimaryPart:GetChildren() do
+								if mount:IsA("Attachment") and mount.Name:match("Wheel$") then
+									nearest = math.min(
+										nearest,
+										(mount.WorldPosition - p.Position).Magnitude
+									)
+								end
+							end
+							if nearest > 0.08 then
+								return finish("rotor off center")
+							end
+						end
+						counts[p.Name] = (counts[p.Name] or 0) + 1
+					end
+					return finish(counts)
+				end
+			end
+			task.wait(0.1)
+		until os.clock() > deadline
+		return finish(
+			"no detail, distance "
+				.. (camera.CFrame.Position - car:GetPivot().Position).Magnitude
+				.. " tagged "
+				.. tostring(car:HasTag("ShowdownVehicle"))
+				.. " body "
+				.. tostring(car:FindFirstChild("Paint", true))
+		)
+	end,
 	liftView = function(bayName, carName, y, height)
 		local rig = workspace.Garage.Bays[bayName].HydraulicLift
 		local car = workspace.Vehicles[carName]

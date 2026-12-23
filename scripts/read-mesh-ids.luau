@@ -16,7 +16,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
-local OUTPUT = "art/mesh-ids.json"
+local OUTPUT = process.args[3] or "art/mesh-ids.json"
 local DEFAULT_MANIFEST = "art/export/manifest.json"
 local SIZE_TOLERANCE = 0.01
 
@@ -51,10 +51,22 @@ local place: any = roblox.deserializePlace(fs.readFile(placePath))
 local count = 0
 for _, model in place:GetService("Workspace"):GetDescendants() do
 	local entries = expected[model.Name]
-	if not entries or not model:IsA("Model") then
+	if not entries or not (model:IsA("Model") or model:IsA("MeshPart")) then
+		continue
+	end
+	-- A Studio wrapper and its child may both carry the exported object name.
+	if
+		model:IsA("MeshPart")
+		and model.Parent
+		and model.Parent:IsA("Model")
+		and expected[model.Parent.Name]
+	then
 		continue
 	end
 	local parts = {}
+	if model:IsA("MeshPart") then
+		table.insert(parts, model)
+	end
 	for _, child in model:GetChildren() do
 		if child:IsA("MeshPart") then
 			table.insert(parts, child)
@@ -69,7 +81,9 @@ for _, model in place:GetService("Workspace"):GetDescendants() do
 	end)
 	for index, entry in entries do
 		local part = parts[index]
-		if ids[entry.mesh] then
+		if not string.match(part.MeshId, "^rbxassetid://[1-9]%d*$") then
+			table.insert(problems, `{entry.mesh} needs a published mesh ID`)
+		elseif ids[entry.mesh] then
 			table.insert(problems, `{entry.mesh} was imported more than once`)
 		elseif not isExportedSize(part, entry.size) then
 			table.insert(

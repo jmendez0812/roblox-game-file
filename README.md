@@ -5,6 +5,12 @@ cars, rate each other and see the results. Driving is off. This round is unranke
 
 See the [hydraulic workshop guide](docs/HYDRAULIC_LIFTS.md) for lift controls, working heights, animation stages and tests.
 
+## Bring in a Blender or Meshy car
+
+Use the [road car import guide](docs/CAR_IMPORT.md) for GLB, FBX and OBJ models. The importer measures the source wheels, prepares a shell for Studio and registers the approved mesh IDs, suspension and wheel mounts. Use separate wheel geometry and a paintable body material.
+
+To see the close-up details, choose **Pearl** in the paint menu and orbit the car. The tint follows the viewing angle while the saved swatch stays fixed. The two nearest cars receive extra brake hardware, headlamp lighting and cabin details.
+
 ## Try a shop run
 
 Choose **Explore Lobby** and walk to the cyan Tuner Shop kiosk, or enter through **My Garage**. Bring out a car and choose **Customize**. The Solvane GT has an exhaust tab. Try Redline paint and Twin Oval exhaust.
@@ -28,7 +34,7 @@ Each department supplies all its selected parts in one visit. Practice orders ar
 3. In **both** client windows choose **Play Showdown → Find Match**. The Studio countdown is eight seconds.
 4. Read the theme and choose a loaner in each window. After 25 seconds unselected players get the Hoshi RS.
 5. Customize the cars. **Apply & Ready** confirms changes and locks that car. When both are ready, the reveal starts early. At 90 seconds the server takes the last confirmed build.
-6. Each car gets a five-second turntable reveal. Switch to the other player's window to rate style, theme and creativity from 1 to 5, then submit. Each ballot has a 25-second deadline.
+6. Each car gets a five-second showcase with detail shots. Switch to the other player's window to rate style, theme and creativity from 1 to 5, then submit. Each ballot has a 25-second deadline.
 7. Results last 12 seconds. Both players return to the showroom and can queue again. Competition builds are temporary. The garage restores the previous personal car, if any.
 
 Studio uses a two-player minimum. Outside Studio the queue still requires six and the build timer comes from the theme. No currency, XP or permanent wins are awarded. See the [release plan](docs/SHOWDOWN_RELEASE_PLAN.md).
