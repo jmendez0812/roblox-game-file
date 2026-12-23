@@ -6,6 +6,8 @@ local metal, neon = Enum.Material.Metal, Enum.Material.Neon
 local dark, silver, ice = "161C23", "ACB7C2", "B6E2FF"
 -- Projector centre, dash screen and seat shoulder locations in factory car space.
 local profiles: { [string]: any } = {
+	-- The Kestrel already has its own instrument cluster, harnesses and console.
+	kestrel_r = { lamp = v(2.18, 1.961, -7.69) },
 	tuner_coupe_01 = {
 		lamp = v(1.65, 2.17, -7.09),
 		dash = v(0, 3.335, -0.97),
@@ -86,6 +88,7 @@ end
 
 -- Face depth of each cap in the authored Blender wheel, before chassis scaling.
 local hubs: { [string]: number } = {
+	wheels_kestrel_stock = 0.113,
 	wheels_hoshi_stock = 0.15,
 	wheels_apex_five = 0.07,
 	wheels_bronze_eight = 0.1,

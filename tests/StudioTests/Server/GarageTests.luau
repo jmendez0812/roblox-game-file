@@ -69,7 +69,15 @@ return function()
 							and detail.Vent == 96,
 						id .. " wheel alignment and cosmetic isolation: " .. tostring(detail)
 					)
-					if not require(Shared.Config.ImportedCars)[id] then
+					if id == "kestrel_r" then
+						test.check(
+							type(detail) == "table"
+								and detail.Meshes == 35
+								and detail.Optic == 2
+								and detail.Valve == 4,
+							"Kestrel kit, projectors and forged wheels"
+						)
+					elseif not require(Shared.Config.ImportedCars)[id] then
 						test.check(
 							type(detail) == "table"
 								and detail.Optic == 2
@@ -110,8 +118,12 @@ return function()
 	for _, id in Harness.vehicles() do
 		local definition = VehicleConfig[id]
 		local options = { vehicle = id }
+		local prefix = if require(Shared.Config.ImportedCars)[id]
+				and not require(Shared.Config.DrivingConfig).enabled
+			then "parked"
+			else "car"
 
-		Harness.add("Garage", `car.{id}.parts`, `{id} takes its parts`, function(player, test)
+		Harness.add("Garage", `{prefix}.{id}.parts`, `{id} takes its parts`, function(player, test)
 			Harness.bringOut(player, test, id, false)
 			local model = modelOf(player)
 			local count = 0
@@ -139,7 +151,7 @@ return function()
 			end
 		end, options)
 
-		Harness.add("Garage", `car.{id}.build`, `{id} is painted`, function(player, test)
+		Harness.add("Garage", `{prefix}.{id}.build`, `{id} is painted`, function(player, test)
 			-- Each car sends two SetBuild requests, which refill at one a second. Without this
 			-- wait the fifth car's request is refused as RateLimited.
 			task.wait(2)

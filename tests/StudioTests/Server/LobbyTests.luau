@@ -98,7 +98,12 @@ return function()
 				end
 				waitFor("Theme")
 				waitFor("Select")
-				press(everyone[1], { "Select_tuner_coupe_01" })
+				local kestrel = attempt == 2
+					and require(ReplicatedStorage.Shared.Config.ImportedCars).kestrel_r
+				press(
+					everyone[1],
+					{ if kestrel then "Select_kestrel_r" else "Select_tuner_coupe_01" }
+				)
 				press(everyone[2], { "Select_sports_coupe_01" })
 				local intro = waitFor("Intro")
 				local function view(i)
@@ -149,6 +154,12 @@ return function()
 						"locked paint"
 					)
 					if i == 1 then
+						if kestrel then
+							test.check(
+								model:GetAttribute("Part_Wheels") == "wheels_kestrel_stock",
+								"Kestrel on stage"
+							)
+						end
 						test.check(
 							model:GetAttribute("PaintFinish") == "Pearlescent"
 								and model.Body.Paint:GetAttribute("Pearl") == true,

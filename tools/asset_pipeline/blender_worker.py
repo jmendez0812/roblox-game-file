@@ -143,8 +143,35 @@ def load_mesh_source(job):
                 lo = [min(p[i] for p in points) for i in range(3)]
                 hi = [max(p[i] for p in points) for i in range(3)]
                 notes["guides"].append([*[(a+b)/2 for a,b in zip(lo, hi)], hi[2]-lo[2], hi[1]-lo[1]])
+        kit_spec = job.get("kit")
         for obj in guides:
-            kit.delete(obj)
+            if kit_spec and obj.name == "Wheel.FR":
+                # Keep one wheel in the standard outward (+X), 2.2 diameter part space.
+                x, y, z, diameter, _ = notes["guides"][3]
+                obj.data.transform(Matrix.Scale(2.2 / diameter, 4) @ Matrix.Translation((-x, -y, -z)))
+                job["components"][obj.name] = kit_spec["wheel"]
+            else:
+                kit.delete(obj)
+        if kit_spec:
+            original = set(scene_meshes())
+            IMPORTERS[".glb"](kit_spec["source"])
+            for obj in set(scene_meshes()) - original:
+                bake_transform(obj)
+                obj.data.transform(fit @ turn)
+                clean(obj, job["length"])
+                for i, mat in enumerate(obj.data.materials):
+                    name = re.sub(r"\.\d{3}$", "", mat.name)
+                    if name in kit.MATERIALS:
+                        obj.data.materials[i] = kit.material(name)
+            for obj in scene_meshes():
+                for part, (prefix, _) in kit_spec["parts"].items():
+                    if obj.name.startswith(prefix + "."):
+                        job["components"][obj.name] = part
+                        original_names.add(obj.name)
+                        break
+                else:
+                    if obj not in original:
+                        raise ValueError(f"Unassigned kit object {obj.name}")
         objs = scene_meshes()
         if not objs:
             raise ValueError("No body meshes remain")
@@ -222,19 +249,27 @@ def package(job):
     notes = load_mesh_source(job)
     if notes["unmappedMaterials"] or notes["missingComponents"]:
         raise ValueError(f"Map materials {notes['unmappedMaterials']} or correct missing objects {notes['missingComponents']}")
-    if not any(o.data.materials[0].name == "Paint" for o in scene_meshes()):
+    if not any(o.name.startswith("Body__") and o.data.materials[0].name == "Paint"
+               for o in scene_meshes()):
         raise ValueError("Assign Paint to at least one body surface")
     meshes = []
+    body = []
     for obj in scene_meshes():
         mat = obj.data.materials[0].name
-        obj.name = job["id"] + "__" + mat
+        if obj.name.startswith("Body__"):
+            body.append(obj)
+            obj.name = job["id"] + "__" + mat
         obj.data.name = obj.name
         lo, hi = bounds([obj])
         x, y, z = [(a + b) / 2 for a, b in zip(lo, hi)]
         w, length, height = [b - a for a, b in zip(lo, hi)]
         meshes.append(dict(mesh=obj.name, material=mat, center=[x, z, -y],
                            size=[w, height, length], triangles=kit.triangles(obj)))
-    low, high = bounds(scene_meshes())
+        surface = job.get("kit", {}).get("surfaces", {}).get(mat)
+        if surface:
+            meshes[-1]["surface"] = surface
+    low, high = bounds(body)
+    body_triangles = sum(kit.triangles(o) for o in body)
     bpy.ops.export_scene.gltf(filepath=job["output"], export_format="GLB", export_yup=True,
                               export_animations=False)
     kit.reset()
@@ -250,7 +285,7 @@ def package(job):
         if max(abs(u - v) for u, v in zip(actual, expected)) > .005:
             raise ValueError(f"Size changed when exporting {obj.name}")
     return dict(meshes=meshes, width=high[0] - low[0], height=high[2], clearance=low[2],
-                guides=notes["guides"], triangles=describe()["triangles"])
+                guides=notes["guides"], triangles=body_triangles)
 
 
 def make_sample(job):

@@ -471,4 +471,37 @@ local parts: { [string]: Types.PartDefinition } = {
 	},
 }
 
+if require("./ImportedCars").kestrel_r then
+	parts.wheels_kestrel_stock = {
+		id = "wheels_kestrel_stock",
+		displayName = "Feather Six",
+		slot = "Wheels",
+		fits = { "kestrel_r" },
+	}
+	parts.exhaust_kestrel_stock = {
+		id = "exhaust_kestrel_stock",
+		displayName = "Twin oval",
+		slot = "Exhaust",
+		fits = { "kestrel_r" },
+	}
+	parts.exhaust_kestrel_quad = {
+		id = "exhaust_kestrel_quad",
+		displayName = "Quad titanium",
+		slot = "Exhaust",
+		fits = { "kestrel_r" },
+	}
+	parts.spoiler_kestrel_stock = {
+		id = "spoiler_kestrel_stock",
+		displayName = "Ducktail",
+		slot = "Spoiler",
+		fits = { "kestrel_r" },
+	}
+	parts.spoiler_kestrel_track = {
+		id = "spoiler_kestrel_track",
+		displayName = "Carbon bridge",
+		slot = "Spoiler",
+		fits = { "kestrel_r" },
+	}
+end
+
 return parts

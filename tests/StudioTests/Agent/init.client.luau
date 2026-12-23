@@ -116,6 +116,22 @@ local actions: { [string]: (...any) -> any } = {
 						end
 						counts[p.Name] = (counts[p.Name] or 0) + 1
 					end
+					local meshes = 0
+					for _, part in car:GetDescendants() do
+						if part:IsA("MeshPart") then
+							if part:GetAttribute("PreviewMesh") then
+								if not part:GetAttribute("PreviewReady") then
+									return finish(
+										"unloaded GLB " .. part:GetAttribute("PreviewMesh")
+									)
+								end
+							elseif part.MeshId == "" then
+								return finish("missing mesh " .. part.Name)
+							end
+							meshes += 1
+						end
+					end
+					counts.Meshes = meshes
 					return finish(counts)
 				end
 			end

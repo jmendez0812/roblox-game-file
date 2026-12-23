@@ -116,6 +116,11 @@ for id, car in require("../../src/shared/Config/ImportedCars") do
 	}
 end
 
+if rigs.kestrel_r then
+	rigs.kestrel_r.attachments.Exhaust = { 0, 0.981, 8 }
+	rigs.kestrel_r.attachments.Spoiler = { 0, 3.14, 7.6 }
+end
+
 local VehicleRigs = { rigs = rigs }
 
 -- Gives `model` its Root, with attachments, as the PrimaryPart.

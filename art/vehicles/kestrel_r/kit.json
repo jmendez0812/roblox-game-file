@@ -1,0 +1,42 @@
+{
+  "length": 16.434845,
+  "source": "Upgrades.glb",
+  "wheel": "wheels_kestrel_stock",
+  "parts": {
+    "exhaust_kestrel_stock": [
+      "Exhaust",
+      [
+        0,
+        0.981,
+        8
+      ]
+    ],
+    "exhaust_kestrel_quad": [
+      "Quad",
+      [
+        0,
+        0.981,
+        8
+      ]
+    ],
+    "spoiler_kestrel_stock": [
+      "Spoiler",
+      [
+        0,
+        3.14,
+        7.6
+      ]
+    ],
+    "spoiler_kestrel_track": [
+      "Track",
+      [
+        0,
+        3.14,
+        7.6
+      ]
+    ]
+  },
+  "surfaces": {
+    "Carbon": "KestrelCarbon"
+  }
+}

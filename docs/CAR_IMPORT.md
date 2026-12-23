@@ -1,6 +1,6 @@
 # Import a road car from Blender or Meshy
 
-The direct importer uses the same car assembler as the five original vehicles. It adds a stationary Tuner with a starter unlock, Apex Five wheels, road-wheel fitment, three ride heights and the full paint menu. New cars appear in the garage and the scrollable competition selector. Body kits, exhausts and driving require separate authoring.
+The direct importer uses the same car assembler as the five original vehicles. It adds a stationary Tuner with a starter unlock, Apex Five wheels, road-wheel fitment, three ride heights and the full paint menu. New cars appear in the garage and the scrollable competition selector. For factory wheels, removable exhausts, spoilers and an offline Studio review, follow the [Kestrel R production checklist](VEHICLE_PRODUCTION.md). Driving remains disabled.
 
 ## Prepare the source
 

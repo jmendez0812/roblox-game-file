@@ -46,6 +46,28 @@ def dimensions(result, length):
     return {k: round(v, 5) for k, v in data.items()}
 
 
+def kit_for(key):
+    path = ROOT / "art/vehicles" / key / "kit.json"
+    if not path.exists():
+        return {}
+    spec = json.loads(path.read_text("utf-8"))
+    names = [spec["wheel"], *spec["parts"]]
+    if (len(set(names + [key])) != len(names) + 1
+            or any(not re.fullmatch(r"[a-z][a-z0-9_]{1,37}", name) or "__" in name for name in names)
+            or not re.fullmatch(r"[A-Za-z0-9_-]+\.glb", spec["source"])):
+        raise PipelineError("Invalid kit part ID or upgrades filename.")
+    spec["source"] = str(path.parent / "source" / spec["source"])
+    return spec
+
+
+def pivots(key, kit):
+    result = {key: [0, 0, 0]}
+    if kit:
+        result[kit["wheel"]] = [0, 0, 0]
+        result.update({k: pivot for k, (_, pivot) in kit["parts"].items()})
+    return result
+
+
 def prepare(args, folder):
     if not 12 <= args.length <= 18:
         raise PipelineError("Choose a road-car length between 12 and 18 studs.")
@@ -65,11 +87,21 @@ def prepare(args, folder):
                "output": str(output), "length": args.length,
                "components": {name: "Wheels" for name in args.wheel},
                "import": {"materials": materials, "noseAxis": args.nose}}
+        kit = kit_for(args.id)
+        if kit:
+            if args.length != kit["length"] or args.nose != "+Y":
+                raise PipelineError("Use the kit's authored length and +Y nose for its mounting points.")
+            job["kit"] = kit
         result = run_blender(job)
         spec = dimensions(result, args.length)
         spec["name"] = args.name or args.id.replace("_", " ").title()
         registry_entry(args.id, spec)
-        manifest = {args.id: {"pivot": [0, 0, 0], "meshes": result["meshes"]}}
+        manifest = {}
+        for key, pivot in pivots(args.id, kit).items():
+            group = [m for m in result["meshes"] if m["mesh"].startswith(key + "__")]
+            if not group:
+                raise PipelineError(f"Missing meshes for {key}")
+            manifest[key] = {"pivot": pivot, "meshes": group}
         output.replace(folder / output.name)
         for name, value in (("manifest", manifest), ("car", spec)):
             (folder / f"{name}.json").write_text(json.dumps(value, indent=2), "utf-8")
@@ -99,13 +131,17 @@ def install(key, folder, place, root=ROOT):
     spec = json.loads((folder / "car.json").read_text("utf-8"))
     data = json.loads(manifest.read_text("utf-8"))
     meshes = data.get(key, {}).get("meshes", [])
-    if (list(data) != [key] or not any(m["material"] == "Paint" for m in meshes)
-            or not all(m["mesh"] == key + "__" + m["material"] for m in meshes)):
+    expected = pivots(key, kit_for(key))
+    if (data.keys() != expected.keys() or not any(m["material"] == "Paint" for m in meshes)
+            or any(d["pivot"] != expected[name] or not d["meshes"]
+                   or any(m["mesh"] != name + "__" + m["material"] for m in d["meshes"])
+                   for name, d in data.items())):
         raise PipelineError("Unexpected manifest. Prepare this car again.")
     model = Path(f"assets/Vehicles/{key}.rbxm")
     export = Path(f"art/export/{key}.json")
     mesh_ids = Path("art/mesh-ids.json")
-    if (root / model).exists() or (root / export).exists():
+    parts = [Path(f"assets/Parts/{name}.rbxm") for name in expected if name != key]
+    if any((root / path).exists() for path in [model, export, *parts]):
         raise PipelineError("Existing car files would be overwritten.")
     # Stage the actual game assemblers in isolation. Do not edit the catalogue on a bad import.
     with tempfile.TemporaryDirectory(dir=folder) as temp:
@@ -114,6 +150,10 @@ def install(key, folder, place, root=ROOT):
             shutil.copy(ROOT / config, stage / config)
         for path in ("src/shared", "scripts"):
             shutil.copytree(root / path, stage / path)
+        for name in ("texture-ids.json", "texture-packs.json"):
+            if (root / "art" / name).is_file():
+                (stage / "art").mkdir(exist_ok=True)
+                shutil.copy(root / "art" / name, stage / "art" / name)
         registry = (stage / REGISTRY).read_text("utf-8").rstrip()
         if not registry.endswith("return cars"):
             raise PipelineError("Unrecognized car registry.")
@@ -124,11 +164,14 @@ def install(key, folder, place, root=ROOT):
         run(stage, "lune", "run", "scripts/build-models", str(manifest.resolve()), "ids.json")
         ids = json.loads((root / mesh_ids).read_text("utf-8"))
         new_ids = json.loads((stage / "ids.json").read_text("utf-8"))
+        if parts and set(ids.values()) & set(new_ids.values()):
+            raise PipelineError("The kit references an existing mesh ID. Review the upload.")
         if ids.keys() & new_ids.keys():
             raise PipelineError("Mesh name collision. No changes written.")
         files = {model: (stage / model).read_bytes(), export: manifest.read_bytes(),
                  mesh_ids: (json.dumps(ids | new_ids, indent=2) + "\n").encode(),
                  REGISTRY: (stage / REGISTRY).read_bytes()}
+        files.update({path: (stage / path).read_bytes() for path in parts})
         backups = {p: (root / p).read_bytes() if (root / p).exists() else None for p in files}
         try:
             for path, content in files.items():

@@ -287,6 +287,10 @@ return {
 		run = function()
 			local function without(unlockAll: any): { string }
 				return problemsAfter(function(_, _, _, _, _, _, handlings, _, playtest)
+					-- Only the sports coupe lacks handling in this synthetic driving fixture.
+					for id in require("../../src/shared/Config/ImportedCars") do
+						handlings[id] = TestKit.deepCopy(handlings.tuner_coupe_01)
+					end
 					handlings.sports_coupe_01 = nil
 					playtest.unlockAllVehicles = unlockAll
 				end)
@@ -378,7 +382,11 @@ return {
 		run = function()
 			TestKit.hasMessage(
 				problemsAfter(function(_, vehicles)
-					vehicles.tuner_coupe_01.unlock = { kind = "Purchase", price = 1, minLevel = 1 }
+					for _, car in vehicles do
+						if car.unlock.kind == "Starter" then
+							car.unlock = { kind = "Purchase", price = 1, minLevel = 1 }
+						end
+					end
 				end),
 				"at least one vehicle must be a Starter"
 			)

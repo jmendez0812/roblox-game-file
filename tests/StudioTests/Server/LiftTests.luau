@@ -109,8 +109,12 @@ return function()
 				n += 1
 			end
 			test.check(n == 12, "12 stations")
+			local kestrel = require(RS.Shared.Config.ImportedCars).kestrel_r
+			local chassis = if kestrel then "kestrel_r" else "sports_coupe_01"
+			local upgrade = if kestrel then "exhaust_kestrel_quad" else "exhaust_solvane_oval"
+			local stock = if kestrel then "exhaust_kestrel_stock" else "exhaust_solvane_quad"
 			test.need(
-				Vehicle.spawn(p, "sports_coupe_01").ok and Vehicle.spawn(q, "sports_coupe_01").ok,
+				Vehicle.spawn(p, chassis).ok and Vehicle.spawn(q, chassis).ok,
 				"two assignments"
 			)
 			local a, b = Vehicle.get(p), Vehicle.get(q)
@@ -194,15 +198,19 @@ return function()
 			end
 			local build = Appearance.read(a.model)
 			build.paint = { colorHex = "#C8141E", finish = "Metallic" }
-			build.parts.Hood = "hood_solvane_vented"
+			if kestrel then
+				build.parts.Spoiler = "spoiler_kestrel_track"
+			else
+				build.parts.Hood = "hood_solvane_vented"
+			end
 			build.parts.Wheels = "wheels_apex_five"
-			build.parts.Exhaust = "exhaust_solvane_oval"
+			build.parts.Exhaust = upgrade
 			build.suspension = "Lowered"
 			pickup(p, a, "Exhaust")
 			beside(p, base)
 			test.check(not Lift.fit(p, a.model, build).ok, "incomplete order denied")
 			local exhaust = Appearance.read(a.model)
-			exhaust.parts.Exhaust = "exhaust_solvane_oval"
+			exhaust.parts.Exhaust = upgrade
 			local cancelled
 			task.spawn(function()
 				cancelled = Lift.fit(p, a.model, exhaust)
@@ -219,7 +227,7 @@ return function()
 				end, 4)
 					and not cancelled.ok
 					and not p.Character.HumanoidRootPart.Anchored
-					and a.model:GetAttribute("Part_Exhaust") == "exhaust_solvane_quad"
+					and a.model:GetAttribute("Part_Exhaust") == stock
 					and r:GetAttribute("State") == "Lowered",
 				"cancel during raise restores car and player"
 			)
