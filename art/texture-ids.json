@@ -54,5 +54,9 @@
 	"ValkyrieGT_Wheel_ColorMap": "rbxassetid://131154999782313",
 	"ValkyrieGT_Wheel_MetalnessMap": "rbxassetid://112747917576805",
 	"ValkyrieGT_Wheel_NormalMap": "rbxassetid://113206316554759",
-	"ValkyrieGT_Wheel_RoughnessMap": "rbxassetid://70632949272403"
+	"ValkyrieGT_Wheel_RoughnessMap": "rbxassetid://70632949272403",
+	"KestrelCarbon_ColorMap": "rbxassetid://106271099850194",
+	"KestrelCarbon_NormalMap": "rbxassetid://92901304644358",
+	"KestrelCarbon_MetalnessMap": "rbxassetid://122558728183561",
+	"KestrelCarbon_RoughnessMap": "rbxassetid://109162993115271"
 }

@@ -1,5 +1,9 @@
 # Kestrel R review
 
+[Registered build in Studio](Studio-Registered.jpg) shows the [approved Roblox kit](https://www.roblox.com/library/125541800167115) installed through the importer. Studio fetched 35 stock MeshParts and 36 with track upgrades without failures. The game uses the existing HyperionZero_CarbonAero texture pack on the Kestrel's carbon surfaces because Roblox rate-limited the new pack. All 24 unique mesh IDs are new.
+
+## Earlier preview
+
 These are local Roblox Studio Play captures of the imported car. Studio rendered the prepared GLB geometry through the private review tool. The shots show the game’s material styles, including metallic teal and red pearl. They do not verify hosted mesh IDs or delivery of the optional carbon maps.
 
 | View | Inspection |
@@ -18,6 +22,6 @@ The Blender review covered both sides, both ends, both three-quarter angles, top
 - A local visual load sample used one spawned Kestrel and eleven client clones on separate bay pads. All 396 additional MeshParts had geometry. One proximity detail set was active in this view. The sample averaged approximately 61 FPS over 60 frames. This does not simulate twelve network clients or measure mobile performance.
 - The private six-car Rojo target passed 164 Luau tests. Python passed 154 tests including GLB, FBX and OBJ import.
 
-## Release status
+## Rebuild
 
-The review copy is for Studio only. Permanent upload, server asset access, published mesh orientation and post-install regression checks remain release gates. See the [checklist](../../../../docs/VEHICLE_PRODUCTION.md) for the upload and installation commands.
+See the [checklist](../../../../docs/VEHICLE_PRODUCTION.md) for the registered rebuild commands. Keep the offline review copy local.

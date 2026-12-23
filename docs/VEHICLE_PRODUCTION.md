@@ -4,13 +4,19 @@ Use [the standard importer](CAR_IMPORT.md) for a simple road car. Use the option
 
 ![Local Studio garage preview](../art/vehicles/kestrel_r/review/Studio-Bay.jpg)
 
+## Registered vehicle
+
+The [Kestrel R GT Workshop Kit](https://www.roblox.com/library/125541800167115) is owned by jmend0812. The 24 mesh IDs in art/mesh-ids.json are registered. For a normal rebuild run `lune run scripts/build-models art/export/kestrel_r.json` followed by `lune run scripts/build-place`. Use the preparation and install steps below only for a new vehicle. The installer refuses existing IDs.
+
+Studio repeatedly rate-limited creation of the KestrelCarbon texture pack. Both carbon surfaces use the cached HyperionZero_CarbonAero material. The original four KestrelCarbon texture IDs remain in art/texture-ids.json. To switch, cache the new pack in Studio first, then update both kit.json and the export manifest and rebuild.
+
 ## 1. Author and review
 
 - [ ] Design an original silhouette, lamp signature and badge. Work in studs, +Y forward, +Z up. Put the ground at zero. Bake rotation and scale. Remove stage props before export.
 - [ ] Cut open wheel arches, cabin and light wells. Check both sides, top, front, rear, both three-quarter views, wheel faces and cockpit. Check panel seams, glazing, flipped normals, exhaust bores, wheel travel and underside clearance.
 - [ ] Separate Wheel.FL, Wheel.FR, Wheel.RL and Wheel.RR with local origins on the spin axes. Face the right wheel toward +X. Mirror left assemblies around Z. For a kit, the importer extracts Wheel.FR once, normalizes to diameter 2.2 and mounts four instances. Keep the drill and valve close-up overlays outside that mesh. Check rotor centers, caliper location and tire runout. Driving remains disabled.
 - [ ] Use Paint only on recolorable surfaces, Window for the cabin, Glass for smaller lenses and the other material names from CAR_IMPORT. Keep the paint free of opaque color maps. Inspect gloss, metallic, matte and pearlescent at grazing angles.
-- [ ] Attach the carbon weave to UVs. Kestrel uses four 256² maps, with roughness and metallic packed together in GLB. FBX embeds media. Keep the OBJ, MTL and textures directory together. Roblox uses MaterialStyles until the four corresponding KestrelCarbon map IDs exist in art/texture-ids.json.
+- [ ] Attach the carbon weave to UVs. Kestrel uses four 256² maps, with roughness and metallic packed together in GLB. FBX embeds media. Keep the OBJ, MTL and textures directory together. The assembler needs all four map IDs for a named surface.
 - [ ] Keep body geometry below 20,000 triangles and each Roblox mesh below 20,000. Aim for one mesh per material per slot. Use the existing two-nearest-car detail controller for fine brake and projector geometry.
 
 Kestrel uses an original swept shoulder and six paired spokes. Rebuild the source and review renders with Blender 5.3 from the repository root. This replaces the generated art files, so preserve any manual Blender edits first.

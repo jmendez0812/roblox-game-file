@@ -79,7 +79,7 @@ def test_kit_import_and_axial_rotation(tmp_path, ext):
     for entry in manifest[KEY]["meshes"]:
         assert entry["center"][1] - entry["size"][1]/2 > .28
         if entry["material"] == "Carbon":
-            assert entry["surface"] == "KestrelCarbon"
+            assert entry["surface"] == kit["surfaces"]["Carbon"]
     # Rotate the actual tread vertices about the kit pivot, looking for runout or a wrong axis.
     tire = kit["wheel"] + "__Rubber"
     center = next(m["center"] for m in manifest[kit["wheel"]]["meshes"] if m["mesh"] == tire)
