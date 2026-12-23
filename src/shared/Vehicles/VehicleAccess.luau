@@ -5,6 +5,7 @@
 	Until player profiles exist (Phase 5), nobody owns more than the Starter vehicles.
 ]]
 
+local GameConfig = require("../Config/GameConfig")
 local PlaytestConfig = require("../Config/PlaytestConfig")
 local Types = require("../Types")
 local VehicleConfig = require("../Config/VehicleConfig")
@@ -31,6 +32,10 @@ function VehicleAccess.list(): { Types.VehicleDefinition }
 	table.sort(choices, function(a, b)
 		if price(a) ~= price(b) then
 			return price(a) < price(b)
+		end
+		local featured = GameConfig.lobby.featuredVehicleId
+		if a.id == featured or b.id == featured then
+			return a.id == featured and b.id ~= featured
 		end
 		return a.id < b.id
 	end)

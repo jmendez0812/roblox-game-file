@@ -183,4 +183,43 @@ local vehicles: { [string]: Types.VehicleDefinition } = {
 	},
 }
 
+for id, car in require("./ImportedCars") do
+	assert(not vehicles[id], "Duplicate imported car " .. id)
+	vehicles[id] = {
+		id = id,
+		baseModelName = id,
+		displayName = car.name,
+		description = "Custom road build with interchangeable wheels.",
+		category = "Tuner",
+		defaultPaint = { colorHex = "#D8DCE0", finish = "Gloss" },
+		defaultSuspension = "Stock",
+		slots = { "Wheels" },
+		stockParts = { Wheels = "wheels_apex_five" },
+		suspensionPresets = { "Stock", "Lowered", "Slammed" },
+		fitmentTags = { id, "road_wheels" },
+		dimensions = {
+			length = car.length,
+			width = car.width,
+			height = car.height,
+			wheelDiameter = car.diameter,
+			wheelbase = car.rear - car.front,
+		},
+		unlock = { kind = "Starter" },
+	}
+end
+
+-- Enabled atomically with the body and five kit models by import_car install.
+local kestrel = vehicles.kestrel_r
+if kestrel then
+	kestrel.description =
+		"Wide-track grand tourer with forged split-six wheels and an integrated ducktail."
+	kestrel.defaultPaint = { colorHex = "#0D787B", finish = "Metallic" }
+	kestrel.slots = { "Wheels", "Spoiler", "Exhaust" }
+	kestrel.stockParts = {
+		Wheels = "wheels_kestrel_stock",
+		Exhaust = "exhaust_kestrel_stock",
+		Spoiler = "spoiler_kestrel_stock",
+	}
+end
+
 return vehicles

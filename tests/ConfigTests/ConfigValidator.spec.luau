@@ -32,6 +32,7 @@ local function problemsAfter(mutate: Mutate): { string }
 	local suspensions = TestKit.deepCopy(SuspensionConfig)
 	local handlings = TestKit.deepCopy(HandlingConfig)
 	local driving = TestKit.deepCopy(DrivingConfig)
+	driving.enabled = true
 	local playtest = TestKit.deepCopy(PlaytestConfig)
 	mutate(game, vehicles, themes, parts, slots, suspensions, handlings, driving, playtest)
 	return ConfigValidator.validate(
@@ -128,7 +129,7 @@ return {
 		end,
 	},
 	{
-		name = "MVP content: five vehicles, five themes, twelve players",
+		name = "MVP content: five original vehicles plus imports, five themes, twelve players",
 		run = function()
 			local vehicleCount, themeCount = 0, 0
 			for _ in VehicleConfig do
@@ -137,7 +138,12 @@ return {
 			for _ in ThemeConfig do
 				themeCount += 1
 			end
-			TestKit.equal(vehicleCount, 5, "vehicles")
+			local imports = 0
+			for id in require("../../src/shared/Config/ImportedCars") do
+				assert(VehicleConfig[id], "Missing registered vehicle " .. id)
+				imports += 1
+			end
+			TestKit.equal(vehicleCount, 5 + imports, "vehicles")
 			TestKit.equal(themeCount, 5, "themes")
 			TestKit.equal(GameConfig.match.maxPlayers, 12, "maxPlayers")
 		end,
@@ -267,10 +273,24 @@ return {
 		end,
 	},
 	{
+		name = "stationary cars do not require handling",
+		run = function()
+			local errors = problemsAfter(function(_, _, _, _, _, _, handlings, driving)
+				driving.enabled = false
+				handlings.tuner_coupe_01 = nil
+			end)
+			TestKit.equal(#errors, 0)
+		end,
+	},
+	{
 		name = "a vehicle only needs handling while players can use it",
 		run = function()
 			local function without(unlockAll: any): { string }
 				return problemsAfter(function(_, _, _, _, _, _, handlings, _, playtest)
+					-- Only the sports coupe lacks handling in this synthetic driving fixture.
+					for id in require("../../src/shared/Config/ImportedCars") do
+						handlings[id] = TestKit.deepCopy(handlings.tuner_coupe_01)
+					end
 					handlings.sports_coupe_01 = nil
 					playtest.unlockAllVehicles = unlockAll
 				end)
@@ -362,7 +382,11 @@ return {
 		run = function()
 			TestKit.hasMessage(
 				problemsAfter(function(_, vehicles)
-					vehicles.tuner_coupe_01.unlock = { kind = "Purchase", price = 1, minLevel = 1 }
+					for _, car in vehicles do
+						if car.unlock.kind == "Starter" then
+							car.unlock = { kind = "Purchase", price = 1, minLevel = 1 }
+						end
+					end
 				end),
 				"at least one vehicle must be a Starter"
 			)

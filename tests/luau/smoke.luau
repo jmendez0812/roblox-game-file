@@ -318,13 +318,15 @@ local floor = imp:FindFirstChild("FLR_Aero", true)
 check(floor ~= nil, "the Aero floor is imported")
 local materials = Instance.new("Folder")
 materials.Name = "GarageMaterials"
-local variant = Instance.new("Folder")
+local variant = Instance.new("MaterialVariant")
+variant.BaseMaterial = Enum.Material.SmoothPlastic
 variant.Name = "GK_AeroFloor"
 variant.Parent = materials
 materials.Parent = game:GetService("MaterialService")
 floor:SetAttribute("SkinVariant", "GK_AeroFloor")
 Setup.apply(imp)
 check(floor.MaterialVariant == "GK_AeroFloor", "tiling texture kept")
+check(floor.Material == variant.BaseMaterial, "tiling texture base material matches")
 check(floor.Color == Color3.new(1, 1, 1), "tiling texture not tinted")
 floor:SetAttribute("SkinVariant", "GK_Missing")
 Setup.apply(imp)

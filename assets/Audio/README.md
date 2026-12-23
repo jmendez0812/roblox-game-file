@@ -1,7 +1,30 @@
 # Audio
 
-Sound for Automotive Showdown. **No sound is made yet.** The code that plays each cue is in place,
-and every cue stays silent until it has a real Roblox audio asset id.
+Two workshop effects are ready for owner upload. The MP3 masters are local in `build/workshop-audio/` and available from the ElevenLabs flow below. Each uses the existing UI sound group and master volume. Both remain silent in Roblox until assigned approved asset IDs.
+
+| File and cue | Trigger | ElevenLabs generation |
+| --- | --- | --- |
+| `Pickup.mp3` | Collect a department order | `09wwVj7CUpcX6QfDrn54` |
+| `Install.mp3` | Server accepts a complete order | `XL2LOYfFwZpOXoTA4nYi` |
+
+Generated with ElevenLabs Sound Effects v2 in [Workshop Foley](https://elevenlabs.io/app/flows/DdKPC4dOfnyoWoOZe9RC). Check the account license before commercial release. Grant audio access to the experience when importing.
+
+## Phase 3.2 spatial masters
+
+The [Workshop Foley flow](https://elevenlabs.io/app/flows/DdKPC4dOfnyoWoOZe9RC) contains the raw ElevenLabs Sound Effects v2 takes. The processed mono 44.1 kHz MP3s are in the local `build/workshop-audio/Ready` directory and `build/WorkshopFoley.zip`. Keep the masters outside Git until distribution rights are confirmed.
+
+| Cue | Selected generation | Playback |
+| --- | --- | --- |
+| Pump | `LBk6AjrvOxRmluadNg3q` | Loop while moving, lower pitch on descent |
+| Impact | `upO2EpbtceXEvSR3481M` | One burst per socket contact |
+| Ratchet | `YHSH9LXb3N2GSR5F9DJp` | One short series of pawl clicks per stroke |
+| Spray | `WcVy6zRcnt59gi4nIIqj` | Air hiss during paint passes |
+
+Upload the **Ready** clips to the experience owner's Roblox account, grant the experience access and enter each approved ID in the matching AudioConfig cue. The spatial player uses bundled layers until the corresponding master loads. Test the mix near the vehicle and at the next bay. The latch still uses the bundled clip.
+
+## Spatial workshop effects
+
+`src/client/UI/WorkshopAudio.luau` uses Roblox's bundled `action_falling.ogg`, `volume_slider.ogg` and `action_jump_land.mp3` under `rbxasset://sounds/`. A filtered loop and pitched tone follow hydraulic travel, with a short latch sound at each end. The mechanic's tool uses timed pulses or an air hiss. Effects attenuate from 7 to 40 studs and follow the interface sound volume. These fallback effects require no owner uploads. The separate Pickup and Install confirmation cues still need uploaded IDs.
 
 ## How a sound gets into the game
 
@@ -25,7 +48,7 @@ how the game, the Settings screen and this page tell finished sound from missing
 | `UI/` | Hover, select, confirm, back and error clicks | `UiSounds`, from every lobby button |
 | `Matchmaking/` | Joined queue, left queue, match found | `LobbyController`, when the queue state changes |
 | `Showcase/` | Stingers and reveals for the runway and podium | Phase 4 |
-| `Customization/` | Part fitted, paint applied, build confirmed | The garage panel, later |
+| `Customization/` | Part fitted, paint applied, build confirmed | Practice shop run pickup and install events |
 | `Music/` | Lobby loop, results, podium | Not wired yet |
 
 Commit source files only if they are small (under 2 MB each) and licensed for the repository. Larger
@@ -64,6 +87,6 @@ models applies.
 
 ## Not done yet
 
-- No cue has a sound.
+- Pickup and Install still need approved Roblox asset IDs.
 - The showroom has no ambience or music, and nothing plays engine sounds in the lobby.
-- Sound for Showcase and Customization waits for those systems.
+- Showcase and other customization cues remain open.

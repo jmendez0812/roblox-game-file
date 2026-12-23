@@ -13,11 +13,14 @@ local GameConfig = {
 
 	phaseSeconds = {
 		intermission = 20,
-		themeReveal = 8,
-		vehicleSelection = 20,
-		showcasePerVehicle = 12,
+		themeReveal = 5,
+		studioBuild = 90,
+		lock = 2,
+		votePerVehicle = 25,
+		vehicleSelection = 25,
+		showcasePerVehicle = 5,
 		votingPerGroup = 40,
-		results = 15,
+		results = 12,
 		cleanup = 5,
 	},
 

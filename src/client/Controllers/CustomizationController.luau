@@ -80,6 +80,15 @@ local marker: CarMarker.CarMarker
 local hud: Hud.Hud
 local panel: CustomizationPanel.CustomizationPanel
 
+local Tablet = require("../UI/WorkshopTablet")
+local tablet: any = nil
+local function available(): boolean
+	return not isBlocked
+		and not session
+		and not Players.LocalPlayer:GetAttribute("MatchId")
+		and workspace:FindFirstChild("Garage") ~= nil
+end
+local ShopRun = require("./ShopRun")
 local CustomizationController = {}
 
 local function render(active: Session)
@@ -89,7 +98,9 @@ local function render(active: Session)
 		isChanged = isChanged,
 		isPending = active.isPending,
 		message = if active.message == "" and isChanged
-			then "Preview only until you confirm"
+			then (if Players.LocalPlayer:GetAttribute("MatchId")
+				then "Preview only until you confirm"
+				else "Collect parts or confirm instantly")
 			else active.message,
 		isError = active.isError,
 	})
@@ -163,6 +174,9 @@ local function openSession(model: Model)
 		diedConnection = humanoid.Died:Connect(closeSession),
 	}
 	session = active
+	if tablet then
+		tablet.update(false, "", nil, "")
+	end
 
 	hud.setMessage("")
 	hud.setVisible(false)
@@ -189,6 +203,7 @@ local function confirm()
 	render(active)
 
 	local result = RemoteClient.invoke("SetBuild", {
+		matchId = Players.LocalPlayer:GetAttribute("MatchId"),
 		paint = active.draft.paint,
 		parts = active.draft.parts,
 		suspension = active.draft.suspension,
@@ -257,6 +272,15 @@ local function onMainAction()
 	if isBlocked or session then
 		return
 	end
+	if ShopRun.active() then
+		ShopRun.act(hud)
+		return
+	end
+	local own = VehicleController.getOwn()
+	if own and own:GetAttribute("LiftState") and own:GetAttribute("LiftState") ~= "Lowered" then
+		hud.setMessage("Lower the car at the illuminated lift console first")
+		return
+	end
 	if model and not isFarAway(model) then
 		openSession(model)
 	else
@@ -264,26 +288,48 @@ local function onMainAction()
 	end
 end
 
+local function updateTablet()
+	if tablet then
+		tablet.update(available(), selected.displayName, ShopRun.status(), hud.getAction())
+	end
+end
 local function refreshAction()
+	if ShopRun.active() then
+		marker.show(nil)
+		ShopRun.refresh(hud)
+		updateTablet()
+		return
+	end
 	local own = VehicleController.getOwn()
 	local model = getSelected()
 	local name = selected.displayName
-	if not model then
+	if own and own:GetAttribute("LiftState") and own:GetAttribute("LiftState") ~= "Lowered" then
+		hud.setAction("Lift  /  " .. tostring(own:GetAttribute("LiftState")))
+	elseif not model then
 		hud.setAction(`Bring out {name}`)
 	elseif isFarAway(model) then
 		hud.setAction(`Return {name}`)
 	else
 		hud.setAction("Customize")
 	end
-	hud.setCar(if #choices > 1 then name else nil)
+	hud.setCar(
+		if not Players.LocalPlayer:GetAttribute("MatchId") and #choices > 1 then name else nil
+	)
 
+	updateTablet()
 	local needsMarker = own and not session and not isBlocked and distanceTo(own) > MARKER_DISTANCE
 	marker.show(if needsMarker then own else nil)
 end
 
 -- Picks the next car. Nothing changes in the garage until the player brings it out.
 local function nextCar()
-	if session or isBlocked or isSpawning then
+	if
+		Players.LocalPlayer:GetAttribute("MatchId")
+		or session
+		or isBlocked
+		or isSpawning
+		or ShopRun.active()
+	then
 		return
 	end
 	local index = table.find(choices, selected) or 0
@@ -294,6 +340,9 @@ end
 
 local function onGarageAction(action: unknown)
 	if type(action) ~= "string" or session or isBlocked then
+		return
+	end
+	if ShopRun.active() then
 		return
 	end
 	if action == CUSTOMIZE_PROMPT then
@@ -361,10 +410,33 @@ function CustomizationController.setBlocked(blocked: boolean, reason: string?)
 	end
 	isBlocked = next(blockReasons) ~= nil
 	if isBlocked then
+		if ShopRun.active() then
+			ShopRun.cancel()
+			hud.setMessage("")
+		end
 		closeSession()
 	end
 	hud.setVisible(not isBlocked)
 	refreshAction()
+end
+
+function CustomizationController.openRound(id: string): boolean
+	local model = VehicleController.getOwn()
+	if isBlocked or not model or model:GetAttribute("VehicleId") ~= id then
+		return false
+	end
+	if not session then
+		openSession(model)
+	end
+	return session ~= nil
+end
+
+function CustomizationController.commitRound(): boolean
+	if isConfirming then
+		return false
+	end
+	confirm()
+	return not session or not session.isError
 end
 
 function CustomizationController.start()
@@ -377,6 +449,13 @@ function CustomizationController.start()
 		Parent = player:WaitForChild("PlayerGui"),
 	})
 	hud = Hud.new(screen, onMainAction, nextCar)
+	tablet = Tablet.new(screen, onMainAction, available)
+	player:GetAttributeChangedSignal("MatchId"):Connect(function()
+		if player:GetAttribute("MatchId") then
+			ShopRun.cancel()
+		end
+		updateTablet()
+	end)
 	marker = CarMarker.new(player:WaitForChild("PlayerGui"))
 	panel = CustomizationPanel.new(screen, {
 		onColor = function(colorHex)
@@ -404,11 +483,30 @@ function CustomizationController.start()
 		end,
 		onReset = reset,
 		onConfirm = confirm,
+		onShopRun = function()
+			local active = session
+			if
+				not active
+				or active.isPending
+				or player:GetAttribute("MatchId")
+				or BuildRules.same(active.draft, active.confirmed)
+			then
+				return
+			end
+			closeSession()
+			marker.show(nil)
+			ShopRun.start(screen, active.model, active.confirmed, active.draft, hud)
+			updateTablet()
+		end,
 		onClose = closeSession,
 		onLayout = CameraController.setCoveredArea,
 	})
 
 	VehicleController.observeOwn(function(model)
+		if ShopRun.active() then
+			ShopRun.cancel()
+			hud.setMessage("")
+		end
 		local active = session
 		if active and active.model ~= model then
 			closeSession()
@@ -421,7 +519,11 @@ function CustomizationController.start()
 			refreshAction()
 		end
 	end)
-	player.CharacterRemoving:Connect(closeSession)
+	player.CharacterRemoving:Connect(function()
+		ShopRun.cancel()
+		hud.setMessage("")
+		closeSession()
+	end)
 	bindInput()
 	task.spawn(listenToGarage)
 	hud.setVisible(not isBlocked)

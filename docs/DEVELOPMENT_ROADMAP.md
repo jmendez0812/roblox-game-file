@@ -1,5 +1,9 @@
 # Development roadmap
 
+Follow the [stationary release plan](SHOWDOWN_RELEASE_PLAN.md) for current milestones. The two-player competition is playable in Studio. See the [test instructions](../README.md#play-a-two-player-round).
+
+## Earlier driving roadmap
+
 | Phase | Goal | Status |
 | --- | --- | --- |
 | 0 | Project foundation | Done |

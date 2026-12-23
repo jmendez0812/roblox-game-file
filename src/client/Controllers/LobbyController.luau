@@ -35,7 +35,7 @@ local VehicleConfig = require(ReplicatedStorage.Shared.Config.VehicleConfig)
 local SHOWROOM_TIMEOUT = 30
 local FEATURED_CAR_TIMEOUT = 20
 local LOCATION_SECONDS = 0.25
-local MENU_FIELD_OF_VIEW = 50
+local MENU_FIELD_OF_VIEW = 37
 local FADE_SECONDS = 0.25
 local MESSAGE_SECONDS = 3.5
 -- High enough to read the gamepad's B button before the garage's close action does.
@@ -67,6 +67,7 @@ local queuePill: TextButton
 local message: TextLabel
 local fade: Frame
 
+local inRound = false
 local LobbyController = {}
 
 local function showMessage(text: string)
@@ -94,6 +95,8 @@ end
 
 -- Menu camera ----------------------------------------------------------------------------------
 
+local Stage = require("./ShowroomStage")
+local restoreSightline: (() -> ())? = nil
 local CAMERA_BINDING = "LobbyMenuCamera"
 
 local function startMenuCamera()
@@ -102,14 +105,33 @@ local function startMenuCamera()
 	if not marker or not marker:IsA("BasePart") or not camera then
 		return
 	end
+	restoreSightline = Stage.clearSightline()
 	local base = marker.CFrame
+	camera.Focus = base * CFrame.new(0, 0, -24)
 	savedFieldOfView = savedFieldOfView or camera.FieldOfView
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.FieldOfView = MENU_FIELD_OF_VIEW
+	local function fit()
+		local size = camera.ViewportSize
+		camera.FieldOfView = math.clamp(
+			math.deg(
+				2
+					* math.atan(
+						math.tan(math.rad(MENU_FIELD_OF_VIEW / 2))
+							* 1.86
+							* size.Y
+							/ math.max(size.X, 1)
+					)
+			),
+			32,
+			95
+		)
+	end
+	fit()
 	camera.CFrame = base
 	local started = os.clock()
 	RunService:UnbindFromRenderStep(CAMERA_BINDING)
 	RunService:BindToRenderStep(CAMERA_BINDING, Enum.RenderPriority.Camera.Value + 1, function()
+		fit()
 		if settings.reduceMotion then
 			camera.CFrame = base
 			return
@@ -123,6 +145,10 @@ local function startMenuCamera()
 end
 
 local function stopMenuCamera()
+	if restoreSightline then
+		restoreSightline()
+		restoreSightline = nil
+	end
 	RunService:UnbindFromRenderStep(CAMERA_BINDING)
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -155,12 +181,16 @@ local function startTurntable()
 	local tableOffset = axis:ToObjectSpace(turntable.CFrame)
 	local carOffset = if car and car:IsA("Model") then axis:ToObjectSpace(car:GetPivot()) else nil
 	local speed = math.rad(GameConfig.lobby.turntableDegreesPerSecond)
-	local angle = 0
+	local angle = math.rad(-35)
+	if carOffset and car and car:IsA("Model") then
+		Stage.ground(car)
+		car:PivotTo(axis * CFrame.Angles(0, angle, 0) * carOffset)
+	end
 	RunService.Heartbeat:Connect(function(deltaTime)
 		if settings.reduceMotion or location ~= "Showroom" then
 			return
 		end
-		angle = (angle + speed * deltaTime) % (math.pi * 2)
+		angle = (angle - speed * deltaTime) % (math.pi * 2)
 		local turned = axis * CFrame.Angles(0, angle, 0)
 		turntable.CFrame = turned * tableOffset
 		if carOffset and car and car.Parent then
@@ -174,13 +204,19 @@ end
 local function refreshHud()
 	local view = MatchmakingController.getView()
 	-- Hidden during a trip, because a press then would be ignored.
-	menuButton.Visible = location == "Showroom" and not isMenuOpen and not isTravelling
-	showroomButton.Visible = location == "Elsewhere" and not isTravelling
-	queuePill.Visible = view.status ~= "Idle" and not isMenuOpen and not panel.isOpen()
+	menuButton.Visible = not inRound
+		and location == "Showroom"
+		and not isMenuOpen
+		and not isTravelling
+	showroomButton.Visible = not inRound and location == "Elsewhere" and not isTravelling
+	queuePill.Visible = not inRound
+		and view.status ~= "Idle"
+		and not isMenuOpen
+		and not panel.isOpen()
 end
 
 local function openMenu()
-	if isMenuOpen then
+	if inRound or isMenuOpen then
 		return
 	end
 	isMenuOpen = true
@@ -203,6 +239,9 @@ local function closeMenu()
 end
 
 local function openMatchmaking(source: Types.QueueSource)
+	if inRound then
+		return
+	end
 	panel.open(source)
 	refreshHud()
 end
@@ -221,6 +260,15 @@ local function travel(destination: Types.LobbyDestination)
 	if result.ok then
 		-- Let the location check see the new place before the screen clears.
 		task.wait(LOCATION_SECONDS * 2)
+		local camera = Workspace.CurrentCamera
+		local character = Players.LocalPlayer.Character
+		if destination == "Garage" and camera and character then
+			local facing = character:GetPivot()
+			camera.CFrame = CFrame.lookAt(
+				facing.Position - facing.LookVector * 12 + Vector3.yAxis * 4,
+				facing.Position + Vector3.yAxis * 1.6
+			)
+		end
 	else
 		showMessage(TRAVEL_MESSAGES[result.error] or "Could not travel there. Please try again.")
 	end
@@ -249,7 +297,7 @@ local function readLocation(): Location
 end
 
 local function setLocation(newLocation: Location)
-	if newLocation == location or newLocation == "Unknown" then
+	if inRound or newLocation == location or newLocation == "Unknown" then
 		return
 	end
 	location = newLocation
@@ -435,6 +483,7 @@ function LobbyController.start()
 		end,
 		settings = settings,
 		onSettingsChanged = function()
+			Players.LocalPlayer:SetAttribute("ReduceMotion", settings.reduceMotion)
 			UiSounds.setVolume(if settings.interfaceSounds then 1 else 0)
 		end,
 	}
@@ -486,6 +535,25 @@ function LobbyController.start()
 
 	refreshProfile()
 	bindInput()
+	require("./RoundController").start(
+		makeScreen("Showdown", 12, false),
+		function(active)
+			inRound = active
+			if active then
+				panel.close()
+				closeMenu()
+				CustomizationController.setBlocked(false, "Lobby")
+			else
+				location = "Unknown"
+				setLocation(readLocation())
+			end
+			refreshHud()
+		end,
+		settings,
+		function()
+			return location == "Showroom" and not isTravelling and not panel.isOpen()
+		end
+	)
 	task.spawn(startTurntable)
 	task.spawn(function()
 		while true do

@@ -45,6 +45,7 @@ export type Result = {
 }
 
 -- The maps of a texture set, as named in art/texture-ids.json: "<set>_<map>".
+local Packs = require("../TexturePacks")
 local MAPS = { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" }
 
 local function isAssetId(value: unknown): boolean
@@ -68,6 +69,7 @@ local function surfaceFor(entry: MeshEntry, textureIds: { [string]: unknown }): 
 		end
 		appearance[map] = id
 	end
+	Packs.apply(appearance)
 	return appearance
 end
 
@@ -81,7 +83,7 @@ local function partFor(id: string): any
 	return PartConfig[id]
 end
 
-local function buildMesh(entry: MeshEntry, meshId: string, textureIds: { [string]: unknown }): any
+local function buildMesh(entry: MeshEntry, meshId: string?, textureIds: { [string]: unknown }): any
 	local size = Vector3.new(
 		math.max(entry.size[1], MIN_SIZE),
 		math.max(entry.size[2], MIN_SIZE),
@@ -90,7 +92,12 @@ local function buildMesh(entry: MeshEntry, meshId: string, textureIds: { [string
 	local part: any = Instance.new("MeshPart")
 	part.Name = entry.material
 	-- Saved as MeshContent, the property that replaced it.
-	part.MeshId = meshId
+	if meshId then
+		part.MeshId = meshId
+	else
+		part:SetAttribute("PreviewMesh", entry.mesh)
+		part:AddTag("LocalImportPreview")
+	end
 	part.Size = size
 	-- The mesh's own size. Roblox scales the mesh by Size / InitialSize.
 	part.InitialSize = size
@@ -183,14 +190,18 @@ local function buildPart(id: string, pivot: { number }, meshes: { any }): any
 	return model
 end
 
-function ModelAssembler.assemble(
+local function assemble(
 	manifest: Manifest,
-	meshIds: { [string]: unknown },
+	meshIds: { [string]: unknown }?,
 	textureIds: { [string]: unknown }?
 ): Result
 	local textures = textureIds or {}
-	local result: Result =
-		{ models = {}, problems = checkMeshes(manifest, meshIds), unused = {}, untextured = {} }
+	local result: Result = {
+		models = {},
+		problems = if meshIds then checkMeshes(manifest, meshIds) else {},
+		unused = {},
+		untextured = {},
+	}
 	if #result.problems > 0 then
 		table.sort(result.problems)
 		return result
@@ -205,7 +216,8 @@ function ModelAssembler.assemble(
 
 		local meshes = {}
 		for _, entry in asset.meshes do
-			local part = buildMesh(entry, meshIds[entry.mesh] :: string, textures)
+			local part =
+				buildMesh(entry, if meshIds then meshIds[entry.mesh] :: string else nil, textures)
 			if entry.surface and not part:FindFirstChildOfClass("SurfaceAppearance") then
 				table.insert(result.untextured, entry.mesh)
 			end
@@ -237,6 +249,19 @@ function ModelAssembler.assemble(
 	table.sort(result.unused)
 	table.sort(result.untextured)
 	return result
+end
+
+function ModelAssembler.assemble(
+	manifest: Manifest,
+	meshIds: { [string]: unknown },
+	textureIds: { [string]: unknown }?
+): Result
+	return assemble(manifest, meshIds or {}, textureIds)
+end
+
+-- Only the isolated Studio review project supplies geometry from the prepared GLB at runtime.
+function ModelAssembler.preview(manifest: Manifest): Result
+	return assemble(manifest, nil, nil)
 end
 
 return ModelAssembler

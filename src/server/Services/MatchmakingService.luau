@@ -30,6 +30,10 @@ local TERMINAL_TAG = "ShowdownTerminal"
 
 -- A copy, because a developer can change the minimum on a running server (setMinimum).
 local settings = table.clone(GameConfig.matchmaking)
+if game:GetService("RunService"):IsStudio() then
+	settings.minPlayers = 2
+	settings.targetPlayers = 2
+end
 local queue = QueueRules.new()
 local state: Folder
 
@@ -40,7 +44,7 @@ local function now(): number
 end
 
 local function publish()
-	state:SetAttribute("Phase", QueueRules.phase(queue))
+	state:SetAttribute("Phase", if MatchHandoff.busy() then "Busy" else QueueRules.phase(queue))
 	state:SetAttribute("Queued", #queue.entries)
 	state:SetAttribute("StartsAt", queue.startsAt)
 end
@@ -100,22 +104,6 @@ function MatchmakingService.join(player: Player, source: unknown): Types.RemoteR
 	return { ok = true, value = true }
 end
 
-function MatchmakingService.leave(player: Player): Types.RemoteResult<boolean>
-	if not QueueRules.leave(queue, player.UserId) then
-		return { ok = false, error = "NotQueued" }
-	end
-	setStatus(player, nil, nil)
-	-- Stops a countdown at once if this left too few, rather than on the next update.
-	QueueRules.update(queue, settings, now())
-	publish()
-	return { ok = true, value = true }
-end
-
--- Whether the player is in the queue, for other services.
-function MatchmakingService.isQueued(player: Player): boolean
-	return QueueRules.contains(queue, player.UserId)
-end
-
 local function startMatch(roster: { QueueRules.Entry })
 	local players: { Player } = {}
 	for _, entry in roster do
@@ -134,11 +122,31 @@ local function update()
 			QueueRules.leave(queue, entry.userId)
 		end
 	end
+	if MatchHandoff.busy() then
+		queue.startsAt = nil
+		publish()
+		return
+	end
 	local roster = QueueRules.update(queue, settings, now())
 	if roster then
 		startMatch(roster)
 	end
 	publish()
+end
+
+function MatchmakingService.leave(player: Player): Types.RemoteResult<boolean>
+	if not QueueRules.leave(queue, player.UserId) then
+		return { ok = false, error = "NotQueued" }
+	end
+	setStatus(player, nil, nil)
+	-- Stops a countdown at once if this left too few, rather than on the next update.
+	update()
+	return { ok = true, value = true }
+end
+
+-- Whether the player is in the queue, for other services.
+function MatchmakingService.isQueued(player: Player): boolean
+	return QueueRules.contains(queue, player.UserId)
 end
 
 -- The queue's minimum on this server, and the one GameConfig ships with.
@@ -172,13 +180,13 @@ function MatchmakingService.start()
 	publish()
 	state.Parent = ReplicatedStorage
 
+	MatchHandoff.bind()
 	RemoteRegistry.bind("JoinQueue", MatchmakingService.join)
 	RemoteRegistry.bind("LeaveQueue", MatchmakingService.leave)
 
 	Players.PlayerRemoving:Connect(function(player)
 		if QueueRules.leave(queue, player.UserId) then
-			QueueRules.update(queue, settings, now())
-			publish()
+			update()
 		end
 	end)
 

@@ -62,6 +62,229 @@ local function add(id: string, name: string, run: Harness.Run)
 end
 
 return function()
+	Harness.add(
+		"Lobby",
+		"multi.round",
+		"two players build, showcase, rate and requeue",
+		function(_, test)
+			local http = game:GetService("HttpService")
+			local everyone = Players:GetPlayers()
+			local function snapshot()
+				return http:JSONDecode(everyone[1]:GetAttribute("RoundState") or "{}")
+			end
+			local function waitFor(name, slot)
+				local deadline = os.clock() + 45
+				repeat
+					local data = snapshot()
+					if data.phase == name and (not slot or data.show == slot) then
+						task.wait(0.65)
+						test.check(true, name)
+						return data
+					end
+					task.wait(0.15)
+				until os.clock() > deadline
+				test.need(false, `Expected {name}, saw {snapshot().phase}`)
+			end
+			local function press(p, names)
+				local result = Harness.call(p, 20, "roundButtons", names)
+				test.need(
+					result == "ok",
+					p.Name .. " " .. table.concat(names, ", ") .. " " .. tostring(result)
+				)
+			end
+			for attempt = 1, 3 do
+				for _, p in everyone do
+					press(p, { "PlayShowdown", "Find" })
+				end
+				waitFor("Theme")
+				waitFor("Select")
+				local kestrel = attempt == 2
+					and require(ReplicatedStorage.Shared.Config.ImportedCars).kestrel_r
+				press(
+					everyone[1],
+					{ if kestrel then "Select_kestrel_r" else "Select_tuner_coupe_01" }
+				)
+				press(everyone[2], { "Select_sports_coupe_01" })
+				local intro = waitFor("Intro")
+				local function view(i)
+					return Harness.call(everyone[i], 4, "broadcastView")
+				end
+				local opening = view(1)
+				test.check(
+					opening.second
+						and opening.lights == 2
+						and opening.parts < 130
+						and opening.level > 1100,
+					"opening pair and stage budget"
+				)
+				if attempt == 1 then
+					press(everyone[1], { "SkipShot" })
+					task.wait(0.5)
+					test.check(view(1).skip and not view(2).skip, "local skip only")
+				end
+				local function sample(seconds)
+					task.wait(math.max(0, intro.started + seconds - workspace:GetServerTimeNow()))
+					return view(2)
+				end
+				local first = sample(2.7)
+				local second = sample(4.95)
+				test.check(first.shot == "Reveal1" and second.shot == "Reveal2", "both solo shots")
+				test.check(
+					first.sound and second.brightness > 0 and first.level ~= second.level,
+					"moving camera, live ambience and spotlights"
+				)
+				test.check(sample(6.7).shot == "Grid", "final comparison")
+				waitFor("Build")
+				test.check(view(1).clean, "intro cleanup")
+				for i, p in everyone do
+					press(
+						p,
+						if i == 1
+							then { "Redline", "Pearlescent", "LockBuild" }
+							else { "Sunburst", "Exhaust", "exhaust_solvane_oval", "LockBuild" }
+					)
+				end
+				for i = 1, 2 do
+					local show = waitFor("Showcase", i)
+					local model = ReplicatedStorage:FindFirstChild(show.id)
+						:FindFirstChild(tostring(i))
+					test.check(
+						model:GetAttribute("PaintColor")
+							== (if i == 1 then "#C8141E" else "#F5B81C"),
+						"locked paint"
+					)
+					if i == 1 then
+						if kestrel then
+							test.check(
+								model:GetAttribute("Part_Wheels") == "wheels_kestrel_stock",
+								"Kestrel on stage"
+							)
+						end
+						test.check(
+							model:GetAttribute("PaintFinish") == "Pearlescent"
+								and model.Body.Paint:GetAttribute("Pearl") == true,
+							"pearl replicated onto locked build"
+						)
+					end
+					if i == 2 then
+						task.wait(math.max(0, show.started + 2.5 - Workspace:GetServerTimeNow()))
+						local cut = view(1)
+						test.check(
+							cut.detail == "Twin Oval" and cut.shot == "Detail2/1",
+							"fitted exhaust close-up"
+						)
+					end
+					waitFor("Vote", i)
+					local bad = Harness.call(
+						everyone[i],
+						10,
+						"invoke",
+						"RoundAction",
+						show.id,
+						"Vote",
+						{ slot = i, style = 5, theme = 5, creativity = 5 }
+					)
+					test.check(not bad.ok, "self vote refused")
+					press(everyone[3 - i], {
+						"Entry",
+						if i == 1 or attempt == 3 then "style5" else "style3",
+						"theme4",
+						"creativity4",
+						"SubmitVote",
+					})
+				end
+				local results = waitFor("Results")
+				test.check(
+					not Workspace.Garage:GetAttribute("FinishesLoading"),
+					"garage finishes restored"
+				)
+				test.check(
+					results.rows[1].score == 440
+						and string.find(results.rows[1].breakdown, "Style 5.0", 1, true) ~= nil
+						and results.rows[2].score == (if attempt == 3 then 440 else 360),
+					"weighted results"
+				)
+				task.wait(2.8)
+				local final = view(1)
+				test.check(
+					final.shot == "Verdict"
+						and final.second
+						and final.heading
+							== (if attempt == 3
+								then "SHARED FIRST PLACE"
+								else results.rows[1].name .. " wins"),
+					"correct winner or shared podium"
+				)
+				task.wait(11.2)
+				local returned = view(1)
+				test.check(
+					returned.clean and returned.level < 1100,
+					"stage released and lobby camera restored"
+				)
+				for _, p in everyone do
+					test.check(not p:GetAttribute("MatchId") and isInShowroom(p), "back to lobby")
+				end
+				test.check(
+					ReplicatedStorage:FindFirstChild(results.id) == nil,
+					`stage {attempt} cleared`
+				)
+			end
+		end,
+		{ mode = "multi" }
+	)
+	Harness.add(
+		"Lobby",
+		"multi.broadcast",
+		"spectator follows server time and leaves safely on disconnect",
+		function(_, test)
+			local players = Harness.players()
+			test.need(#players == 3, "three clients connected")
+			local a, b, observer = players[1], players[2], players[3]
+			local handoff = require(game.ServerScriptService.Server.Services.MatchHandoff)
+			handoff.start({ a, b })
+			local function press(who, names)
+				local result = Harness.call(who, 15, "roundButtons", names)
+				test.need(result == "ok", tostring(result))
+			end
+			local function view(who)
+				return Harness.call(who, 4, "broadcastView")
+			end
+			press(a, { "Select_sports_coupe_01" })
+			press(b, { "Select_tuner_coupe_01" })
+			press(observer, { "WatchShow" })
+			local feed = game.HttpService:JSONDecode(ReplicatedStorage:GetAttribute("ShowdownLive"))
+			task.wait(math.max(0, feed.started + 2.5 - workspace:GetServerTimeNow()))
+			local guest = view(observer)
+			test.check(
+				guest.shot == view(a).shot and guest.second and not guest.vote,
+				"joined in sync"
+			)
+			local denied = Harness.call(observer, 4, "invoke", "RoundAction", feed.id, "Ready")
+			test.check(not denied.ok, "viewer cannot act")
+			press(observer, { "LeaveShow" })
+			test.check(view(observer).clean, "leave clears stage")
+			press(observer, { "WatchShow" })
+			task.wait(0.5)
+			test.need(view(observer).second, "rejoined")
+			b:Kick("Studio presentation disconnect check")
+			local deadline = os.clock() + 12
+			while handoff.busy() and os.clock() < deadline do
+				task.wait(0.2)
+			end
+			test.check(
+				not handoff.busy() and not ReplicatedStorage:GetAttribute("ShowdownLive"),
+				"stage released"
+			)
+			for _, who in { a, observer } do
+				local result = view(who)
+				test.check(
+					result.clean and result.level < 1100 and not who:GetAttribute("MatchId"),
+					"camera recovered"
+				)
+			end
+		end,
+		{ mode = "broadcast" }
+	)
 	add(
 		"arrival",
 		"players arrive in the showroom, next to a car that is only for show",
@@ -138,6 +361,92 @@ return function()
 		end
 	)
 
+	add(
+		"shoprun",
+		"practice pickups, cancellation and installation at the owned bay",
+		function(player, test)
+			local function press(names)
+				local result = Harness.call(player, 20, "roundButtons", names)
+				test.need(result == "ok", table.concat(names, ", ") .. " " .. tostring(result))
+				task.wait(0.5)
+			end
+			local garage = Workspace.Garage
+			standAt(player, garage.Spawn.CFrame + Vector3.yAxis * 4)
+			local spawn = Harness.call(player, 10, "invoke", "SpawnVehicle", "sports_coupe_01")
+			test.need(spawn.ok, "spawned practice car")
+			task.wait(1)
+			local car = Workspace.Vehicles:FindFirstChildOfClass("Model") :: Model
+			local bay = nil
+			for _, pad in garage.Bays:GetChildren() do
+				if pad:GetAttribute("OwnerUserId") == player.UserId then
+					bay = pad
+				end
+			end
+			test.need(
+				bay and bay:FindFirstChild("ServiceCart") and car:GetAttribute("BayNumber") > 0,
+				"personal bay and workshop tools"
+			)
+			local kit = bay.ServiceCart
+			test.check(
+				kit.Telemetry.DiagnosticDisplay.Readout.Text == "LOWERED",
+				"diagnostics online"
+			)
+			test.check(
+				kit.TaskLight.SurfaceLight.Enabled
+					and kit.AntiFatigue.Material == Enum.Material.Rubber,
+				"bay lighting and floor"
+			)
+			local clear = true
+			for _, p in kit:GetChildren() do
+				if
+					p:IsA("BasePart")
+					and (not p.Anchored or p.CanCollide or p.CanQuery or p.CanTouch)
+				then
+					clear = false
+				end
+			end
+			test.check(clear, "clear service area")
+			local denied = Harness.call(player, 10, "invoke", "WorkshopCase", "Fit")
+			test.check(not denied.ok, "cannot start work without cases")
+			local before = car:GetAttribute("PaintColor")
+			local far = Harness.call(player, 10, "invoke", "WorkshopCase", "Exhaust")
+			test.check(not far.ok, "no remote pickups")
+			press({ "EquipTablet", "TabletAction", "Redline", "ShopRun", "CancelRun" })
+			test.check(car:GetAttribute("PaintColor") == before, "cancellation keeps paint")
+			press({ "MainAction", "Redline", "Exhaust", "exhaust_solvane_oval", "ShopRun" })
+			press({ "MainAction" })
+			test.check(car:GetAttribute("PaintColor") == before, "distant click does not install")
+			local desk = garage.PartsCounters.Paint.Cabinet
+			standAt(player, desk.CFrame * CFrame.new(0, 2, -5))
+			press({ "MainAction" })
+			test.check(car:GetAttribute("PaintColor") == before, "collection waits for return")
+			local cargo = player.Character:FindFirstChild("WorkshopCargo")
+			test.need(cargo and cargo:FindFirstChild("Paint") ~= nil, "paint box attached")
+			press({ "EquipTablet", "CloseOrder" })
+			standAt(player, garage.PartsCounters.Exhaust.Cabinet.CFrame * CFrame.new(0, 2, -5))
+			press({ "MainAction" })
+			test.check(
+				car:GetAttribute("Part_Exhaust") == "exhaust_solvane_quad",
+				"pickup leaves stock exhaust on server"
+			)
+			test.check(
+				cargo:FindFirstChild("Exhaust") ~= nil and #cargo:GetChildren() == 2,
+				"two cases carried"
+			)
+			standAt(player, car:GetPivot() * CFrame.new(0, 4, -10))
+			press({ "WatchFit" })
+			test.check(not player.Character:FindFirstChild("WorkshopCargo"), "all cases removed")
+			test.check(
+				car:GetAttribute("PaintColor") == "#C8141E",
+				"one installation applies the order"
+			)
+			test.check(
+				car:GetAttribute("Part_Exhaust") == "exhaust_solvane_oval",
+				"paint and exhaust installed together"
+			)
+			arriveInShowroom(player)
+		end
+	)
 	add("travel", "My Garage takes the player to the garage and back", function(player, test)
 		task.wait(REFILL_SECONDS)
 		arriveInShowroom(player)
@@ -227,7 +536,8 @@ return function()
 				test.check(joined.ok, `{each.Name} joins: {joined.error or "yes"}`)
 			end
 			test.check(queueCount() == #everyone, `the queue counts both: {queueCount()}`)
-			test.check(startsAt() == nil, "two players are too few to start a match")
+			task.wait(0.5)
+			test.check(startsAt() ~= nil, "two players start the Studio countdown")
 			for _, each in everyone do
 				Harness.call(each, 15, "invoke", "LeaveQueue")
 			end

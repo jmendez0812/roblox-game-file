@@ -220,6 +220,21 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 		layoutChildren()
 	end)
 
+	-- Keep navigation legible against the moving light strips.
+	local shade = Instance.new("Frame")
+	shade.BackgroundColor3 = Color3.fromRGB(4, 8, 17)
+	shade.BorderSizePixel = 0
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.Parent = canvas
+	local gradient = Instance.new("UIGradient")
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.18),
+		NumberSequenceKeypoint.new(0.18, 0.6),
+		NumberSequenceKeypoint.new(0.32, 1),
+		NumberSequenceKeypoint.new(0.76, 1),
+		NumberSequenceKeypoint.new(1, 0.5),
+	})
+	gradient.Parent = shade
 	brand(canvas)
 	local profile = profileChip(canvas)
 
@@ -300,7 +315,9 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 		}),
 		Style.text(
 			"caption",
-			`QUICK PLAY  •  {matchmaking.targetPlayers}–{matchmaking.maxPlayers} COMPETITORS`,
+			`QUICK PLAY  •  {if game:GetService("RunService"):IsStudio()
+				then 2
+				else matchmaking.minPlayers}–{matchmaking.maxPlayers} COMPETITORS`,
 			{
 				Font = Style.Fonts.strong,
 				LayoutOrder = 2,
@@ -326,6 +343,7 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 	}, {
 		Style.list(Space.s),
 		Style.text("overline", "FEATURED VEHICLE", {
+			Name = "Overline",
 			LayoutOrder = 1,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}),
@@ -386,6 +404,10 @@ function MainMenu.new(screen: ScreenGui, context: Screens.Context, callbacks: Ca
 	end
 
 	function layoutChildren()
+		local showDetails = canvasSize.Y >= 600
+		featuredDetail.Visible = showDetails
+		featuredName.Visible = showDetails or canvasSize.Y >= 510
+		home.Overline.Visible = showDetails
 		local margin = if isCompact then Space.l else Space.xl
 		profile.frame.Position = UDim2.new(1, -margin - Style.TOUCH_TARGET - Space.s, 0, Space.l)
 		profile.frame.Size = UDim2.fromOffset(if isCompact then 300 else 360, 72)

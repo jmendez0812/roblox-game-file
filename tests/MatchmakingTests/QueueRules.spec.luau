@@ -133,6 +133,19 @@ return {
 		end,
 	},
 	{
+		name = "incompatible parties do not leave a countdown stuck at zero",
+		run = function()
+			local queue = QueueRules.new()
+			for id = 1, 13 do
+				QueueRules.join(queue, id, if id <= 5 then "first" else "second", 0)
+			end
+			QueueRules.update(queue, SETTINGS, 0)
+			TestKit.equal(QueueRules.update(queue, SETTINGS, 8), nil)
+			TestKit.equal(queue.startsAt, nil)
+			TestKit.equal(#queue.entries, 13)
+		end,
+	},
+	{
 		name = "parties that leave too few places keep the queue waiting",
 		run = function()
 			local queue = QueueRules.new()

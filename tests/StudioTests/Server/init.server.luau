@@ -18,8 +18,15 @@ local Harness = require("@self/Harness")
 
 -- MultiplayerTests ends by kicking the second player, so two-player tests of later suites
 -- would find one player. Suites with two-player tests come before it.
-local SUITES =
-	{ "CarTests", "GarageTests", "ToolkitTests", "LobbyTests", "MultiplayerTests", "SwitchTests" }
+local SUITES = {
+	"CarTests",
+	"GarageTests",
+	"ToolkitTests",
+	"LobbyTests",
+	"LiftTests",
+	"MultiplayerTests",
+	"SwitchTests",
+}
 local JOIN_SECONDS = 60
 local PLAN_PART = 12
 local ALIVE_SECONDS = 15

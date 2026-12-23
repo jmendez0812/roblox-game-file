@@ -17,6 +17,7 @@ type Themes = { [string]: Types.ThemeDefinition }
 type DevTools = typeof(require("./DevToolsConfig"))
 type Playtest = { unlockAllVehicles: boolean }
 type Driving = {
+	enabled: boolean,
 	maxExitStepUp: number,
 	climbAssist: number,
 	climbAssistSpeed: number,
@@ -342,6 +343,7 @@ local function validateHandling(
 	handlings: Handlings,
 	vehicles: Vehicles,
 	playtest: Playtest,
+	enabled: boolean,
 	report: (string) -> ()
 )
 	if type(playtest.unlockAllVehicles) ~= "boolean" then
@@ -390,7 +392,7 @@ local function validateHandling(
 
 	for key, vehicle in vehicles do
 		local isUsable = vehicle.unlock.kind == "Starter" or playtest.unlockAllVehicles
-		if isUsable and not handlings[key] then
+		if enabled and isUsable and not handlings[key] then
 			report(`vehicle {key}: players can use it, so it needs an entry in HandlingConfig`)
 		end
 	end
@@ -487,7 +489,7 @@ function ConfigValidator.validate(
 	validateParts(parts, vehicles, report)
 	validateSlots(slots, parts, vehicles, report)
 	validateSuspension(suspensions, vehicles, report)
-	validateHandling(handlings, vehicles, playtest, report)
+	validateHandling(handlings, vehicles, playtest, driving.enabled, report)
 	validateDriving(driving, report)
 
 	table.sort(problems)

@@ -169,12 +169,18 @@ M.CFrame = {
 }
 
 ---------------------------------------------------------------- small value types
+-- Roblox colors compare by channel values, including across constructors.
+local colorMeta = {
+	__eq = function(a, b)
+		return a.R == b.R and a.G == b.G and a.B == b.B
+	end,
+}
 M.Color3 = {
 	fromRGB = function(r, g, b)
-		return { R = r / 255, G = g / 255, B = b / 255 }
+		return setmetatable({ R = r / 255, G = g / 255, B = b / 255 }, colorMeta)
 	end,
 	new = function(r, g, b)
-		return { R = r, G = g, B = b }
+		return setmetatable({ R = r, G = g, B = b }, colorMeta)
 	end,
 }
 M.UDim = {

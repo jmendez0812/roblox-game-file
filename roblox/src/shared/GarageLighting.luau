@@ -63,11 +63,11 @@ type Preset = {
 
 GarageLighting.presets = {
 	showroom = {
-		clock = 14.2,
-		brightness = 2.4,
-		ambient = Color3.fromRGB(96, 99, 106), -- indoor fill: no black corners
-		outdoor = Color3.fromRGB(140, 142, 150),
-		exposure = 0.2,
+		clock = 18.45,
+		brightness = 1.5,
+		ambient = Color3.fromRGB(132, 141, 155), -- indoor fill: no black corners
+		outdoor = Color3.fromRGB(139, 150, 171),
+		exposure = -0.035,
 		diffuse = 0.7,
 		specular = 0.9,
 		-- Clear air: a thicker haze washed the track out to white at the horizon.
@@ -80,10 +80,10 @@ GarageLighting.presets = {
 			haze = 0.2,
 		},
 		-- Above the brightest lit surfaces, so only Neon glows: at 1.4 the white showroom car haloed.
-		bloom = { intensity = 0.55, size = 22, threshold = 1.9 },
-		cc = { brightness = 0.03, contrast = 0.14, saturation = 0.12, tint = Color3.fromRGB(255, 253, 249) },
+		bloom = { intensity = 0.32, size = 16, threshold = 1.65 },
+		cc = { brightness = 0.005, contrast = 0.045, saturation = 0.035, tint = Color3.fromRGB(255, 253, 249) },
 		sunRays = { intensity = 0.03, spread = 0.6 },
-		fixture = 1.3,
+		fixture = 1.05,
 		wash = 0.8,
 	} :: Preset,
 	night = {

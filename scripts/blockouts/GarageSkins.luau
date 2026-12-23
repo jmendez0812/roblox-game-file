@@ -22,6 +22,7 @@ local CFrame, Color3, Enum, Instance, Vector3 =
 -- The front of a glTF model is +Z and the front of a Roblox model is -Z, so Studio's importer
 -- turns the mesh data around. This turns it back, as in scripts/models/ModelAssembler.luau.
 local IMPORT_TURN = CFrame.Angles(0, math.pi, 0)
+local Packs = require("../TexturePacks")
 local MAPS = { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" }
 -- The color of a glowing model, the same as the lobby's M_Light_Emissive.
 local GLOW = Color3.fromRGB(236, 244, 255)
@@ -165,6 +166,8 @@ local function meshFor(place: Place, data: Data, frame: any): any
 		if place.tint then
 			appearance.Color = Color3.new(place.tint[1], place.tint[2], place.tint[3])
 		end
+		appearance:SetAttribute("FinishSet", asset.set)
+		Packs.apply(appearance)
 		appearance.Parent = part
 	else
 		part.Material = Enum.Material.Neon
@@ -252,14 +255,20 @@ function GarageSkins.materials(data: Data): any?
 		end
 		local variant: any = Instance.new("MaterialVariant")
 		variant.Name = VARIANT_PREFIX .. tile
-		variant.BaseMaterial = Enum.Material.SmoothPlastic
-		variant.StudsPerTile = if rooms[1] then rooms[1].tile or 16 else 16
+		variant.BaseMaterial = if tile == "AeroFloor"
+			then Enum.Material.Concrete
+			else Enum.Material.SmoothPlastic
+		variant.StudsPerTile = if tile == "AeroFloor"
+			then 12
+			elseif rooms[1] then rooms[1].tile or 16
+			else 16
 		for _, map in MAPS do
 			local id = data.textureIds[`{tile}_{map}`]
 			if id and id ~= "" then
 				variant[map] = id
 			end
 		end
+		Packs.apply(variant)
 		variant.Parent = folder
 	end
 	return folder
@@ -276,7 +285,9 @@ end
 
 -- Gives a part a tiling material. The attribute tells GarageSetup to keep it at run time.
 local function surface(part: any, tile: string)
-	part.Material = Enum.Material.SmoothPlastic
+	part.Material = if tile == "AeroFloor"
+		then Enum.Material.Concrete
+		else Enum.Material.SmoothPlastic
 	part.MaterialVariant = VARIANT_PREFIX .. tile
 	part.Color = Color3.new(1, 1, 1)
 	part:SetAttribute("SkinVariant", VARIANT_PREFIX .. tile)

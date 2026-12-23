@@ -14,6 +14,7 @@ local CONFIG = "Config/DevToolsConfig.luau"
 
 -- What each copy changes in DevToolsConfig.
 local CHANGES: { [string]: { from: string, to: string } } = {
+	driving = { from = "enabled = false", to = "enabled = true" },
 	disabled = { from = "EnableDevToolkit = true", to = "EnableDevToolkit = false" },
 	broken = { from = "samplesPerSecond = 8", to = "samplesPerSecond = -8" },
 }
@@ -65,21 +66,22 @@ function TestPlace.build(name: string, change: string?, request: any?): string
 	if request then
 		tree.Workspace["$attributes"] = { StudioTest = serde.encode("json", request) }
 	end
-	if change then
+	if
+		change
+		and not (change == "driving" and require("../../src/shared/Config/DrivingConfig").enabled)
+	then
 		local shared = `{FOLDER}/{name}-shared`
 		if fs.isDir(shared) then
 			fs.removeDir(shared)
 		end
 		fs.copy("src/shared", shared)
 		local edit = CHANGES[change]
-		local source = fs.readFile(`{shared}/{CONFIG}`)
+		local config = if change == "driving" then "Config/DrivingConfig.luau" else CONFIG
+		local source = fs.readFile(`{shared}/{config}`)
 		local first, last = string.find(source, edit.from, 1, true)
-		assert(
-			first and last,
-			`DevToolsConfig has no "{edit.from}" to change for the "{change}" tests`
-		)
+		assert(first and last, `{config} has no "{edit.from}" to change for the "{change}" tests`)
 		fs.writeFile(
-			`{shared}/{CONFIG}`,
+			`{shared}/{config}`,
 			string.sub(source, 1, first - 1) .. edit.to .. string.sub(source, last + 1)
 		)
 		tree.ReplicatedStorage.Shared["$path"] = `{name}-shared`

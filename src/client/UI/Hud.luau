@@ -10,6 +10,7 @@ local Elements = require("./Elements")
 export type Hud = {
 	setVisible: (visible: boolean) -> (),
 	setAction: (text: string) -> (),
+	getAction: () -> string,
 	-- The car that is picked, or nil when there is only one to pick.
 	setCar: (name: string?) -> (),
 	setMessage: (text: string) -> (),
@@ -37,7 +38,7 @@ function Hud.new(parent: Instance, onAction: () -> (), onNextCar: () -> ()): Hud
 	local button = Elements.button({
 		Name = "MainAction",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
+		Position = UDim2.new(0.5, 0, 1, -86),
 		Size = UDim2.fromOffset(250, 52),
 		BackgroundColor3 = Elements.Colors.accent,
 		TextColor3 = Elements.Colors.onAccent,
@@ -49,7 +50,7 @@ function Hud.new(parent: Instance, onAction: () -> (), onNextCar: () -> ()): Hud
 	local carButton = Elements.button({
 		Name = "NextCar",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -84),
+		Position = UDim2.new(0.5, 0, 1, -145),
 		Size = UDim2.fromOffset(250, Elements.TOUCH_TARGET),
 		TextSize = 16,
 		Visible = false,
@@ -59,7 +60,7 @@ function Hud.new(parent: Instance, onAction: () -> (), onNextCar: () -> ()): Hud
 	local message = Elements.label({
 		Name = "Message",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -138),
+		Position = UDim2.new(0.5, 0, 1, -194),
 		Size = UDim2.new(1, -40, 0, 24),
 		TextStrokeTransparency = 0.5,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -80,6 +81,9 @@ function Hud.new(parent: Instance, onAction: () -> (), onNextCar: () -> ()): Hud
 			message.Visible = visible
 			isVisible = visible
 			refresh()
+		end,
+		getAction = function()
+			return actionText
 		end,
 		setAction = function(text)
 			actionText = text

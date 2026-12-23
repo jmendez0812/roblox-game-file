@@ -10,6 +10,7 @@ local GameConfig = require("../../src/shared/Config/GameConfig")
 local ModelContract = require("../../src/shared/Vehicles/ModelContract")
 local PartConfig = require("../../src/shared/Config/PartConfig")
 local TestKit = require("../TestKit")
+local Workshop = require("../../src/shared/Config/Workshop")
 local VehicleConfig = require("../../src/shared/Config/VehicleConfig")
 
 local PLACE_PATH = "build/AutomotiveShowdown.rbxl"
@@ -26,6 +27,61 @@ local function find(path: string): any
 end
 
 return {
+	{
+		name = "shop counters match the client pickup positions and have working lights",
+		run = function()
+			local garage = find("Workspace.Garage")
+			local finish = find("MaterialService.GarageMaterials.GK_AeroFloor")
+			TestKit.equal(finish.BaseMaterial, roblox.Enum.Material.Concrete)
+			TestKit.equal(finish.StudsPerTile, 12)
+			for _, map in { "ColorMap", "NormalMap", "RoughnessMap" } do
+				TestKit.isTrue(string.match(finish[map], "^rbxassetid://%d+$") ~= nil, map)
+			end
+			local counters = garage.PartsCounters
+			for id, station in Workshop.stations do
+				local stand = counters:FindFirstChild(id)
+				TestKit.isTrue(stand ~= nil, id)
+				local pos = garage.WorldPivotData:PointToObjectSpace(stand.Cabinet.CFrame.Position)
+				TestKit.isTrue(
+					math.abs(pos.X - station.x) < 0.01 and math.abs(pos.Z - station.z) < 0.01,
+					id
+				)
+				TestKit.isTrue(stand.TaskLight.SurfaceLight.Brightness > 0, id)
+			end
+			TestKit.equal(garage.S1_Floors.FLR_Lobby:GetAttribute("SkinVariant"), "GK_AeroFloor")
+		end,
+	},
+	{
+		name = "garage inspection lights and showroom dressing leave the floor and clicks clear",
+		run = function()
+			local counts = { BayNumber = 0, Inspection = 0, Softbox = 0 }
+			for _, folder in
+				{ find("Workspace.Garage.InspectionRigs"), find("Workspace.Showroom.Gallery") }
+			do
+				for _, part in folder:GetChildren() do
+					TestKit.isTrue(
+						part.Anchored
+							and not part.CanCollide
+							and not part.CanQuery
+							and not part.CanTouch,
+						part.Name
+					)
+					if counts[part.Name] then
+						counts[part.Name] += 1
+					end
+					if part.Name == "Inspection" then
+						TestKit.isTrue(
+							not part.SurfaceLight.Shadows and part.SurfaceLight.Brightness > 0,
+							"lit diffuser"
+						)
+					end
+				end
+			end
+			TestKit.equal(counts.BayNumber, 12)
+			TestKit.equal(counts.Inspection, 24)
+			TestKit.equal(counts.Softbox, 2)
+		end,
+	},
 	{
 		name = "scripts map to the correct services and classes",
 		run = function()
@@ -92,7 +148,7 @@ return {
 		name = "the track's street lamps only glow faintly by day",
 		run = function()
 			local lamps = 0
-			for _, light in find("Workspace.TestTrack"):GetDescendants() do
+			for _, light in find("ServerStorage.TestTrack"):GetDescendants() do
 				if light:IsA("SpotLight") then
 					lamps += 1
 					TestKit.isTrue(light.Brightness <= 1, "a lamp is dim by day")
@@ -159,7 +215,7 @@ return {
 				not inside(find("Workspace.Garage.Spawn").CFrame.Position),
 				"garage spawn is outside"
 			)
-			for _, part in find("Workspace.TestTrack"):GetDescendants() do
+			for _, part in find("ServerStorage.TestTrack"):GetDescendants() do
 				if part:IsA("BasePart") then
 					TestKit.isTrue(
 						not inside(part.CFrame.Position),
@@ -181,13 +237,17 @@ return {
 			end
 			TestKit.isTrue((actions.Matchmaking or 0) >= 1, "a matchmaking terminal prompt")
 			TestKit.isTrue((actions.Garage or 0) >= 1, "a garage entrance prompt")
-			TestKit.isTrue(terminals >= 1, "the server can find a terminal to measure reach from")
+			TestKit.isTrue(
+				showroom.Concourse:FindFirstChild("Kiosk") ~= nil,
+				"walking lobby kiosks"
+			)
+			TestKit.isTrue(terminals >= 3, "the server can find a terminal to measure reach from")
 		end,
 	},
 	{
 		name = "the test track has ground at the garage's level and a place to reset cars to",
 		run = function()
-			local track = find("Workspace.TestTrack")
+			local track = find("ServerStorage.TestTrack")
 			local ground = track.Ground:FindFirstChild("Ground")
 			local garageFloor = find("Workspace.Garage.S1_Floors.FLR_Lobby")
 			local function top(part: any): number

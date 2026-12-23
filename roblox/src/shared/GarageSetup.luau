@@ -156,12 +156,18 @@ function GarageSetup.applyMaterial(part: BasePart, slot: string, opts: Options?)
 	if o.materialVariants ~= false and MaterialService:FindFirstChild(slot) then
 		part.MaterialVariant = slot
 	end
-	-- A tiling texture from the lobby build (scripts/blockouts/GarageSkins.luau). Its color map is
-	-- the color, so the part is not tinted.
+	-- A tiling texture from the lobby build (scripts/blockouts/GarageSkins.luau). Only the concrete has a sealer tint.
 	local skin = part:GetAttribute("SkinVariant")
-	if typeof(skin) == "string" and MaterialService:FindFirstChild(skin, true) then
-		part.MaterialVariant = skin
-		part.Color = Color3.new(1, 1, 1)
+	local variant = if typeof(skin) == "string"
+		then MaterialService:FindFirstChild(skin, true)
+		else nil
+	if variant and variant:IsA("MaterialVariant") then
+		-- The engine ignores a variant whose base material differs from the part.
+		part.Material = variant.BaseMaterial
+		part.MaterialVariant = variant.Name
+		part.Color = if skin == "GK_AeroFloor" and variant.BaseMaterial == Enum.Material.Concrete
+			then (if part.Name == "FLR_Lobby" then Color3.fromRGB(230,235,240) else Color3.fromRGB(211,215,219))
+			else Color3.new(1, 1, 1)
 	end
 	if part:IsA("MeshPart") or part:IsA("Part") then
 		part:SetAttribute("MaterialSlot", slot)

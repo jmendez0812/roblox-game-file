@@ -105,7 +105,7 @@ local function garage(context: Context): Screen
 		1,
 		Style.text(
 			"body",
-			"Your garage is where you tune and test drive your cars between Showdowns. "
+			"Your garage is where you customize your cars between Showdowns. "
 				.. "Competition builds happen in the Showdown garage during a match, not here."
 		)
 	)

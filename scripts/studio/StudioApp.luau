@@ -93,7 +93,9 @@ function StudioApp.open(placePath: string, run: string): App
 		old[name] = true
 	end
 	local id = powershell(
-		`(Start-Process {quote(StudioApp.find())} -ArgumentList {quote(`"{placePath}"`)} -PassThru).Id`
+		`(Start-Process {quote(StudioApp.find())} -WindowStyle Hidden -ArgumentList {quote(
+			`"{placePath}"`
+		)} -PassThru).Id`
 	)
 	assert(tonumber(id), "Roblox Studio did not start. Nothing was tested.")
 

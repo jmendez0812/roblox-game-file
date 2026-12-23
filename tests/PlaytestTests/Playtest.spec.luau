@@ -76,15 +76,18 @@ return {
 			PlaytestConfig.unlockAllVehicles = before
 
 			TestKit.equal(all[1].id, "tuner_coupe_01", "the starter comes first")
-			local total = 0
-			for _ in VehicleConfig do
+			local total, starters = 0, 0
+			for _, car in VehicleConfig do
+				if car.unlock.kind == "Starter" then
+					starters += 1
+				end
 				total += 1
 			end
 			TestKit.equal(#all, total, "every vehicle")
 			for _, vehicle in owned do
 				TestKit.equal(vehicle.unlock.kind, "Starter", vehicle.id)
 			end
-			TestKit.equal(#owned, 1, "starters")
+			TestKit.equal(#owned, starters, "starters")
 		end,
 	},
 }

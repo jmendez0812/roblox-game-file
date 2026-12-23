@@ -4,6 +4,8 @@
 ]]
 
 local DrivingConfig = {
+	-- Set true and restart the server to restore the test track and chassis.
+	enabled = false,
 	-- The prompt is shown from closer than this. The rest allows for lag.
 	enterDistance = 18,
 	maxExitSpeed = 20,

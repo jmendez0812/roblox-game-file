@@ -28,6 +28,8 @@ local ARRIVAL_SPREAD = 3
 local ARRIVAL_HEIGHT = 3.5
 local FEATURED_CAR_NAME = "FeaturedCar"
 
+local Lift = require("./LiftService")
+local PartsCargo = require("./PartsCargo")
 local LobbyService = {}
 
 local function destinations(): { [string]: BasePart? }
@@ -60,7 +62,9 @@ local function placeFeaturedCar(showroom: Instance)
 	local model = base:Clone()
 	model.Name = FEATURED_CAR_NAME
 	model:SetAttribute("DisplayVehicleId", definition.id)
-	VehicleAppearance.apply(model, BuildRules.default(definition))
+	local preview = BuildRules.default(definition)
+	preview.paint = { colorHex = "#E45B22", finish = "Metallic" }
+	VehicleAppearance.apply(model, preview)
 	for _, item in model:GetDescendants() do
 		if item:IsA("Seat") or item:IsA("VehicleSeat") or item:IsA("ProximityPrompt") then
 			item:Destroy()
@@ -75,7 +79,14 @@ local function placeFeaturedCar(showroom: Instance)
 	model.Parent = mount.Parent
 end
 
-function LobbyService.travel(player: Player, destination: unknown): Types.RemoteResult<boolean>
+function LobbyService.travel(
+	player: Player,
+	destination: unknown,
+	internal: boolean?
+): Types.RemoteResult<boolean>
+	if not internal and player:GetAttribute("MatchId") then
+		return { ok = false, error = "InMatch" }
+	end
 	if destination ~= "Showroom" and destination ~= "Garage" then
 		return { ok = false, error = "InvalidDestination" }
 	end
@@ -107,6 +118,9 @@ function LobbyService.travel(player: Player, destination: unknown): Types.Remote
 	-- Loads the destination around the player first, so they never land on missing ground.
 	pcall(player.RequestStreamAroundAsync, player, arrival.Position)
 
+	if not internal and player:GetAttribute("MatchId") then
+		return { ok = false, error = "InMatch" }
+	end
 	-- The request yielded: check again that nothing changed.
 	humanoid = getHumanoid()
 	if not humanoid or player.Parent ~= Players then
@@ -115,7 +129,11 @@ function LobbyService.travel(player: Player, destination: unknown): Types.Remote
 	if humanoid.SeatPart then
 		return { ok = false, error = "InVehicle" }
 	end
-	(player.Character :: Model):PivotTo(arrival)
+	Lift.reset(player)
+	PartsCargo.clear(player)
+	local character = player.Character :: Model
+	character:SetAttribute("HoldingTablet", nil)
+	character:PivotTo(arrival)
 	return { ok = true, value = true }
 end
 
@@ -132,7 +150,9 @@ function LobbyService.start()
 	else
 		warn("[LobbyService] There is no showroom; players arrive in the garage")
 	end
-	RemoteRegistry.bind("Travel", LobbyService.travel)
+	RemoteRegistry.bind("Travel", function(player, destination)
+		return LobbyService.travel(player, destination)
+	end)
 end
 
 return LobbyService

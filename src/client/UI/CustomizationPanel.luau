@@ -45,6 +45,7 @@ export type Callbacks = {
 	onTab: (name: string) -> (),
 	onReset: () -> (),
 	onConfirm: () -> (),
+	onShopRun: () -> (),
 	onClose: () -> (),
 	-- Reports the share of the screen the panel covers, as fractions.
 	onLayout: (right: number, bottom: number) -> (),
@@ -131,6 +132,15 @@ function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): Custom
 		Text = "Reset",
 		Parent = panel,
 	}, callbacks.onReset)
+	local runButton = Elements.button({
+		Name = "ShopRun",
+		Text = "Shop run",
+		TextSize = 15,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0.27, 2, 1, 0),
+		Size = UDim2.new(0.36, -4, 0, Elements.TOUCH_TARGET),
+		Parent = panel,
+	}, callbacks.onShopRun)
 	local confirmButton = Elements.button({
 		Name = "Confirm",
 		AnchorPoint = Vector2.new(1, 1),
@@ -249,6 +259,13 @@ function CustomizationPanel.new(parent: ScreenGui, callbacks: Callbacks): Custom
 				else Elements.Colors.mutedText
 			confirmButton.Text = if state.isPending then "Applying..." else "Confirm"
 			local canSubmit = state.isChanged and not state.isPending
+			local practice = game:GetService("Players").LocalPlayer:GetAttribute("MatchId") == nil
+			runButton.Visible = practice
+			resetButton.Size =
+				UDim2.new(if practice then 0.27 else 0.36, -4, 0, Elements.TOUCH_TARGET)
+			confirmButton.Size =
+				UDim2.new(if practice then 0.37 else 0.64, -4, 0, Elements.TOUCH_TARGET)
+			setEnabled(runButton, canSubmit)
 			confirmButton.TextColor3 = if canSubmit
 				then Elements.Colors.onAccent
 				else Elements.Colors.text

@@ -118,7 +118,7 @@ local function nearbyObjects(player: Player, position: Vector3): { string }
 			local model = part:FindFirstAncestorWhichIsA("Model")
 			local isWhole = model ~= nil
 				and model ~= Workspace.Garage
-				and model ~= Workspace.TestTrack
+				and model ~= Workspace:FindFirstChild("TestTrack")
 			local name = if isWhole then (model :: Model).Name else part.Name
 			local away = (part.Position - position).Magnitude
 			distances[name] = math.min(distances[name] or math.huge, away)

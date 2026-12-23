@@ -11,12 +11,13 @@ export type FinishStyle = { displayName: string, material: string, reflectance: 
 export type Swatch = { name: string, colorHex: string }
 
 local finishes: { [string]: FinishStyle } = {
-	Gloss = { displayName = "Gloss", material = "SmoothPlastic", reflectance = 0.12 },
-	Metallic = { displayName = "Metallic", material = "Metal", reflectance = 0.2 },
-	Matte = { displayName = "Matte", material = "SmoothPlastic", reflectance = 0 },
+	Gloss = { displayName = "Gloss", material = "SmoothPlastic", reflectance = 0.17 },
+	Metallic = { displayName = "Metallic", material = "Metal", reflectance = 0.27 },
+	Pearlescent = { displayName = "Pearl", material = "SmoothPlastic", reflectance = 0.21 },
+	Matte = { displayName = "Matte", material = "Plastic", reflectance = 0 },
 }
 
-local finishOrder: { Types.PaintFinish } = { "Gloss", "Metallic", "Matte" }
+local finishOrder: { Types.PaintFinish } = { "Gloss", "Metallic", "Matte", "Pearlescent" }
 
 local swatches: { Swatch } = {
 	{ name = "Frost White", colorHex = "#F2F4F5" },

@@ -2,7 +2,8 @@
 	Plays the game in Roblox Studio by itself and reports what works.
 
 	Usage: lune run scripts/studio-test [what]
-	  all (the default)        everything below
+	  parked                   stationary release smoke test (default)
+  all                      legacy driving regression suites
 	  garage | track | toolkit | lobby  one group of tests
 	  multiplayer              two players in one server
 	  switches                 the toolkit switched off, and with broken settings
@@ -58,7 +59,7 @@ local function sessionsFor(wanted: string): { [string]: boolean }
 	return { solo = true }
 end
 
-local wanted = string.lower(process.args[1] or "all")
+local wanted = string.lower(process.args[1] or "parked")
 if wanted == "vehicle" then
 	wanted = string.lower(process.args[2] or "")
 end
@@ -105,7 +106,19 @@ local function runBatch(batch: Batch, sessions: { any })
 	for _, session in sessions do
 		session.run = run
 	end
-	local path = TestPlace.build(batch.name, batch.change, { run = run, sessions = sessions })
+	local change = batch.change
+	if
+		batch.name == "game"
+		and not string.match(wanted, "^parked")
+		and not string.match(wanted, "^lobby")
+		and not string.match(wanted, "^multi.lobby")
+		and not string.match(wanted, "^multi.round")
+		and wanted ~= "multi.lifts"
+		and wanted ~= "multi.broadcast"
+	then
+		change = "driving"
+	end
+	local path = TestPlace.build(batch.name, change, { run = run, sessions = sessions })
 	state.isDone, state.isSlow, state.current = false, false, nil
 	local app = StudioApp.open(path, run)
 	local lastWord, testStarted, current = os.clock(), os.clock(), nil :: string?
@@ -145,6 +158,7 @@ local function runBatch(batch: Batch, sessions: { any })
 end
 
 local pluginPath = StudioApp.pluginPath(PLUGIN)
+assert(not fs.isFile(pluginPath), "Studio test plugin already exists")
 TestPlace.plugin(pluginPath)
 local succeeded, problem = pcall(function()
 	local sessionNames = sessionsFor(wanted)
@@ -152,10 +166,11 @@ local succeeded, problem = pcall(function()
 		local sessions = {}
 		for _, session in batch.sessions do
 			if sessionNames[session.name] then
-				table.insert(
-					sessions,
-					{ name = session.name, players = session.players, tests = wanted }
-				)
+				table.insert(sessions, {
+					name = if wanted == "multi.broadcast" then "broadcast" else session.name,
+					players = if wanted == "multi.broadcast" then 3 else session.players,
+					tests = wanted,
+				})
 			end
 		end
 		if #sessions > 0 then

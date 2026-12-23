@@ -1,12 +1,34 @@
 # Testing strategy
 
+## Two-player competition
+
+Run `lune run scripts/studio-test multi.round` in a signed-in Windows Studio environment.
+This runs two clients through three consecutive rounds using the actual UI callbacks. It checks
+the confirmed paint on the frozen entries, refuses self votes, verifies the opposing client
+can view the car, checks scores of 4.40 and 3.60, and checks showroom return and stage cleanup.
+Manual [two-window instructions](../README.md#play-a-two-player-round) cover player input.
+
+## Stationary release checks
+
+Run each Studio command separately. Reports in `build/studio-test/report.md` are replaced on each run.
+
+| Argument to `lune run scripts/studio-test` | Mode | Verified on this branch |
+| --- | --- | --- |
+| `parked` (default) | Stationary | 33 checks across five cars, including blocked driving remotes, shutter positions, paint, return and despawn |
+| `lobby` | Stationary | All seven tests passed including travel, queue controls and terminal |
+| `multi.lobby` | Stationary | Two clients shared and left one queue |
+| `car.tuner_coupe_01.ownership` | Temporary driving copy | Driver acquired physics control, exited and left the car parked |
+
+The Lune service tests simulate both cancellation and disconnection at the countdown deadline.
+A real six-player match and device performance still need separate verification.
+
 ## What runs where
 
 | Layer | Tool | Covers | Cannot cover |
 | --- | --- | --- | --- |
 | Static | StyLua, Selene, luau-lsp | Formatting, common mistakes, types, module references | Behaviour |
 | Automated | Lune | Rules, configuration, built place structure | Physics, rendering, replication, input |
-| Studio, automatic | `lune run scripts/studio-test` | Every car in the garage and on the track, the toolkit, two players | Real input devices, internet delay, saving, how it looks |
+| Studio, automatic | `lune run scripts/studio-test all` | Every car in the garage and on the track, the toolkit, two players | Real input devices, internet delay, saving, how it looks |
 | Studio solo | Test mode | Interface, camera, spawning, one client | Multiplayer timing |
 | Studio multiplayer | Server & Clients mode, player count above 0 | Replication, voting, disconnects | Real latency, devices |
 | Published test place | Real devices | DataStores, teleports, purchases, performance | |

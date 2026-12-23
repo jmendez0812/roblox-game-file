@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DrivingConfig = require(ReplicatedStorage.Shared.Config.DrivingConfig)
 local DevToolsRules = require(ReplicatedStorage.Shared.DevTools.DevToolsRules)
 local PlaceRules = require(ReplicatedStorage.Shared.DevTools.PlaceRules)
 local ReportRules = require(ReplicatedStorage.Shared.DevTools.ReportRules)
@@ -237,6 +238,12 @@ local commands: { [string]: Command } = {
 	},
 }
 
+if not DrivingConfig.enabled then
+	for _, key in { "repairCar", "unflipCar", "readTuning", "tune", "resetTuning" } do
+		commands[key] = nil
+	end
+end
+
 local DevCommands = {}
 
 function DevCommands.run(player: Player, name: unknown, argument: unknown): Result
@@ -244,6 +251,19 @@ function DevCommands.run(player: Player, name: unknown, argument: unknown): Resu
 	-- about which commands exist.
 	if not DevPermissions.isDeveloper(player) or player.Parent ~= Players then
 		return { ok = false, error = "NotAllowed" }
+	end
+	if
+		player:GetAttribute("MatchId")
+		and (
+			name == "spawnCar"
+			or name == "swapCar"
+			or name == "resetBuild"
+			or name == "despawnCar"
+			or name == "teleport"
+			or name == "runTest"
+		)
+	then
+		return { ok = false, error = "InMatch" }
 	end
 	local command = if type(name) == "string" then commands[name] else nil
 	if not command then

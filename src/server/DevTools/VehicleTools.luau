@@ -45,6 +45,9 @@ end
 -- Replaces the player's car with `vehicleId` on the same spot, and puts them back behind the wheel
 -- if they were driving. With the same car and its build, this also repairs it.
 function VehicleTools.swap(player: Player, vehicleId: unknown, build: Types.VehicleBuild?): Result
+	if not DrivingConfig.enabled then
+		return VehicleService.bringOut(player, vehicleId)
+	end
 	local current = VehicleService.get(player)
 	if not current then
 		return VehicleService.bringOut(player, vehicleId)

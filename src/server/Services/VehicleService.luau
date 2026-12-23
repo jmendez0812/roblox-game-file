@@ -19,10 +19,19 @@ local Types = require(Shared.Types)
 local VehicleAccess = require(Shared.Vehicles.VehicleAccess)
 local VehicleAppearance = require(Shared.Vehicles.VehicleAppearance)
 local VehicleConfig = require(Shared.Config.VehicleConfig)
+local DrivingConfig = require(Shared.Config.DrivingConfig)
 local DrivingService = require("./DrivingService")
+local Lift = require("./LiftService")
+local Station = require("./BayStation")
+local PartsCargo = require("./PartsCargo")
 local RemoteRegistry = require("../Network/RemoteRegistry")
 
-export type ActiveVehicle = { model: Model, bay: BasePart, definition: Types.VehicleDefinition }
+export type ActiveVehicle = {
+	model: Model,
+	bay: BasePart,
+	definition: Types.VehicleDefinition,
+	release: () -> (),
+}
 
 local vehiclesFolder = Workspace:WaitForChild(Constants.VEHICLES_FOLDER_NAME)
 
@@ -107,10 +116,15 @@ local function bayPivot(bay: BasePart): CFrame
 end
 
 function VehicleService.despawn(player: Player)
+	PartsCargo.clear(player)
 	local vehicle = active[player]
 	if vehicle then
+		Lift.detach(player)
+		vehicle.release()
 		active[player] = nil
-		DrivingService.unregister(player)
+		if DrivingConfig.enabled then
+			DrivingService.unregister(player)
+		end
 		vehicle.model:Destroy()
 	end
 end
@@ -134,12 +148,18 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 		return { ok = false, error = "PlayerLeft" }
 	end
 
-	if DrivingService.isDriven(player) then
+	if DrivingConfig.enabled and DrivingService.isDriven(player) then
 		return { ok = false, error = "VehicleInUse" }
 	end
 	local current = active[player]
 	if current and current.definition == definition then
-		DrivingService.park(player, bayPivot(current.bay))
+		Lift.reset(player)
+		PartsCargo.clear(player)
+		if DrivingConfig.enabled then
+			DrivingService.park(player, bayPivot(current.bay))
+		else
+			current.model:PivotTo(bayPivot(current.bay))
+		end
 		current.model:SetAttribute(Constants.IN_BAY_ATTRIBUTE, true)
 		return { ok = true, value = true }
 	end
@@ -157,21 +177,39 @@ function VehicleService.bringOut(player: Player, vehicleId: unknown): Types.Remo
 	model:SetAttribute(Constants.IN_BAY_ATTRIBUTE, true)
 	model:PivotTo(bayPivot(bay))
 	VehicleAppearance.apply(model, BuildRules.default(definition))
-	DrivingService.register(player, model, definition)
+	if DrivingConfig.enabled then
+		DrivingService.register(player, model, definition)
+	else
+		(model.PrimaryPart :: BasePart).Anchored = true
+	end
 
 	-- The owner always has their whole car loaded; for others it streams as one unit.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	model:AddPersistentPlayer(player)
 
-	active[player] = { model = model, bay = bay, definition = definition }
+	active[player] = {
+		model = model,
+		bay = bay,
+		definition = definition,
+		release = Station.assign(bay, player, model, definition.displayName),
+	}
 	model.Parent = vehiclesFolder
+	if not DrivingConfig.enabled then
+		Lift.attach(player, bay, model)
+	end
 	return { ok = true, value = true }
 end
 
 function VehicleService.spawn(player: Player, vehicleId: unknown): Types.RemoteResult<boolean>
+	if player:GetAttribute("MatchId") then
+		return { ok = false, error = "InMatch" }
+	end
 	local definition = if type(vehicleId) == "string" then VehicleConfig[vehicleId] else nil
 	if definition and not VehicleAccess.canUse(definition) then
 		return { ok = false, error = "NotOwned" }
+	end
+	if Lift.locked(player) then
+		return { ok = false, error = "LiftBusy" }
 	end
 	return VehicleService.bringOut(player, vehicleId)
 end
@@ -190,13 +228,27 @@ function VehicleService.setBuild(
 	if not vehicle then
 		return { ok = false, error = "NoVehicle" }
 	end
-	if DrivingService.isDriven(player) then
+	if DrivingConfig.enabled and DrivingService.isDriven(player) then
 		return { ok = false, error = "VehicleInUse" }
 	end
 
+	if Lift.locked(player) then
+		return { ok = false, error = "LiftBusy" }
+	end
+	local deadline = player:GetAttribute("BuildDeadline")
+	if type(value) == "table" and (value :: any).matchId ~= player:GetAttribute("MatchId") then
+		return { ok = false, error = "StaleBuild" }
+	end
+	if
+		player:GetAttribute("MatchId")
+		and (not deadline or workspace:GetServerTimeNow() >= deadline)
+	then
+		return { ok = false, error = "BuildLocked" }
+	end
 	local result = BuildRules.parse(value, vehicle.definition)
 	if result.ok then
 		VehicleAppearance.apply(vehicle.model, result.value)
+		PartsCargo.clear(player)
 	end
 	return result
 end
@@ -205,9 +257,22 @@ function VehicleService.start()
 	checkPartModels()
 	loadBaseModels()
 	loadBays()
+	if not DrivingConfig.enabled then
+		Lift.init(bays)
+	end
 
 	RemoteRegistry.bind("SpawnVehicle", VehicleService.spawn)
 	RemoteRegistry.bind("SetBuild", VehicleService.setBuild)
+	RemoteRegistry.bind("WorkshopCase", function(player, id, car, draft)
+		if id == "Fit" then
+			return Lift.fit(player, car, draft)
+		end
+		if id == "Clear" then
+			Lift.reset(player)
+		end
+		local vehicle = active[player]
+		return PartsCargo.request(player, id, vehicle and vehicle.model)
+	end)
 	Players.PlayerRemoving:Connect(VehicleService.despawn)
 end
 

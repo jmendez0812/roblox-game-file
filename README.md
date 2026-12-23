@@ -1,11 +1,43 @@
 # Automotive Showdown
 
-A multiplayer Roblox game: *Dress to Impress, but with cars.* Players get a theme, build a
-car against the clock and a budget, show it off, and vote on each other's builds.
+A multiplayer Roblox car customization competition. Players build for a theme, reveal their
+cars, rate each other and see the results. Driving is off. This round is unranked.
 
-**Status:** You can join the garage lobby, bring out one of three cars, customize it, and drive it out
-to the test track. There are no matches yet. See the [project status](docs/PROJECT_STATUS.md), and the
-[playtest guide](docs/PLAYTEST_GUIDE.md) to test with friends.
+See the [hydraulic workshop guide](docs/HYDRAULIC_LIFTS.md) for lift controls, working heights, animation stages and tests.
+
+## Bring in a Blender or Meshy car
+
+Use the [road car import guide](docs/CAR_IMPORT.md) for GLB, FBX and OBJ models. The importer measures the source wheels, prepares a shell for Studio and registers the approved mesh IDs, suspension and wheel mounts. Use separate wheel geometry and a paintable body material.
+
+To see the close-up details, choose **Pearl** in the paint menu and orbit the car. The tint follows the viewing angle while the saved swatch stays fixed. The two nearest cars receive extra brake hardware, headlamp lighting and cabin details.
+
+## Try a shop run
+
+Choose **Explore Lobby** and walk to the cyan Tuner Shop kiosk, or enter through **My Garage**. Bring out a car and choose **Customize**. The Solvane GT has an exhaust tab. Try Redline paint and Twin Oval exhaust.
+
+- Equip **Tablet** from the garage hotbar to see your selected car, parts, next stop and packed cases. Its action button follows the same steps as the garage controls.
+- **Confirm** applies the draft immediately.
+- **Shop run** leaves a see-through preview in your bay. Follow the marker to Paint and then Exhaust. **Show destination** points the camera toward the next stop. Use **Collect** at each counter and **Install all** beside your own car. The main action also accepts C or gamepad Y.
+- Each pickup adds a labeled case to your back. **Install all** starts a server-controlled sequence. Enable **Reduce Motion** to skip the orbit camera and scan and reduce repeated tool motion.
+- **Cancel order** restores your original build. Changing location back to the showroom or entering a match clears an unfinished order.
+
+Your assigned bay displays your name and car, with accent lighting matched to the confirmed paint. A mobile tool chest and compressor appear while the bay is occupied. The hotbar tablet is visible in your hands. Walk up to the illuminated console on the left lift post and hold **E**, the gamepad prompt or the on-screen prompt to raise or lower your own car. The console shows the current state. A manually raised car returns after 45 seconds. Lower it before opening the editor.
+
+**Install all** operates the lift automatically. The painter sprays the side panel and exterior jobs use a ratchet at the selected panel. Wheels use a low lift with a crouched driver, suspension uses the rear wheel station at an intermediate height and exhaust work uses an overhead driver at full height. The server lowers the car before applying the complete order. Cancel during work to release your avatar and recover the bay without committing the draft.
+
+Each department supplies all its selected parts in one visit. Practice orders are optional and give no rewards. Timed competitions keep the quick editor. See [workshop audio](assets/Audio/README.md) and the [vehicle artist brief](docs/CAR_ARTIST_BRIEF.md).
+
+## Play a two-player round
+
+1. Run `lune run scripts/build-place` and open `build/place.rbxl` in Studio. Use the regular place for manual play.
+2. Select **Server & Clients**, set **2** clients and start the test.
+3. In **both** client windows choose **Play Showdown → Find Match**. The Studio countdown is eight seconds.
+4. Read the theme and choose a loaner in each window. After 25 seconds unselected players get the Hoshi RS.
+5. Customize the cars. **Apply & Ready** confirms changes and locks that car. When both are ready, the reveal starts early. At 90 seconds the server takes the last confirmed build.
+6. Each car gets a five-second showcase with detail shots. Switch to the other player's window to rate style, theme and creativity from 1 to 5, then submit. Each ballot has a 25-second deadline.
+7. Results last 12 seconds. Both players return to the showroom and can queue again. Competition builds are temporary. The garage restores the previous personal car, if any.
+
+Studio uses a two-player minimum. Outside Studio the queue still requires six and the build timer comes from the theme. No currency, XP or permanent wins are awarded. See the [release plan](docs/SHOWDOWN_RELEASE_PLAN.md).
 
 ## Set up
 
@@ -39,7 +71,20 @@ Restart Studio after installing the plugin.
    appear in Studio as you save.
 4. Choose **Test** in the menu at the top left and press the blue play button. For several
    players, choose **Server & Clients** and set the player count above 0.
-5. Choose a car, press **Bring out**, then **Customize**, or walk to the car and drive it.
+5. Open **My Garage**, choose a car, press **Bring out**, then **Customize**.
+
+### Driving and testing
+
+Driving is off by default. The track stays in ServerStorage and cars stay in their bays.
+To restore driving, change `enabled` in `src/shared/Config/DrivingConfig.luau` to true, rebuild
+and restart the play session. The server moves the stored track into Workspace at startup.
+Keep the flag false for the customization release.
+
+Run `lune run scripts/studio-test parked` for the stationary workshop and
+`lune run scripts/studio-test lobby` for the menu and queue. The default smoke test is parked.
+The legacy garage, track and vehicle tests enable driving in their own test place.
+For a quick driving check run `lune run scripts/studio-test car.tuner_coupe_01.ownership`.
+These tests require signed-in Roblox Studio on Windows.
 
 ## Check your changes
 
